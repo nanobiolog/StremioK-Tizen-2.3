@@ -258,7 +258,29 @@
         var ratings = U.el('div', 'detail-ratings');
         body.appendChild(ratings);
         if (!ep) { fillRatings(ratings); }   // (the show's: not the episode's)
-        body.appendChild(U.el('div', 'detail-desc', (ep && spoilerFor(ep) === 'all') ? SPOILER_TEXT : (ep && (ep.overview || ep.description)) || meta.description || ''));
+        var descNode = U.el('div', 'detail-desc', (ep && spoilerFor(ep) === 'all') ? SPOILER_TEXT : (ep && (ep.overview || ep.description)) || meta.description || '');
+        body.appendChild(descNode);
+        if (!ep && Stremio.hasTmdbKey && Stremio.hasTmdbKey() && Stremio.tmdbTurkishMeta && /^tt\d+$/.test('' + _d.id)) {
+            (function (page, dNode, bNode, sc) {
+                Stremio.tmdbTurkishMeta(page.type, page.id, pageCancel()).then(function (tr) {
+                    if (!tr || _d !== page) { return; }
+                    var changed = false;
+                    if (tr.overview && dNode.textContent !== tr.overview) {
+                        if (page.meta) { page.meta.description = tr.overview; }
+                        dNode.textContent = tr.overview;
+                        changed = true;
+                    }
+                    if (tr.title) {
+                        var tEl = sc.querySelector('.detail-title');
+                        if (tEl && tEl.textContent !== tr.title) {
+                            tEl.textContent = tr.title;
+                            changed = true;
+                        }
+                    }
+                    if (changed && typeof fitPanel === 'function') { fitPanel(sc, bNode); }
+                }, function () {});
+            }(_d, descNode, body, s));
+        }
         s.appendChild(body);
 
         // If resuming a series episode, pre-select its season.

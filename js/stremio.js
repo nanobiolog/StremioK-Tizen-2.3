@@ -1234,6 +1234,16 @@ var Stremio = (function () {
         }, function () { return null; });
     }
     function tmdbFindTvId(imdbId, cancel) { return tmdbFind(imdbId, 'tv', cancel); }
+    function tmdbTurkishMeta(type, imdbId, cancel) {
+        if (!tmdbKey() || !imdbId || !/^tt\d+$/.test('' + imdbId)) { return Promise.resolve(null); }
+        var kind = type === 'series' ? 'tv' : 'movie';
+        return tmdbGet('/find/' + encodeURIComponent(imdbId), '&external_source=imdb_id', cancel).then(function (r) {
+            var list = r && (kind === 'tv' ? r.tv_results : r.movie_results);
+            var item = list && list[0];
+            if (!item) { return null; }
+            return { id: item.id, title: item.title || item.name || '', overview: item.overview || '' };
+        });
+    }
 
     // A title's cast, recommendations and collection (Settings > Integrations > TMDB).
     //   type: 'movie' | 'series'; imdbId: tt...
@@ -2148,6 +2158,8 @@ var Stremio = (function () {
         getIntegrations: getIntegrations, setIntegration: setIntegration, getPrefs: getPrefs, setPref: setPref, addonLogo: addonLogo,
         getIntroSegments: getIntroSegments,
         trGenre: trGenre,
+        hasTmdbKey: function () { return !!tmdbKey(); },
+        tmdbTurkishMeta: tmdbTurkishMeta,
         tmdbValidate: tmdbValidate, mdblistValidate: mdblistValidate, omdbValidate: omdbValidate,
         tmdbFindTvId: tmdbFindTvId, tmdbSeasonEpisodes: tmdbSeasonEpisodes, tmdbImg: tmdbImg,
         tmdbTitleExtras: tmdbTitleExtras, tmdbExtrasById: tmdbExtrasById, tmdbEpisodeCast: tmdbEpisodeCast, tmdbEpisodeTrailer: tmdbEpisodeTrailer, setHideWords: setHideWords, hideWordHit: hideWordHit, normalizeAddonUrl: normalizeManifestUrl, debridOf: debridOf, addonOrigin: addonOrigin, setAddonOrigin: setAddonOrigin, parseSetupList: parseSetupList, applySetupEntries: applySetupEntries, sizeLimitHit: sizeLimitHit, setSizeLimit: setSizeLimit, gbText: gbText, runtimeMinutes: runtimeMinutes, tmdbPeople: tmdbPeople, tmdbPerson: tmdbPerson, tmdbBrowse: tmdbBrowse, tmdbTitleTrailers: tmdbTitleTrailers, tmdbProviders: tmdbProviders, tmdbProvidersKept: tmdbProvidersKept, tmdbGenres: tmdbGenres, tmdbWhereToWatch: tmdbWhereToWatch, watchRegion: watchRegion, autoWatchRegion: autoWatchRegion, tmdbImdbId: tmdbImdbId, findFilm: findFilm, hasTmdb: function () { return !!tmdbKey(); },
