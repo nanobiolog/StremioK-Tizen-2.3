@@ -42,7 +42,9 @@ html, body { background: #101010; }
 .stream-left { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; padding-right: 28px; }
 .stream-title { font-size: 28px; font-weight: bold; margin-bottom: 4px; }
 .stream-stats { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
-.stat-pill { padding: 14px 24px; border-radius: 12px; font-size: 34px; font-weight: bold; margin-left: 16px; white-space: nowrap; background: #262d3d; color: #ffffff; }
+.stat-pill { padding: 12px 26px; border-radius: 14px; margin-left: 16px; white-space: nowrap; text-align: center; min-width: 140px; background: #262d3d; color: #ffffff; }
+.stat-num { font-size: 40px; font-weight: bold; line-height: 1.1; }
+.stat-lbl { font-size: 15px; font-weight: bold; letter-spacing: 1.2px; opacity: 0.85; margin-top: 2px; }
 .stat-peers.peers-good { background: #14532d; color: #bbf7d0; }
 .stat-peers.peers-mid { background: #713f12; color: #fef08a; }
 .stat-peers.peers-low { background: #450a0a; color: #fecaca; }

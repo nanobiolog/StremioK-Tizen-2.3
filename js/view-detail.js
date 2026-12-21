@@ -251,7 +251,7 @@
             var own = addonLinks(meta);   // (the addon's links: where the details have none of their own)
             if (meta.imdbRating || own.imdb) { bits.push('★ ' + (meta.imdbRating || own.imdb)); }
             var genres = (meta.genres && meta.genres.length) ? meta.genres : own.genres;
-            if (genres.length) { bits.push(genres.slice(0, 3).join(', ')); }
+            if (genres.length) { bits.push(genres.slice(0, 3).map(function (g) { return Stremio.trGenre ? Stremio.trGenre(g) : g; }).join(', ')); }
         }
         if (meta._from) { bits.push('Detaylar: ' + meta._from); }   // (which addon: the highest in Settings › Addons that has them)
         body.appendChild(U.el('div', 'detail-meta', bits.join('   ·   ')));
@@ -1891,7 +1891,10 @@
             if (stream && stream.swarm && isFinite(+stream.swarm.seeders) && +stream.swarm.seeders >= 0) {
                 return +stream.swarm.seeders;
             }
-            var m = /(?:👤|👥|seed(?:ers?)?[:\s]*)\s*(\d+)/i.exec(desc || '');
+            var t = desc || '';
+            var m = /(?:👤|👥|g[öo]nderen|seed(?:ers?)?)[:\s]*(\d+)/i.exec(t) ||
+                    /(\d+)\s*(?:👤|👥|g[öo]nderen|seed(?:ers?)?)/i.exec(t) ||
+                    /(?:^|[\s·|•])S[:\s]+(\d+)(?:\b|$)/.exec(t);
             return m ? +m[1] : null;
         }
         function parseSizeText(stream, desc) {
@@ -1947,10 +1950,16 @@
                 var stats = U.el('div', 'stream-stats');
                 if (peers !== null) {
                     var pCls = 'stat-pill stat-peers' + (peers >= 20 ? ' peers-good' : (peers >= 5 ? ' peers-mid' : ' peers-low'));
-                    stats.appendChild(U.el('div', pCls, '👤 ' + peers));
+                    var pBox = U.el('div', pCls);
+                    pBox.appendChild(U.el('div', 'stat-num', '👤 ' + peers));
+                    pBox.appendChild(U.el('div', 'stat-lbl', 'GÖNDEREN'));
+                    stats.appendChild(pBox);
                 }
                 if (sizeText) {
-                    stats.appendChild(U.el('div', 'stat-pill stat-size', sizeText));
+                    var sBox = U.el('div', 'stat-pill stat-size');
+                    sBox.appendChild(U.el('div', 'stat-num', sizeText));
+                    sBox.appendChild(U.el('div', 'stat-lbl', 'BOYUT'));
+                    stats.appendChild(sBox);
                 }
                 node.appendChild(stats);
             }

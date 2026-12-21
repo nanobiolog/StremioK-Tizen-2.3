@@ -1201,11 +1201,28 @@ var Stremio = (function () {
             .then(function (r) { return !!(r && !r.error); }, function () { return false; });
     }
 
+    var GENRE_TR = {
+        'action': 'Aksiyon', 'adventure': 'Macera', 'animation': 'Animasyon', 'biography': 'Biyografi',
+        'comedy': 'Komedi', 'crime': 'Suç', 'documentary': 'Belgesel', 'drama': 'Dram',
+        'family': 'Aile', 'fantasy': 'Fantastik', 'film-noir': 'Kara Film', 'game-show': 'Yarışma',
+        'history': 'Tarih', 'horror': 'Korku', 'music': 'Müzik', 'musical': 'Müzikal',
+        'mystery': 'Gizem', 'news': 'Haber', 'reality-tv': 'Realite', 'romance': 'Romantik',
+        'sci-fi': 'Bilim Kurgu', 'science fiction': 'Bilim Kurgu', 'short': 'Kısa Film', 'sport': 'Spor',
+        'talk-show': 'Talk Show', 'thriller': 'Gerilim', 'war': 'Savaş', 'western': 'Vahşi Batı',
+        'action & adventure': 'Aksiyon ve Macera', 'sci-fi & fantasy': 'Bilim Kurgu ve Fantastik',
+        'war & politics': 'Savaş ve Politika', 'kids': 'Çocuk', 'soap': 'Pembe Dizi'
+    };
+    function trGenre(g) {
+        var s = '' + (g || '');
+        var k = s.replace(/^\s+|\s+$/g, '').toLowerCase();
+        return GENRE_TR[k] || s;
+    }
     // Cached TMDB GET.
     function tmdbGet(path, extra, cancel) {
         var key = tmdbKey();
         if (!key) { return Promise.reject(new Error('no TMDB key')); }
-        return U.cachedJSON(_tmdbCache, 'https://api.themoviedb.org/3' + path + '?api_key=' + encodeURIComponent(key) + (extra || ''), 12000, cancel);
+        var lang = (/\/watch\/providers$|\/videos$/.test(path) || /[?&]language=/.test(extra || '')) ? '' : '&language=tr-TR';
+        return U.cachedJSON(_tmdbCache, 'https://api.themoviedb.org/3' + path + '?api_key=' + encodeURIComponent(key) + lang + (extra || ''), 12000, cancel);
     }
 
     // imdb id (tt..) -> TMDB id of a 'movie' or 'tv' title (null: not on TMDB, or unreachable).
@@ -1331,7 +1348,7 @@ var Stremio = (function () {
     function autoWatchRegion() {
         var lang = '' + ((typeof navigator !== 'undefined' && (navigator.language || navigator.userLanguage)) || '');
         var m = lang.match(/[-_]([A-Za-z]{2})\b/);
-        return m ? m[1].toUpperCase() : 'US';
+        return m ? m[1].toUpperCase() : 'TR';
     }
     function watchRegion() { return getPrefs().watchRegion || autoWatchRegion(); }
     function tmdbWhereToWatch(type, imdbId, cancel) {
@@ -2128,6 +2145,7 @@ var Stremio = (function () {
         getAddonUrls: getAddonUrls, manifestProblem: function (url) { return _manifestProblem[url] || ''; }, manifestDetail: function (url) { return _manifestDetail[url] || ''; }, addAddon: addAddon, removeAddon: removeAddon, moveAddon: moveAddon, streamNotes: streamNotes, keepSource: keepSource, forgetSource: forgetSource, sourceId: sourceId, hasStreamAddons: hasStreamAddons, thirdPartyNote: thirdPartyNote, refreshAddons: refreshAddons, refreshAddon: refreshAddon,
         getIntegrations: getIntegrations, setIntegration: setIntegration, getPrefs: getPrefs, setPref: setPref, addonLogo: addonLogo,
         getIntroSegments: getIntroSegments,
+        trGenre: trGenre,
         tmdbValidate: tmdbValidate, mdblistValidate: mdblistValidate, omdbValidate: omdbValidate,
         tmdbFindTvId: tmdbFindTvId, tmdbSeasonEpisodes: tmdbSeasonEpisodes, tmdbImg: tmdbImg,
         tmdbTitleExtras: tmdbTitleExtras, tmdbExtrasById: tmdbExtrasById, tmdbEpisodeCast: tmdbEpisodeCast, tmdbEpisodeTrailer: tmdbEpisodeTrailer, setHideWords: setHideWords, hideWordHit: hideWordHit, normalizeAddonUrl: normalizeManifestUrl, debridOf: debridOf, addonOrigin: addonOrigin, setAddonOrigin: setAddonOrigin, parseSetupList: parseSetupList, applySetupEntries: applySetupEntries, sizeLimitHit: sizeLimitHit, setSizeLimit: setSizeLimit, gbText: gbText, runtimeMinutes: runtimeMinutes, tmdbPeople: tmdbPeople, tmdbPerson: tmdbPerson, tmdbBrowse: tmdbBrowse, tmdbTitleTrailers: tmdbTitleTrailers, tmdbProviders: tmdbProviders, tmdbProvidersKept: tmdbProvidersKept, tmdbGenres: tmdbGenres, tmdbWhereToWatch: tmdbWhereToWatch, watchRegion: watchRegion, autoWatchRegion: autoWatchRegion, tmdbImdbId: tmdbImdbId, findFilm: findFilm, hasTmdb: function () { return !!tmdbKey(); },

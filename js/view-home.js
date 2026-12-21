@@ -1288,7 +1288,7 @@
         if (m.releaseInfo) { bits.push(m.releaseInfo); } else if (m.year) { bits.push('' + m.year); }
         if (m.runtime) { bits.push(m.runtime); }
         if (m.imdbRating) { bits.push('★ ' + m.imdbRating); }
-        if (m.genres && m.genres.length) { bits.push(m.genres.slice(0, 3).join(', ')); }
+        if (m.genres && m.genres.length) { bits.push(m.genres.slice(0, 3).map(function (g) { return Stremio.trGenre ? Stremio.trGenre(g) : g; }).join(', ')); }
         if (m.name || m.title) { box.classList.add('on'); } else { box.classList.remove('on'); }   // shaded only while describing a title
         box.children[0].textContent = m.name || m.title || '';
         var desc = m.description || '';
