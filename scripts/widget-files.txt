@@ -48,6 +48,7 @@ js/local.js
 js/native-bridge.js
 js/pako-inflate.js
 js/pako.LICENSE
+js/phone-server.js
 js/player-audio.js
 js/player-controls.js
 js/player-core.js

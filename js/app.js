@@ -91,10 +91,11 @@ var App = (function () {
         if (el && !(cur && el.contains(cur))) { Focus.setScope(el); }
     }
 
-    function openSettings() {
+    function openSettings(section) {
         pushFrame();
         showScreen('settings');
-        Views.settingsRoot();
+        if (section && Views.settingsSection) { Views.settingsSection(section); }
+        else { Views.settingsRoot(); }
         focusOn('settings');
     }
 
@@ -261,6 +262,7 @@ var App = (function () {
         }, false);
         U.mark('firstScreen');
         if (typeof LocalMedia !== 'undefined') { LocalMedia.watch(); }   // (a USB drive plugged in? the Local tab; nothing read from it)
+        if (typeof PhoneServer !== 'undefined' && PhoneServer.start) { PhoneServer.start(); }
         document.addEventListener('visibilitychange', function () { U.sessionState(document.hidden ? 'hidden' : 'running'); }, false);
         // The TV keeps the app running in the background for days: when it comes back
         // to the foreground on Home, reload rows older than 15 minutes.

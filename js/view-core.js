@@ -519,6 +519,28 @@ var ViewParts = {};
         });
         head.appendChild(tabbar);
         item('hchip', 'settings', 'Ayarlar', '⚙', function () { App.openSettings(); }, head);
+        if (typeof PhoneServer !== 'undefined' && PhoneServer.getPrefs().showBadge) {
+            var pChip = U.el('div', 'phone-chip focusable');
+            var pDot = U.el('span', 'phone-dot');
+            var pTxt = U.el('span', 'phone-txt', PhoneServer.statusSummary());
+            pChip.appendChild(pDot);
+            pChip.appendChild(pTxt);
+            var updatePhoneChip = function () {
+                if (!document.documentElement.contains(pChip)) { return; }
+                var st = PhoneServer.getState();
+                var cls = 'phone-chip focusable';
+                if (st.mode !== 'tv' && st.connected) { cls += ' connected'; }
+                else if (st.mode !== 'tv' && st.scanning) { cls += ' scanning'; }
+                if (pChip.className.indexOf('focused') !== -1) { cls += ' focused'; }
+                pChip.className = cls;
+                pTxt.textContent = PhoneServer.statusSummary();
+            };
+            pChip.className = 'phone-chip focusable' + (PhoneServer.getState().mode !== 'tv' && PhoneServer.isConnected() ? ' connected' : PhoneServer.getState().scanning ? ' scanning' : '');
+            pChip.__onselect = function () { App.openSettings('phone'); };
+            pChip.__navDOWN = down;
+            head.appendChild(pChip);
+            head.__phoneUpdate = updatePhoneChip;
+        }
 
         head.appendChild(U.el('div', 'spacer'));
         var brand = U.el('div', 'brand');
@@ -815,6 +837,16 @@ var ViewParts = {};
         }
         _holdHint.className = (node && typeof node.__onlongpress === 'function') ? '' : 'hidden';
     });
+
+    // Global live updater for the top-menu phone status chip across screens.
+    if (typeof PhoneServer !== 'undefined' && PhoneServer.onChange) {
+        PhoneServer.onChange(function () {
+            var heads = document.querySelectorAll('.home-header');
+            for (var hi = 0; hi < heads.length; hi++) {
+                if (typeof heads[hi].__phoneUpdate === 'function') { heads[hi].__phoneUpdate(); }
+            }
+        });
+    }
 
     // ----- published for the other parts (and js/views.js) -----
     V._current = _current;

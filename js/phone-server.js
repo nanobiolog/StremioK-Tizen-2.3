@@ -1,0 +1,736 @@
+/* Phone Torrent Server LAN client (ES5, Tizen 2.3 compatible).
+   Global namespace: PhoneServer
+   Discovers the Android companion APK on the same Wi-Fi/Ethernet subnet, registers
+   this TV client so the phone can select it, and offloads BitTorrent buffering/streaming
+   to the phone while keeping catalogs, posters, subtitles, and metadata on the TV. */
+var PhoneServer = (function () {
+    'use strict';
+
+    var STORE_KEY = 'stremiok.phone';
+    var DEFAULT_PORT = 18420;
+    var FALLBACK_PORTS = [18421, 18422, 18423, 18424];
+    var SCAN_CONCURRENCY = 28;
+    var SCAN_TIMEOUT_MS = 650;
+    var KNOWN_TIMEOUT_MS = 1800;
+    var HEARTBEAT_MS = 6000;
+    var RESCAN_MS = 28000;
+    var EXTRA_TRACKERS = [
+        'udp://tracker.opentrackr.org:1337/announce',
+        'udp://open.stealth.si:80/announce',
+        'udp://tracker.torrent.eu.org:451/announce',
+        'udp://explodie.org:6969/announce',
+        'udp://open.demonii.com:1337/announce',
+        'udp://exodus.desync.com:6969/announce',
+        'udp://tracker.dler.org:6969/announce',
+        'udp://tracker1.bt.moack.co.kr:80/announce'
+    ];
+
+    var _listeners = [];
+    var _started = false;
+    var _heartbeatTimer = null;
+    var _rescanTimer = null;
+    var _scanToken = null;
+    var _missCount = 0;
+    var _localIp = '';
+    var _activeSessionId = '';
+    var _state = {
+        connected: false,
+        scanning: false,
+        scanPct: 0,
+        scanMsg: '',
+        url: '',
+        info: null,
+        latencyMs: 0,
+        selected: false,
+        lastSeenAt: 0,
+        lastError: ''
+    };
+
+    function randomId() {
+        var chars = '0123456789abcdef', out = 'tv-', i;
+        for (i = 0; i < 12; i++) { out += chars.charAt(Math.floor(Math.random() * chars.length)); }
+        return out;
+    }
+
+    function loadCfg() {
+        var raw = (typeof U !== 'undefined' && U.store) ? U.store.get(STORE_KEY, {}) : {};
+        if (!raw || typeof raw !== 'object') { raw = {}; }
+        var mode = raw.mode === 'phone' || raw.mode === 'tv' ? raw.mode : 'auto';
+        var cid = (typeof raw.clientId === 'string' && raw.clientId.length >= 4) ? raw.clientId : randomId();
+        var cfg = {
+            mode: mode,
+            manualUrl: typeof raw.manualUrl === 'string' ? raw.manualUrl : '',
+            lastUrl: typeof raw.lastUrl === 'string' ? raw.lastUrl : '',
+            showBadge: raw.showBadge !== false,
+            autoScan: raw.autoScan !== false,
+            clientId: cid
+        };
+        if (raw.clientId !== cid) { saveCfg(cfg); }
+        return cfg;
+    }
+
+    function saveCfg(cfg) {
+        if (typeof U !== 'undefined' && U.store) { U.store.set(STORE_KEY, cfg); }
+    }
+
+    function getPrefs() { return loadCfg(); }
+
+    function setPref(key, val) {
+        var cfg = loadCfg();
+        cfg[key] = val;
+        saveCfg(cfg);
+        emit();
+        if (key === 'manualUrl' && val) { connectDirect(val); }
+        if (key === 'mode' && val === 'tv') {
+            if (_scanToken) { _scanToken.cancel(); _scanToken = null; }
+            _state.scanning = false;
+            emit();
+        }
+        return cfg;
+    }
+
+    function onChange(fn) {
+        if (typeof fn === 'function' && _listeners.indexOf(fn) === -1) { _listeners.push(fn); }
+        return function () {
+            var i = _listeners.indexOf(fn);
+            if (i !== -1) { _listeners.splice(i, 1); }
+        };
+    }
+
+    function emit() {
+        var snap = getState();
+        var list = _listeners.slice();
+        for (var i = 0; i < list.length; i++) {
+            try { list[i](snap); } catch (e) {}
+        }
+    }
+
+    function getState() {
+        return {
+            connected: _state.connected,
+            scanning: _state.scanning,
+            scanPct: _state.scanPct,
+            scanMsg: _state.scanMsg,
+            url: _state.url,
+            info: _state.info,
+            latencyMs: _state.latencyMs,
+            selected: _state.selected,
+            lastSeenAt: _state.lastSeenAt,
+            lastError: _state.lastError,
+            localIp: _localIp,
+            mode: loadCfg().mode
+        };
+    }
+
+    function normalizeServerUrl(input) {
+        var s = ('' + (input || '')).replace(/^\s+|\s+$/g, '');
+        if (!s) { return ''; }
+        if (!/^https?:\/\//i.test(s)) { s = 'http://' + s; }
+        s = s.replace(/\/+$/, '');
+        var m = s.match(/^(http:\/\/)([^\/:?#]+)(?::(\d{1,5}))?$/i);
+        if (!m) { return ''; }
+        var host = m[2].toLowerCase();
+        if (!/^[a-z0-9._-]+$/i.test(host)) { return ''; }
+        var port = m[3] ? parseInt(m[3], 10) : DEFAULT_PORT;
+        if (!port || port < 1 || port > 65535) { return ''; }
+        return 'http://' + host + ':' + port;
+    }
+
+    function urlProblem(input) {
+        var s = ('' + (input || '')).replace(/^\s+|\s+$/g, '');
+        if (!s) { return null; }
+        return normalizeServerUrl(s) ? null : 'Geçerli bir adres girin (ör. 192.168.1.25:18420)';
+    }
+
+    function xhrJson(method, url, body, timeoutMs, cancel) {
+        return new Promise(function (resolve, reject) {
+            if (cancel && cancel.cancelled) {
+                var ce = new Error('İptal edildi'); ce.cancelled = true; reject(ce); return;
+            }
+            var xhr = new XMLHttpRequest();
+            var done = false, off = null;
+            var startedAt = Date.now();
+            function finish(err, val) {
+                if (done) { return; }
+                done = true;
+                if (off) { off(); off = null; }
+                if (err) { reject(err); } else { resolve(val); }
+            }
+            if (cancel && cancel.onCancel) {
+                off = cancel.onCancel(function () {
+                    if (done) { return; }
+                    try { xhr.abort(); } catch (e0) {}
+                    var ae = new Error('İptal edildi'); ae.cancelled = true; finish(ae);
+                });
+            }
+            try {
+                xhr.open(method, url, true);
+                xhr.timeout = timeoutMs || 2500;
+                if (body !== null && body !== undefined) {
+                    xhr.setRequestHeader('Content-Type', 'application/json');
+                }
+            } catch (e1) {
+                finish(e1); return;
+            }
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState !== 4 || done) { return; }
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    try {
+                        var data = xhr.responseText ? JSON.parse(xhr.responseText) : {};
+                        finish(null, { data: data, latencyMs: Math.max(1, Date.now() - startedAt) });
+                    } catch (e2) {
+                        finish(new Error('Geçersiz JSON yanıtı'));
+                    }
+                } else {
+                    var herr = new Error('HTTP ' + (xhr.status || 0));
+                    if (xhr.responseText) {
+                        try {
+                            var j = JSON.parse(xhr.responseText);
+                            if (j && j.error) { herr.message = '' + j.error; }
+                        } catch (ignore) {}
+                    }
+                    finish(herr);
+                }
+            };
+            xhr.ontimeout = function () { finish(new Error('Zaman aşımı')); };
+            xhr.onerror = function () { finish(new Error('Ağ hatası')); };
+            try {
+                xhr.send(body !== null && body !== undefined ? JSON.stringify(body) : null);
+            } catch (e3) {
+                finish(e3);
+            }
+        });
+    }
+
+    function validIpv4(ip) {
+        if (typeof ip !== 'string') { return ''; }
+        var p = ip.replace(/^\s+|\s+$/g, '').split('.');
+        if (p.length !== 4) { return ''; }
+        for (var i = 0; i < 4; i++) {
+            var n = parseInt(p[i], 10);
+            if (isNaN(n) || n < 0 || n > 255 || '' + n !== p[i]) { return ''; }
+        }
+        if (p[0] === '0' || p[0] === '127') { return ''; }
+        return ip;
+    }
+
+    function detectLocalIp() {
+        return new Promise(function (resolve) {
+            var resolved = false;
+            function done(ip) {
+                if (resolved) { return; }
+                resolved = true;
+                var v = validIpv4(ip);
+                if (v) { _localIp = v; }
+                resolve(v || _localIp || '');
+            }
+            try {
+                if (window.webapis && webapis.network && typeof webapis.network.getIp === 'function') {
+                    var direct = validIpv4(webapis.network.getIp());
+                    if (direct) { done(direct); return; }
+                }
+            } catch (e0) {}
+            try {
+                if (window.tizen && tizen.systeminfo && typeof tizen.systeminfo.getPropertyValue === 'function') {
+                    var pending = 2;
+                    var onNet = function (info) {
+                        var ip = info && validIpv4(info.ipAddress);
+                        if (ip) { done(ip); return; }
+                        if (--pending <= 0) { done(''); }
+                    };
+                    var onErr = function () { if (--pending <= 0) { done(''); } };
+                    setTimeout(function () { done(''); }, 1200);
+                    tizen.systeminfo.getPropertyValue('WIFI_NETWORK', onNet, onErr);
+                    tizen.systeminfo.getPropertyValue('ETHERNET_NETWORK', onNet, onErr);
+                    return;
+                }
+            } catch (e1) {}
+            done('');
+        });
+    }
+
+    function getTvModel() {
+        try {
+            if (window.webapis && webapis.productinfo) {
+                if (typeof webapis.productinfo.getRealModel === 'function') {
+                    var rm = webapis.productinfo.getRealModel();
+                    if (rm) { return 'Samsung ' + rm; }
+                }
+                if (typeof webapis.productinfo.getModel === 'function') {
+                    var m = webapis.productinfo.getModel();
+                    if (m) { return 'Samsung ' + m; }
+                }
+            }
+        } catch (e) {}
+        return 'Samsung Tizen TV';
+    }
+
+    function appVersion() {
+        try {
+            var tag = document.querySelector('script[src*="phone-server.js"]');
+            var m = tag && /[?&]v=([^&]+)/.exec(tag.getAttribute('src') || '');
+            if (m) { return m[1]; }
+        } catch (e) {}
+        return '2.5.6';
+    }
+
+    function tvIdentity() {
+        var cfg = loadCfg();
+        return {
+            clientId: cfg.clientId,
+            name: getTvModel(),
+            model: getTvModel(),
+            ip: _localIp || '',
+            resolution: (window.innerWidth || 1920) + 'x' + (window.innerHeight || 1080),
+            platform: 'Tizen 2.3',
+            version: appVersion()
+        };
+    }
+
+    function handleCommand(cmd) {
+        if (!cmd || typeof cmd !== 'object') { return; }
+        if (cmd.type === 'toast' && cmd.message && typeof U !== 'undefined' && U.toast) {
+            U.toast('📱 ' + ('' + cmd.message).slice(0, 140), 4000);
+        } else if (cmd.type === 'ping' && typeof U !== 'undefined' && U.toast) {
+            var nm = (_state.info && _state.info.name) ? _state.info.name : 'Telefon';
+            U.toast('📱 ' + nm + ' bağlı ve hazır!', 3500);
+        } else if (cmd.type === 'stop' && typeof Player !== 'undefined' && Player.isActive && Player.isActive()) {
+            Player.exit();
+        }
+    }
+
+    function setConnected(url, info, latencyMs, selected) {
+        var wasConnected = _state.connected;
+        var prevUrl = _state.url;
+        _missCount = 0;
+        _state.connected = true;
+        _state.url = url;
+        _state.info = info || null;
+        _state.latencyMs = latencyMs || 0;
+        _state.selected = selected === true;
+        _state.lastSeenAt = Date.now();
+        _state.lastError = '';
+        _state.scanning = false;
+        _state.scanPct = 100;
+        _state.scanMsg = '';
+        var cfg = loadCfg();
+        if (cfg.lastUrl !== url) { cfg.lastUrl = url; saveCfg(cfg); }
+        emit();
+        if (!wasConnected || prevUrl !== url) {
+            if (typeof U !== 'undefined' && U.toast && _started) {
+                var name = (info && info.name) ? info.name : url.replace(/^http:\/\//, '');
+                U.toast('📱 Telefon bağlandı: ' + name, 3000);
+            }
+        }
+    }
+
+    function setDisconnected(reason) {
+        var was = _state.connected;
+        _state.connected = false;
+        _state.info = null;
+        _state.selected = false;
+        if (reason) { _state.lastError = reason; }
+        emit();
+        if (was && typeof U !== 'undefined' && U.toast) {
+            U.toast('📱 Telefon sunucusu bağlantısı kesildi', 3000);
+        }
+    }
+
+    function pingUrl(baseUrl, timeoutMs, cancel) {
+        return xhrJson('GET', baseUrl + '/api/ping', null, timeoutMs, cancel).then(function (res) {
+            if (res && res.data && res.data.app === 'stremio-phone-server') {
+                return { url: baseUrl, info: res.data, latencyMs: res.latencyMs };
+            }
+            throw new Error('Farklı servis');
+        });
+    }
+
+    function registerAt(hit, cancel) {
+        return xhrJson('POST', hit.url + '/api/client/register', tvIdentity(), 2500, cancel).then(function (res) {
+            var d = res.data || {};
+            setConnected(hit.url, d.server || hit.info, res.latencyMs, !!d.selected);
+            if (d.pendingCommand) { handleCommand(d.pendingCommand); }
+            return getState();
+        }, function () {
+            setConnected(hit.url, hit.info, hit.latencyMs, false);
+            return getState();
+        });
+    }
+
+    function connectDirect(rawUrl) {
+        var url = normalizeServerUrl(rawUrl);
+        if (!url) { return Promise.reject(new Error('Geçersiz adres')); }
+        return pingUrl(url, KNOWN_TIMEOUT_MS, null).then(function (hit) {
+            return registerAt(hit, null);
+        }, function (err) {
+            _state.lastError = (err && err.message) || 'Ulaşılamadı';
+            emit();
+            throw err;
+        });
+    }
+
+    function buildKnownTargets(cfg) {
+        var list = [], seen = {};
+        function push(u) {
+            var n = normalizeServerUrl(u);
+            if (n && !seen[n]) { seen[n] = 1; list.push(n); }
+        }
+        push(cfg.manualUrl);
+        push(cfg.lastUrl);
+        return list;
+    }
+
+    function buildSubnetTargets(localIp, ports, seen) {
+        var out = [], i, p, host, url, parts, prefix;
+        function push(u) {
+            if (!seen[u]) { seen[u] = 1; out.push(u); }
+        }
+        var gateways = ['192.168.43.1', '192.168.137.1', '192.168.173.1'];
+        if (localIp) {
+            parts = localIp.split('.');
+            prefix = parts[0] + '.' + parts[1] + '.' + parts[2] + '.';
+            // Gateway first (hotspot or router)
+            for (p = 0; p < ports.length; p++) { push('http://' + prefix + '1:' + ports[p]); }
+            for (i = 0; i < gateways.length; i++) { push('http://' + gateways[i] + ':' + DEFAULT_PORT); }
+            for (p = 0; p < ports.length; p++) {
+                for (i = 2; i <= 254; i++) {
+                    host = prefix + i;
+                    if (host === localIp) { continue; }
+                    url = 'http://' + host + ':' + ports[p];
+                    push(url);
+                }
+            }
+        } else {
+            push('http://127.0.0.1:' + DEFAULT_PORT);
+            for (i = 0; i < gateways.length; i++) { push('http://' + gateways[i] + ':' + DEFAULT_PORT); }
+            var fallbackSubnets = ['192.168.1.', '192.168.0.'];
+            for (var s = 0; s < fallbackSubnets.length; s++) {
+                for (i = 1; i <= 254; i++) { push('http://' + fallbackSubnets[s] + i + ':' + DEFAULT_PORT); }
+            }
+        }
+        return out;
+    }
+
+    function scanBatch(urls, timeoutMs, token, onProgress) {
+        return new Promise(function (resolve) {
+            var idx = 0, active = 0, doneCount = 0, found = null, finished = false;
+            var total = urls.length;
+            if (!total) { resolve(null); return; }
+
+            function finish(hit) {
+                if (finished) { return; }
+                finished = true;
+                resolve(hit);
+            }
+            function pump() {
+                if (finished || token.cancelled) { finish(found); return; }
+                while (active < SCAN_CONCURRENCY && idx < total && !finished) {
+                    (function (target) {
+                        active++;
+                        pingUrl(target, timeoutMs, token).then(function (hit) {
+                            active--; doneCount++;
+                            if (!found && !token.cancelled) {
+                                found = hit;
+                                token.cancel();
+                                finish(hit);
+                                return;
+                            }
+                            if (onProgress) { onProgress(doneCount, total); }
+                            pump();
+                        }, function () {
+                            active--; doneCount++;
+                            if (onProgress) { onProgress(doneCount, total); }
+                            if (doneCount >= total && active === 0) { finish(found); }
+                            else { pump(); }
+                        });
+                    }(urls[idx++]));
+                }
+            }
+            pump();
+        });
+    }
+
+    function scan(opts) {
+        opts = opts || {};
+        if (_state.scanning) { return Promise.resolve(getState()); }
+        var cfg = loadCfg();
+        if (cfg.mode === 'tv' && !opts.force) { return Promise.resolve(getState()); }
+        if (_scanToken) { _scanToken.cancel(); }
+        var myToken = (typeof U !== 'undefined' && U.cancelToken) ? U.cancelToken() : {
+            cancelled: false, onCancel: function () { return function () {}; }, cancel: function () { this.cancelled = true; }
+        };
+        _scanToken = myToken;
+        _state.scanning = true;
+        _state.scanPct = 0;
+        _state.scanMsg = 'Önceki telefon kontrol ediliyor…';
+        _state.lastError = '';
+        emit();
+
+        var known = buildKnownTargets(cfg);
+        var seen = {};
+        for (var k = 0; k < known.length; k++) { seen[known[k]] = 1; }
+
+        function tryKnown(i) {
+            if (myToken.cancelled || i >= known.length) { return Promise.resolve(null); }
+            return pingUrl(known[i], KNOWN_TIMEOUT_MS, myToken).then(function (hit) { return hit; }, function () { return tryKnown(i + 1); });
+        }
+
+        return detectLocalIp().then(function (ip) {
+            return tryKnown(0).then(function (hit) {
+                if (hit || myToken.cancelled) { return hit; }
+                var ports = opts.deep ? [DEFAULT_PORT].concat(FALLBACK_PORTS) : [DEFAULT_PORT, FALLBACK_PORTS[0]];
+                var targets = buildSubnetTargets(ip, ports, seen);
+                _state.scanMsg = 'Ağ taranıyor (' + (ip ? ip.split('.').slice(0, 3).join('.') + '.x' : 'yerel ağ') + ')…';
+                emit();
+                var lastEmit = 0;
+                return scanBatch(targets, SCAN_TIMEOUT_MS, myToken, function (done, total) {
+                    var pct = Math.min(99, Math.round(done * 100 / Math.max(1, total)));
+                    var now = Date.now();
+                    if (pct !== _state.scanPct && (now - lastEmit > 250 || done === total)) {
+                        lastEmit = now;
+                        _state.scanPct = pct;
+                        emit();
+                    }
+                });
+            });
+        }).then(function (hit) {
+            if (_scanToken === myToken) { _scanToken = null; }
+            if (hit) {
+                return registerAt(hit, null);
+            }
+            _state.scanning = false;
+            _state.scanPct = 0;
+            _state.scanMsg = '';
+            if (!_state.connected) { _state.lastError = 'Aynı ağda aktif telefon sunucusu bulunamadı'; }
+            emit();
+            return getState();
+        }, function () {
+            if (_scanToken === myToken) { _scanToken = null; }
+            _state.scanning = false;
+            _state.scanMsg = '';
+            emit();
+            return getState();
+        });
+    }
+
+    function heartbeat() {
+        if (!_state.connected || !_state.url) { return; }
+        if (typeof document !== 'undefined' && document.hidden) { return; }
+        if (_activeSessionId) { return; }
+        var cfg = loadCfg();
+        if (cfg.mode === 'tv') { return; }
+        xhrJson('POST', _state.url + '/api/client/register', tvIdentity(), 2500, null).then(function (res) {
+            var d = res.data || {};
+            _missCount = 0;
+            _state.latencyMs = res.latencyMs;
+            _state.lastSeenAt = Date.now();
+            _state.selected = !!d.selected;
+            if (d.server) { _state.info = d.server; }
+            emit();
+            if (d.pendingCommand) { handleCommand(d.pendingCommand); }
+        }, function () {
+            _missCount++;
+            if (_missCount >= 2) { setDisconnected('Telefon yanıt vermiyor'); }
+        });
+    }
+
+    function start() {
+        if (_started) { return; }
+        _started = true;
+        detectLocalIp().then(function () {
+            var cfg = loadCfg();
+            if (cfg.mode !== 'tv' && cfg.autoScan) { scan(); }
+        });
+        _heartbeatTimer = setInterval(function () { heartbeat(); }, HEARTBEAT_MS);
+        _rescanTimer = setInterval(function () {
+            var cfg = loadCfg();
+            if (_state.connected || _state.scanning || !cfg.autoScan || cfg.mode === 'tv') { return; }
+            if (typeof document !== 'undefined' && document.hidden) { return; }
+            if (typeof Player !== 'undefined' && Player.isActive && Player.isActive()) { return; }
+            scan();
+        }, RESCAN_MS);
+    }
+
+    function buildTorrentSources(raw) {
+        var out = [], seen = {}, udp = [], http = [], i, s, key;
+        function pushUnique(arr, val) {
+            if (!val) { return; }
+            s = ('' + val).replace(/^tracker:/i, '').replace(/^\s+|\s+$/g, '');
+            if (!/^(https?|udp):\/\//i.test(s)) { return; }
+            key = s.toLowerCase();
+            if (seen[key]) { return; }
+            seen[key] = true;
+            arr.push(s);
+        }
+        if (Array.isArray(raw)) {
+            for (i = 0; i < raw.length; i++) {
+                var r = ('' + (raw[i] || '')).replace(/^tracker:/i, '').replace(/^\s+|\s+$/g, '');
+                if (/^udp:\/\//i.test(r)) { pushUnique(udp, r); }
+                else if (/^https?:\/\//i.test(r)) { pushUnique(http, r); }
+            }
+        }
+        for (i = 0; i < EXTRA_TRACKERS.length; i++) { pushUnique(udp, EXTRA_TRACKERS[i]); }
+        for (i = 0; i < udp.length && out.length < 12; i++) { out.push(udp[i]); }
+        for (i = 0; i < http.length && out.length < 16; i++) { out.push(http[i]); }
+        return out;
+    }
+
+    function buildTorrentPeers(stream) {
+        var out = [], seen = {}, i, p;
+        function add(val) {
+            if (out.length >= 12 || !val) { return; }
+            p = ('' + val).replace(/^(peer|x\.pe):/i, '').replace(/^\s+|\s+$/g, '');
+            if (!/^\d+\.\d+\.\d+\.\d+:\d+$/.test(p) || seen[p]) { return; }
+            seen[p] = true;
+            out.push(p);
+        }
+        if (stream && Array.isArray(stream.peers)) { for (i = 0; i < stream.peers.length; i++) { add(stream.peers[i]); } }
+        if (stream && Array.isArray(stream.sources)) { for (i = 0; i < stream.sources.length; i++) { add(stream.sources[i]); } }
+        return out;
+    }
+
+    function thermalLabel(level) {
+        if (level === 'cooldown' || level === 'hot') { return 'Soğutma'; }
+        if (level === 'eco' || level === 'warm') { return 'Eko'; }
+        if (level === 'turbo' || level === 'fast') { return 'Hızlı'; }
+        return 'Dengeli';
+    }
+
+    function fmtSpeed(bps) {
+        var n = +bps || 0;
+        if (n >= 1048576) { return (n / 1048576).toFixed(1) + ' MB/sn'; }
+        if (n >= 1024) { return Math.round(n / 1024) + ' KB/sn'; }
+        return '0 KB/sn';
+    }
+
+    function prepareAndWait(stream, title, cancel, onProgress) {
+        if (!_state.connected || !_state.url) {
+            return Promise.reject(new Error('Telefon sunucusu bağlı değil'));
+        }
+        var baseUrl = _state.url;
+        var cfg = loadCfg();
+        var payload = {
+            infoHash: ('' + (stream.infoHash || '')).toLowerCase(),
+            fileIdx: stream.fileIdx == null ? -1 : stream.fileIdx,
+            sources: buildTorrentSources(stream.sources),
+            peers: buildTorrentPeers(stream),
+            title: ('' + (title || '')).slice(0, 140),
+            clientId: cfg.clientId
+        };
+        return xhrJson('POST', baseUrl + '/api/torrent/prepare', payload, 12000, cancel).then(function (res) {
+            var d = res.data || {};
+            if (!d.ok || !d.sessionId) { throw new Error(d.error || 'Telefon torrenti başlatamadı'); }
+            _activeSessionId = d.sessionId;
+            if (d.bufferReady && d.streamUrl) {
+                return { url: d.streamUrl, sessionId: d.sessionId, fileName: d.fileName || '', fileSize: d.fileSize || 0 };
+            }
+            return new Promise(function (resolve, reject) {
+                var startedAt = Date.now(), errors = 0, timer = null, finished = false;
+                var off = cancel ? cancel.onCancel(function () {
+                    if (finished) { return; }
+                    finished = true;
+                    if (timer) { clearTimeout(timer); }
+                    stopTorrent(d.sessionId);
+                    var ce = new Error('İptal edildi'); ce.cancelled = true; reject(ce);
+                }) : function () {};
+
+                function done(err, val) {
+                    if (finished) { return; }
+                    finished = true;
+                    if (timer) { clearTimeout(timer); }
+                    off();
+                    if (err) { reject(err); } else { resolve(val); }
+                }
+
+                function poll() {
+                    if (finished || (cancel && cancel.cancelled)) { return; }
+                    if (Date.now() - startedAt > 150000) {
+                        stopTorrent(d.sessionId);
+                        done(new Error('Telefon arabelleği zaman aşımına uğradı'));
+                        return;
+                    }
+                    xhrJson('GET', baseUrl + '/api/status?sessionId=' + encodeURIComponent(d.sessionId), null, 4500, cancel).then(function (sr) {
+                        if (finished) { return; }
+                        errors = 0;
+                        var body = sr.data || {};
+                        if (body.server) { _state.info = body.server; _state.lastSeenAt = Date.now(); emit(); }
+                        var sess = body.session || {};
+                        if (sess.error) { done(new Error(sess.error)); return; }
+                        if (typeof onProgress === 'function') { onProgress(sess, body.server || _state.info); }
+                        if (sess.bufferReady && sess.streamUrl) {
+                            done(null, { url: sess.streamUrl, sessionId: d.sessionId, fileName: sess.fileName || '', fileSize: sess.fileSize || 0 });
+                            return;
+                        }
+                        timer = setTimeout(poll, 1100);
+                    }, function (err) {
+                        if (err && err.cancelled) { done(err); return; }
+                        if (++errors >= 3) {
+                            setDisconnected('Telefon ile iletişim koptu');
+                            done(new Error('Telefon bağlantısı koptu'));
+                            return;
+                        }
+                        timer = setTimeout(poll, 1200);
+                    });
+                }
+                timer = setTimeout(poll, 900);
+            });
+        });
+    }
+
+    function stopTorrent(sessionId) {
+        var sid = sessionId || _activeSessionId;
+        _activeSessionId = '';
+        if (!_state.url) { return Promise.resolve(); }
+        return xhrJson('POST', _state.url + '/api/torrent/stop', { sessionId: sid || '' }, 4000, null).catch(function () {});
+    }
+
+    function clearCache() {
+        if (!_state.connected || !_state.url) { return Promise.reject(new Error('Telefon bağlı değil')); }
+        return xhrJson('DELETE', _state.url + '/api/cache', null, 8000, null).then(function (r) { return r.data || {}; });
+    }
+
+    function sendTest() {
+        if (!_state.connected || !_state.url) { return Promise.reject(new Error('Telefon bağlı değil')); }
+        return pingUrl(_state.url, 3000, null).then(function (hit) {
+            return registerAt(hit, null);
+        });
+    }
+
+    function isConnected() { return !!(_state.connected && _state.url); }
+    function shouldUsePhone() { return loadCfg().mode !== 'tv' && isConnected(); }
+    function isPhoneOnly() { return loadCfg().mode === 'phone'; }
+
+    function statusSummary() {
+        if (loadCfg().mode === 'tv') { return 'TV Yerel'; }
+        if (_state.connected) {
+            var nm = (_state.info && _state.info.name) ? _state.info.name : 'Telefon';
+            var temp = (_state.info && typeof _state.info.tempC === 'number' && _state.info.tempC > 0)
+                ? ' · ' + Math.round(_state.info.tempC) + '°C' : '';
+            return nm + temp;
+        }
+        if (_state.scanning) { return 'Taranıyor…'; }
+        return 'Telefon Yok';
+    }
+
+    return {
+        start: start,
+        scan: scan,
+        connectDirect: connectDirect,
+        getState: getState,
+        getPrefs: getPrefs,
+        setPref: setPref,
+        onChange: onChange,
+        isConnected: isConnected,
+        shouldUsePhone: shouldUsePhone,
+        isPhoneOnly: isPhoneOnly,
+        normalizeServerUrl: normalizeServerUrl,
+        urlProblem: urlProblem,
+        prepareAndWait: prepareAndWait,
+        stopTorrent: stopTorrent,
+        clearCache: clearCache,
+        sendTest: sendTest,
+        thermalLabel: thermalLabel,
+        fmtSpeed: fmtSpeed,
+        statusSummary: statusSummary
+    };
+}());

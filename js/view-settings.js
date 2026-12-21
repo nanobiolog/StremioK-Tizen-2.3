@@ -303,10 +303,170 @@
         settingsFormats(wrap, focusKey);
     }
 
+    // ---- Telefon Sunucusu (Android Torrent Server) ----
+    var PHONE_MODES = [
+        ['auto', 'Otomatik (Önce Telefon Sunucusu)'],
+        ['phone', 'Yalnızca Telefon Sunucusu'],
+        ['tv', 'Yalnızca TV Yerel Torrent']
+    ];
+    var _phoneListening = false;
+    var _phoneLastKey = '';
+
+    function phoneStateKey(st) {
+        var i = st.info || {};
+        return [st.connected ? 1 : 0, st.scanning ? 1 : 0, st.url || '', st.selected ? 1 : 0,
+                i.name || '', typeof i.tempC === 'number' ? Math.round(i.tempC) : '',
+                i.thermalLevel || '', st.lastError || ''].join('|');
+    }
+
+    function settingsPhone(wrap) {
+        if (!_phoneListening && typeof PhoneServer !== 'undefined') {
+            _phoneListening = true;
+            PhoneServer.onChange(function (ns) {
+                if (_settingsSection !== 'phone' || /\bhidden\b/.test(scr('settings').className || '') || isModalOpen()) { return; }
+                var sEl = scr('settings');
+                var scanTitle = sEl.querySelector('.phone-scan-title');
+                var scanSub = sEl.querySelector('.phone-scan-sub');
+                if (scanTitle && ns.scanning) { scanTitle.textContent = '↻  Ağ taranıyor… %' + ns.scanPct; }
+                if (scanSub && ns.scanning) { scanSub.textContent = ns.scanMsg || 'Aktif port aranıyor…'; }
+                var key = phoneStateKey(ns);
+                if (key === _phoneLastKey) { return; }
+                _phoneLastKey = key;
+                var cur = Focus.current();
+                var curIdx = -1;
+                var items = sEl.querySelectorAll('.settings-wrap .addon-item');
+                for (var ii = 0; ii < items.length; ii++) { if (items[ii] === cur) { curIdx = ii; break; } }
+                renderSettings();
+                if (curIdx >= 0) {
+                    var nextItems = scr('settings').querySelectorAll('.settings-wrap .addon-item');
+                    if (nextItems[curIdx]) { Focus.setScope(scr('settings'), nextItems[curIdx]); }
+                }
+            });
+        }
+        wrap.appendChild(U.el('h2', null, 'Telefon Sunucusu'));
+        if (typeof PhoneServer === 'undefined') {
+            wrap.appendChild(U.el('div', 'hint', 'Telefon sunucusu modülü yüklenemedi.'));
+            focusSettings();
+            return;
+        }
+        var st = PhoneServer.getState();
+        _phoneLastKey = phoneStateKey(st);
+        var cfg = PhoneServer.getPrefs();
+        var info = st.info || {};
+
+        var cards = U.el('div', 'phone-stat-grid');
+        var addCard = function (label, value, cls) {
+            var c = U.el('div', 'phone-stat-card' + (cls ? ' ' + cls : ''));
+            c.appendChild(U.el('div', 'ps-lbl', label));
+            c.appendChild(U.el('div', 'ps-val', value));
+            cards.appendChild(c);
+        };
+        addCard('Bağlantı', st.connected ? 'Bağlı' : (st.scanning ? 'Taranıyor %' + st.scanPct : 'Bağlı Değil'), st.connected ? 'ok' : (st.scanning ? 'warn' : ''));
+        if (st.connected) {
+            addCard('Cihaz', info.name || info.model || 'Android Telefon', '');
+            addCard('Adres', st.url.replace(/^http:\/\//, '') + ' (' + st.latencyMs + ' ms)', '');
+            if (typeof info.tempC === 'number' && info.tempC > 0) {
+                var tCls = info.tempC >= 42 ? 'hot' : (info.tempC >= 38 ? 'warn' : 'ok');
+                addCard('Telefon Sıcaklığı', info.tempC.toFixed(1) + '°C · ' + PhoneServer.thermalLabel(info.thermalLevel), tCls);
+            }
+            addCard('TV Seçimi', st.selected ? 'Bu TV Seçili' : 'Otomatik', st.selected ? 'ok' : '');
+        } else {
+            addCard('TV IP', st.localIp || 'Bilinmiyor', '');
+            if (st.lastError) { addCard('Durum', st.lastError, 'warn'); }
+        }
+        wrap.appendChild(cards);
+
+        var scanRow = U.el('div', 'addon-item focusable');
+        scanRow.appendChild(U.el('div', 'a-name phone-scan-title', st.scanning ? '↻  Ağ taranıyor… %' + st.scanPct : '↻  Ağı otomatik tara ve bağlan'));
+        scanRow.appendChild(U.el('div', 'a-url phone-scan-sub', st.scanning ? (st.scanMsg || 'Aktif port aranıyor…') : 'Aynı Wi-Fi/Ethernet ağındaki aktif Stremio Sunucu APK’sını otomatik bulur (port 18420/18421)'));
+        scanRow.__onselect = function () {
+            U.toast('Ağdaki telefon sunucusu aranıyor…', 2500);
+            PhoneServer.scan({ force: true, deep: false }).then(function (res) {
+                if (res.connected) { U.toast('Bağlandı: ' + ((res.info && res.info.name) || res.url), 3000); }
+                else { U.toast('Telefon sunucusu bulunamadı. APK’nın açık ve aynı ağda olduğundan emin olun.', 4500); }
+            });
+        };
+        wrap.appendChild(scanRow);
+
+        var deepRow = U.el('div', 'addon-item focusable');
+        deepRow.appendChild(U.el('div', 'a-name', '🔎  Geniş port taraması yap (18420–18424)'));
+        deepRow.appendChild(U.el('div', 'a-url', 'Varsayılan port meşgulse tüm yedek portları tarar'));
+        deepRow.__onselect = function () {
+            U.toast('Geniş port taraması başlatıldı…', 3000);
+            PhoneServer.scan({ force: true, deep: true });
+        };
+        wrap.appendChild(deepRow);
+
+        var manualRow = U.el('div', 'addon-item focusable');
+        manualRow.appendChild(U.el('div', 'a-name', 'Manuel adres: ' + (cfg.manualUrl || 'Ayarlanmadı')));
+        manualRow.appendChild(U.el('div', 'a-url', 'Otomatik tarama başarısızsa telefon ekranında görünen IP:Port adresini girin (ör. 192.168.1.25:18420)'));
+        manualRow.__onselect = function () {
+            App.openEntry({
+                title: 'Telefon Sunucusu Adresi',
+                hint: 'Android uygulamasındaki adresi girin (ör. 192.168.1.25:18420). Temizlemek için boş bırakıp onaylayın.',
+                value: cfg.manualUrl || (st.url ? st.url.replace(/^http:\/\//, '') : ''),
+                placeholder: '192.168.1.25:18420',
+                validate: function (v) { return PhoneServer.urlProblem(v); },
+                onConfirm: function (v) {
+                    var norm = PhoneServer.normalizeServerUrl(v);
+                    PhoneServer.setPref('manualUrl', norm);
+                    App.back();
+                    if (norm) { U.toast('Adres kaydedildi, bağlanılıyor…', 2500); }
+                    renderSettings();
+                }
+            });
+        };
+        wrap.appendChild(manualRow);
+
+        var modeStore = {
+            get: function () { return { mode: PhoneServer.getPrefs().mode }; },
+            set: function (c) { PhoneServer.setPref('mode', c.mode); }
+        };
+        wrap.appendChild(subPickRow('Torrent oynatma modu', PHONE_MODES, 'mode', modeStore));
+
+        var badgeRow = U.el('div', 'addon-item focusable cfg-row');
+        badgeRow.appendChild(U.el('div', 'a-name', 'Üst menüde telefon durumunu göster: ' + (cfg.showBadge ? 'Açık' : 'Kapalı')));
+        badgeRow.appendChild(U.el('div', 'a-url', 'Bağlıyken yeşil nokta, sıcaklık ve hızlı erişim düğmesini gösterir'));
+        badgeRow.__onselect = function () { PhoneServer.setPref('showBadge', !cfg.showBadge); renderSettings(); };
+        wrap.appendChild(badgeRow);
+
+        var autoRow = U.el('div', 'addon-item focusable cfg-row');
+        autoRow.appendChild(U.el('div', 'a-name', 'Arka planda otomatik tara: ' + (cfg.autoScan ? 'Açık' : 'Kapalı')));
+        autoRow.appendChild(U.el('div', 'a-url', 'Bağlantı yokken aynı ağdaki telefonu düzenli aralıklarla arar'));
+        autoRow.__onselect = function () { PhoneServer.setPref('autoScan', !cfg.autoScan); renderSettings(); };
+        wrap.appendChild(autoRow);
+
+        if (st.connected) {
+            var testRow = U.el('div', 'addon-item focusable');
+            testRow.appendChild(U.el('div', 'a-name', '✓  Bağlantıyı test et'));
+            testRow.appendChild(U.el('div', 'a-url', 'Telefona anlık doğrulama gönderir ve gecikmeyi ölçer'));
+            testRow.__onselect = function () {
+                PhoneServer.sendTest().then(function (r) {
+                    U.toast('Telefon hazır (' + r.latencyMs + ' ms)', 2500);
+                }, function () { U.toast('Telefon yanıt vermedi', 3000); });
+            };
+            wrap.appendChild(testRow);
+
+            var cleanRow = U.el('div', 'addon-item focusable');
+            cleanRow.appendChild(U.el('div', 'a-name', 'Telefondaki torrent önbelleğini temizle'));
+            cleanRow.appendChild(U.el('div', 'a-url', 'Geçici video parçalarını telefondan silerek depolama alanı açar'));
+            cleanRow.__onselect = function () {
+                PhoneServer.clearCache().then(function () {
+                    U.toast('Telefon önbelleği temizlendi', 2500);
+                }, function () { U.toast('Önbellek temizlenemedi', 3000); });
+            };
+            wrap.appendChild(cleanRow);
+        }
+
+        wrap.appendChild(U.el('div', 'hint', 'Kategoriler, afişler, özetler ve altyazılar bu TV’de internetten alınmaya devam eder. Bir film veya dizi açtığınızda torrent arabellekleme telefonda düşük ısınmalı modda çalışır ve TV’ye yerel ağdan aktarılır.'));
+        focusSettings();
+    }
+
     // ================= SETTINGS (sectioned) =================
     var _settingsSection = 'menu';
 
     function settingsRoot() { _settingsSection = 'menu'; renderSettings(); }
+    function settingsSection(sec) { _settingsSection = sec || 'menu'; renderSettings(); }
 
     // Focus the first item in the settings content (not the top menu) so UP reaches the menu.
     function focusSettings() {
@@ -327,6 +487,7 @@
             ['USB sürücü', 'Yerel sekmesi: sürücünüzde bulunan ve yapımlarla eşleştirilen dosyalar', 'usb'],
             ['Yapılandırma dosyası içe aktar', 'Eklentileri ve API anahtarlarını içe aktarın', 'import']] },
         playback: { title: 'Oynatma', rows: [
+            ['Telefon Sunucusu', 'Android APK torrent sunucusunu tara, bağlan ve ısı/hız durumunu gör', 'phone'],
             ['Ses', 'Tercih edilen ve ikinci ses dili', 'audio'],
             ['Altyazılar', 'Varsayılan dil, boyut, renk, arka plan, konum, yazı tipi', 'subtitles'],
             ['Atlama', 'İntro, özet, önizleme ve jenerikte sonraki bölüm: sor veya geri sayımdan sonra otomatik geç', 'skipping'],
@@ -369,6 +530,7 @@
         else if (_settingsSection === 'addons') { settingsAddons(wrap); }
         else if (_settingsSection === 'integrations') { settingsIntegrations(wrap); }
         else if (_settingsSection === 'audio') { settingsAudio(wrap); }
+        else if (_settingsSection === 'phone') { settingsPhone(wrap); }
         else if (_settingsSection === 'subtitles') { settingsSubtitles(wrap); }
         else if (_settingsSection === 'skipping') { settingsSkipping(wrap); }
         else if (_settingsSection === 'seeking') { settingsSeeking(wrap); }
@@ -2143,4 +2305,5 @@
     V.renderEntry = renderEntry;
     V.renderSettings = renderSettings;
     V.settingsRoot = settingsRoot;
+    V.settingsSection = settingsSection;
 })(ViewParts);

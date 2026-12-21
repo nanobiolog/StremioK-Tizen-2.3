@@ -1951,6 +1951,7 @@
             var desc = Stremio.streamDescription(stream);
             if (size && !/(TB|GB|MB)\b/i.test(desc)) { lines.push('💾 ' + size); }
             if (desc) { lines.push(desc); }
+            if (stream.infoHash && typeof PhoneServer !== 'undefined' && PhoneServer.shouldUsePhone()) { lines.push('📱 Telefon sunucusu üzerinden arabelleğe alınır ve aktarılır'); }
             var healthLabel = Stremio.sourceHealth && Stremio.sourceHealth.label(stream);
             if (healthLabel) { lines.push('Bu TV’de ' + healthLabel); }
             if (stream._addon) { lines.push('⚙️ ' + stream._addon + (stream._also ? '   ·   ayrıca ' + stream._also.join(', ') : '')); }

@@ -180,7 +180,7 @@ var PlayerParts = {};
         } else {
             all[k] = { id: S.ctx.id, type: S.ctx.type, name: S.ctx.name, poster: S.ctx.poster, background: S.ctx.background, parent: S.ctx.parent,
                        position: Math.floor(S.cur), duration: Math.floor(S.dur), updated: Date.now(),
-                       url: S.ctx._nativeTorrent ? undefined : (S.ctx.yt || S.ctx.url), torrent: S.ctx._nativeTorrent ? { infoHash: S.ctx.stream.infoHash, fileIdx: S.ctx.stream.fileIdx, sources: S.ctx.stream.sources, _torrentAllowLocal: S.ctx.stream._torrentAllowLocal } : undefined, headers: S.ctx._headers,   // the exact stream, to resume it directly (YouTube: its page)
+                       url: (S.ctx._nativeTorrent || S.ctx._phoneTorrent) ? undefined : (S.ctx.yt || S.ctx.url), torrent: (S.ctx._nativeTorrent || S.ctx._phoneTorrent) ? { infoHash: S.ctx.stream.infoHash, fileIdx: S.ctx.stream.fileIdx, sources: S.ctx.stream.sources, _torrentAllowLocal: S.ctx.stream._torrentAllowLocal } : undefined, headers: S.ctx._headers,   // the exact stream, to resume it directly (YouTube: its page)
                        fileHints: (P.fileHints && P.fileHints(S.ctx.subExtra)) || undefined,   // (its file, for subtitles made for it)
                        added: added || undefined };
         }
@@ -388,7 +388,7 @@ var PlayerParts = {};
     // is what's learned from it (s.stream, through ctx.learnFor); the title, its episodes and
     // whether it's private stay.
     var SOURCE_FIELDS = ['url', 'variantUrl', 'initialQualityHeight', 'yt', 'ytLang', '_headers', 'localSubs', 'localFile', 'subExtra', 'sourceSubs', 'formatInfo', 'onStarted', 'onFailed', 'stream',
-        '_nativeTorrent', '_reported', '_healthTimedOut', 'fromStart', 'resumeSec', 'switching'];
+        '_nativeTorrent', '_phoneTorrent', '_phoneSessionId', '_reported', '_healthTimedOut', 'fromStart', 'resumeSec', 'switching'];
     // keep: a source that didn't start gives way to the next (nextSourceOnFail): the same place to
     // resume, and Play from the start as it was.
     function replaceSource(s, keep) {
@@ -425,6 +425,7 @@ var PlayerParts = {};
         }
         if (_torrentCancel) { _torrentCancel.cancel(); _torrentCancel = null; }
         if (S.ctx && S.ctx._nativeTorrent && typeof NativeBridge !== 'undefined') { NativeBridge.stopTorrent(); }
+        if (S.ctx && S.ctx._phoneTorrent && typeof PhoneServer !== 'undefined') { PhoneServer.stopTorrent(S.ctx._phoneSessionId); }
         // Replacing a YouTube stream that's playing (CH+/CH− to the next channel): the TV's
         // player can freeze on an open straight after closing it, so settle first (startAV).
         var settle = !!(S.active && S.ctx && S.ctx.yt);
@@ -459,29 +460,74 @@ var PlayerParts = {};
         renderOSD();   // show the NEW title immediately (not the previous item's)
         U.spinner(true, ctx.switching ? 'Kaynak değiştiriliyor…' : ctx.initialQualityHeight ? ctx.initialQualityHeight + 'p olarak açılıyor…' : 'Yayın açılıyor…');
 
-        if (!ctx.url && ctx.stream && /^[a-f0-9]{40}$/i.test(ctx.stream.infoHash || '') && typeof NativeBridge !== 'undefined') {
+        if (!ctx.url && ctx.stream && /^[a-f0-9]{40}$/i.test(ctx.stream.infoHash || '') &&
+            ((typeof PhoneServer !== 'undefined' && PhoneServer.shouldUsePhone()) || typeof NativeBridge !== 'undefined')) {
             var torrentCancel = _torrentCancel = U.cancelToken();
-            var stopTorrentProgress = watchTorrentStartup(torrentCancel);
+            var stopTorrentProgress = null;
             S.torrentPreparing = true;
-            U.spinner(true, 'Torrent eşlerine bağlanılıyor…');
-            NativeBridge.prepareTorrent(ctx.stream, torrentCancel).then(function (result) {
+
+            var startNativeTorrent = function () {
                 if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
-                stopTorrentProgress();
-                _torrentCancel = null; S.torrentPreparing = false;
-                ctx.url = result.url; ctx._nativeTorrent = true;
-                U.spinner(true, 'Video açılıyor…');
-                if (useAV) { startLive(ctx, settle); } else { startHTML5(ctx.url); }
-            }).catch(function (error) {
-                if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
-                stopTorrentProgress();
-                _torrentCancel = null; S.torrentPreparing = false;
-                if (!ctx.private && Stremio.sourceHealth) { Stremio.sourceHealth.record(ctx.stream, 'failure'); }
-                var reason = 'Torrent hazırlığı tamamlanamadı';
-                if (error && error.message) { reason += ' (' + error.message + ')'; }
-                if (nextSourceOnFail({ text: reason })) { return; }
-                U.toast(reason + '. Başka bir kaynak deneyin.', 7000);
-                exit();
-            });
+                stopTorrentProgress = watchTorrentStartup(torrentCancel);
+                U.spinner(true, 'Torrent eşlerine bağlanılıyor…');
+                NativeBridge.prepareTorrent(ctx.stream, torrentCancel).then(function (result) {
+                    if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
+                    if (stopTorrentProgress) { stopTorrentProgress(); stopTorrentProgress = null; }
+                    _torrentCancel = null; S.torrentPreparing = false;
+                    ctx.url = result.url; ctx._nativeTorrent = true;
+                    U.spinner(true, 'Video açılıyor…');
+                    if (useAV) { startLive(ctx, settle); } else { startHTML5(ctx.url); }
+                }).catch(function (error) {
+                    if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
+                    if (stopTorrentProgress) { stopTorrentProgress(); stopTorrentProgress = null; }
+                    _torrentCancel = null; S.torrentPreparing = false;
+                    if (!ctx.private && Stremio.sourceHealth) { Stremio.sourceHealth.record(ctx.stream, 'failure'); }
+                    var reason = 'Torrent hazırlığı tamamlanamadı';
+                    if (error && error.message) { reason += ' (' + error.message + ')'; }
+                    if (nextSourceOnFail({ text: reason })) { return; }
+                    U.toast(reason + '. Başka bir kaynak deneyin.', 7000);
+                    exit();
+                });
+            }
+
+            if (typeof PhoneServer !== 'undefined' && PhoneServer.shouldUsePhone()) {
+                U.spinner(true, '📱 Telefonda torrent başlatılıyor…');
+                PhoneServer.prepareAndWait(ctx.stream, ctx.name, torrentCancel, function (sess, srv) {
+                    if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
+                    var parts = ['📱 Telefonda arabelleğe alınıyor…'];
+                    var peers = sess.peers || 0;
+                    var pct = typeof sess.bufferPct === 'number' ? Math.max(0, Math.min(100, Math.round(sess.bufferPct))) : 0;
+                    parts.push(peers + ' eş');
+                    if (sess.downBps > 0) { parts.push(PhoneServer.fmtSpeed(sess.downBps)); }
+                    if (pct > 0) { parts.push('%' + pct); }
+                    if (srv && typeof srv.tempC === 'number' && srv.tempC > 0) {
+                        parts.push(Math.round(srv.tempC) + '°C ' + PhoneServer.thermalLabel(srv.thermalLevel));
+                    }
+                    U.spinner(true, parts.join(' · '));
+                }).then(function (result) {
+                    if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
+                    _torrentCancel = null; S.torrentPreparing = false;
+                    ctx.url = result.url; ctx._phoneTorrent = true; ctx._phoneSessionId = result.sessionId;
+                    U.spinner(true, '📱 Telefondan oynatılıyor…');
+                    if (useAV) { startLive(ctx, settle); } else { startHTML5(ctx.url); }
+                }).catch(function (error) {
+                    if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
+                    if (!PhoneServer.isPhoneOnly() && typeof NativeBridge !== 'undefined' && NativeBridge.available()) {
+                        U.toast('Telefon hazırlayamadı, TV motoruna geçiliyor…', 3500);
+                        startNativeTorrent();
+                        return;
+                    }
+                    _torrentCancel = null; S.torrentPreparing = false;
+                    if (!ctx.private && Stremio.sourceHealth) { Stremio.sourceHealth.record(ctx.stream, 'failure'); }
+                    var reason = 'Telefon akışı başlatılamadı';
+                    if (error && error.message) { reason += ' (' + error.message + ')'; }
+                    if (nextSourceOnFail({ text: reason })) { return; }
+                    U.toast(reason + '. Başka bir kaynak deneyin.', 7000);
+                    exit();
+                });
+            } else {
+                startNativeTorrent();
+            }
         } else {
             S.torrentPreparing = false;
             if (useAV) { startLive(ctx, settle); } else { startHTML5(ctx.url); }
@@ -639,7 +685,7 @@ var PlayerParts = {};
             // A bigger buffer (Settings › Playback › Seeking & buffering): seconds loaded before it
             // starts, and before it goes on after running dry (the TV's own when Normal)
             var buf = BUFFERS[P.playerCfg().buffer];
-            if (!buf && S.ctx && S.ctx._nativeTorrent) { buf = BUFFERS.more; }
+            if (!buf && S.ctx && (S.ctx._nativeTorrent || S.ctx._phoneTorrent)) { buf = BUFFERS.more; }
             if (buf) {
                 try {
                     avplay.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', buf[0]);
@@ -1154,7 +1200,7 @@ var PlayerParts = {};
     }
     // Not playing after AV_START_MS (no answer from the server, or opened and nothing shown): the
     // next source when there's one; else it stops and says so (not while you've paused it).
-    function startBudget() { return S.ctx && S.ctx._nativeTorrent ? 120000 : AV_START_MS; }
+    function startBudget() { return S.ctx && (S.ctx._nativeTorrent || S.ctx._phoneTorrent) ? 120000 : AV_START_MS; }
     function startCheck() {
         var budget = startBudget();
         if (!S.active || S.torrentPreparing || S.playing || !useAV || !_openedAt || Date.now() - _openedAt < budget) { return; }
@@ -1364,6 +1410,7 @@ var PlayerParts = {};
         if (!S.active) { return; }
         if (_torrentCancel) { _torrentCancel.cancel(); _torrentCancel = null; }
         if ((S.torrentPreparing || (S.ctx && S.ctx._nativeTorrent)) && typeof NativeBridge !== 'undefined') { NativeBridge.stopTorrent(); }
+        if ((S.torrentPreparing || (S.ctx && S.ctx._phoneTorrent)) && typeof PhoneServer !== 'undefined') { PhoneServer.stopTorrent(S.ctx && S.ctx._phoneSessionId); }
         S.torrentPreparing = false;
         if (U.crumb) { U.crumb('player closed'); }
         if (P.sleepClear) { P.sleepClear(); }   // (the sleep timer: this playback's)

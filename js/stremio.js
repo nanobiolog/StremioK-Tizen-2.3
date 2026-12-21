@@ -1890,7 +1890,9 @@ var Stremio = (function () {
         if (isRemovedSource(stream)) { return false; }
         if (typeof LocalMedia !== 'undefined' && LocalMedia.isLocalStream(stream)) { return true; }   // (a file on a USB drive: only one StremioK made)
         return !!(stream && ((typeof stream.url === 'string' && /^https?:\/\//i.test(stream.url)) ||
-            (/^[a-f0-9]{40}$/i.test(stream.infoHash || '') && typeof NativeBridge !== 'undefined' && NativeBridge.available())));
+            (/^[a-f0-9]{40}$/i.test(stream.infoHash || '') &&
+                ((typeof PhoneServer !== 'undefined' && PhoneServer.shouldUsePhone()) ||
+                 (typeof NativeBridge !== 'undefined' && NativeBridge.available())))));
     }
 
     function streamLabel(stream) {

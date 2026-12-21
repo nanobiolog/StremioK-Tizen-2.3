@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stremio Sunucu</string>
+    <string name="subtitle">Düşük Isınmalı Torrent Aktarım Sunucusu</string>
+    <string name="btn_start">Sunucuyu Başlat</string>
+    <string name="btn_stop">Sunucuyu Durdur</string>
+</resources>

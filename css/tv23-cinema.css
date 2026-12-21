@@ -70,4 +70,19 @@ html, body { background: #101010; }
 #spinner-msg { font-size: 28px; line-height: 1.4; }
 #toast { font-size: 28px; padding: 18px 34px; }
 .hint { font-size: 23px; }
+/* Phone torrent server status chip in the top menu (Tizen 2.3 safe, static) */
+.phone-chip { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-right: 12px; padding: 11px 16px; border: 3px solid transparent; border-radius: 6px; font-size: 20px; color: #c7cbd4; background: rgba(255,255,255,0.06); white-space: nowrap; }
+.phone-chip.connected { color: #bbf7d0; background: rgba(20,83,45,0.55); }
+.phone-chip.scanning { color: #fef08a; background: rgba(113,63,18,0.45); }
+.phone-chip.focusable.focused { background: #292929; color: #ffffff; border-color: #ffffff; }
+.phone-dot { width: 12px; height: 12px; border-radius: 50%; margin-right: 10px; background: #64748b; -webkit-flex: 0 0 12px; flex: 0 0 12px; }
+.phone-chip.connected .phone-dot { background: #22c55e; }
+.phone-chip.scanning .phone-dot { background: #facc15; }
+.phone-stat-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 12px 0 18px; }
+.phone-stat-card { min-width: 240px; padding: 16px 24px; margin: 0 16px 14px 0; border-radius: 10px; background: #1d1d1d; border: 2px solid #2f3542; }
+.phone-stat-card .ps-lbl { font-size: 18px; color: #94a3b8; margin-bottom: 4px; }
+.phone-stat-card .ps-val { font-size: 28px; font-weight: bold; color: #f8fafc; }
+.phone-stat-card.ok { border-color: #16a34a; background: #102a1b; }
+.phone-stat-card.warn { border-color: #d97706; background: #2b1f09; }
+.phone-stat-card.hot { border-color: #dc2626; background: #2f1014; }
 /* No transitions: D-pad focus and decoding share a small CPU budget on this TV. */
