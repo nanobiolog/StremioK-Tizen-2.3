@@ -395,7 +395,17 @@
             return panel;
         }
         Stremio.tmdbTitleExtras(page.type, page.id, pageCancel()).then(function (x) {
-            if (_d !== page || _d.mode !== 'more') { return; }
+            if (_d !== page) { return; }
+            if (x && x.overview) {
+                if (page.meta) { page.meta.description = x.overview; }
+                var dEl = document.querySelector('#screen-detail .detail-desc');
+                if (dEl) { dEl.textContent = x.overview; }
+            }
+            if (x && x.title && x.title !== (page.meta && page.meta.name)) {
+                var tEl = document.querySelector('#screen-detail .detail-title');
+                if (tEl && page.meta && page.meta.name) { tEl.textContent = x.title; }
+            }
+            if (_d.mode !== 'more') { return; }
             U.clear(rows);
             if (x && x.cast.length) { rows.appendChild(buildRow('Oyuncular ve daha fazlası', x.cast.map(personCard))); }
             var own = !(x && x.cast.length) && theirs();   // (no people from TMDB: the addon's)

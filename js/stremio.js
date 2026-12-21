@@ -1255,6 +1255,8 @@ var Stremio = (function () {
     function tmdbExtrasById(kind, id, cancel) {
         return tmdbGet('/' + kind + '/' + id, '&append_to_response=credits,recommendations,similar', cancel).then(function (d) {
             var out = {
+                title: d.title || d.name || '',
+                overview: d.overview || '',
                 cast: ((d.credits && d.credits.cast) || []).slice(0, 20).map(function (c) {
                     return { id: c.id, name: c.name, character: c.character || '', photo: tmdbImg(c.profile_path, 'w185') };
                 }),
