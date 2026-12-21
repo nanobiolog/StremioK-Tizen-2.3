@@ -474,10 +474,11 @@ class MainActivity : AppCompatActivity() {
             })
             row.addView(infoCol)
 
-            val launchBtn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle).apply {
+            val launchBtn = MaterialButton(this).apply {
                 text = "Seç & Aç"
                 isAllCaps = false
                 textSize = 11f
+                backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, R.color.accent)
                 setOnClickListener {
                     serverService?.selectDiscoveredTv(tv.ip, tv.name)
                         ?: updateSettings { it.copy(selectedTvIp = tv.ip, selectedTvName = tv.name) }

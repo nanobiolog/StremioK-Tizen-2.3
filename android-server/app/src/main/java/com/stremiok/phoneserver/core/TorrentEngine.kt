@@ -135,7 +135,7 @@ class TorrentEngine(
                     val sess = active ?: return
                     val h = e.handle()
                     if (h != null && h.isValid && h.infoHash().toHex().equals(sess.infoHash, true)) {
-                        sess.error = "Torrent hatası: ${e.error().message()}"
+                        sess.error = "Torrent hatası: ${e.error().message}"
                         emitSnapshot()
                     }
                 }
