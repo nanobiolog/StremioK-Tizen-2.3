@@ -1887,12 +1887,28 @@
             function more() { if (!added) { added = true; addBatch(to); } return false; }   // then DOWN moves on as usual
             built.slice(-2).forEach(function (n) { n.__navDOWN = more; });
         }
+        function parsePeerCount(stream, desc) {
+            if (stream && stream.swarm && isFinite(+stream.swarm.seeders) && +stream.swarm.seeders >= 0) {
+                return +stream.swarm.seeders;
+            }
+            var m = /(?:👤|👥|seed(?:ers?)?[:\s]*)\s*(\d+)/i.exec(desc || '');
+            return m ? +m[1] : null;
+        }
+        function parseSizeText(stream, desc) {
+            var s = Stremio.streamSize(stream);
+            if (s) { return s; }
+            var m = /\b(\d+(?:[.,]\d+)?\s*(?:TB|GB|MB))\b/i.exec(desc || '');
+            return m ? m[1].replace(/\s+/, ' ').toUpperCase() : '';
+        }
         function streamNode(stream, row) {
             var playable = Stremio.isPlayable(stream);
             var opens = playable ? null : ((row && row.app !== undefined) ? (row.app || null) : whereApp(stream));
-            var node = U.el('div', 'stream focusable');
+            var node = U.el('div', 'stream stream-flex focusable');
             node.__streamKey = streamIdentity(stream);
-            node.appendChild(document.createTextNode(Stremio.streamName(stream)));
+
+            var left = U.el('div', 'stream-left');
+            var titleEl = U.el('div', 'stream-title', Stremio.streamName(stream));
+            left.appendChild(titleEl);
 
             // Detail block: size + the addon's own description (languages, seeds, etc.)
             var lines = [];
@@ -1922,7 +1938,23 @@
             }
             var sub = U.el('span', 's-sub', lines.join('\n'));
             sub.style.whiteSpace = 'pre-line';
-            node.appendChild(sub);
+            left.appendChild(sub);
+            node.appendChild(left);
+
+            var peers = parsePeerCount(stream, desc);
+            var sizeText = parseSizeText(stream, desc);
+            if (peers !== null || sizeText) {
+                var stats = U.el('div', 'stream-stats');
+                if (peers !== null) {
+                    var pCls = 'stat-pill stat-peers' + (peers >= 20 ? ' peers-good' : (peers >= 5 ? ' peers-mid' : ' peers-low'));
+                    stats.appendChild(U.el('div', pCls, '👤 ' + peers));
+                }
+                if (sizeText) {
+                    stats.appendChild(U.el('div', 'stat-pill stat-size', sizeText));
+                }
+                node.appendChild(stats);
+            }
+
             if (!playable && !opens) { node.style.opacity = '0.55'; }
             // hold OK: "not suitable" (or back), for a title's own sources (not a live channel's);
             // with a place to resume, Play from the start too

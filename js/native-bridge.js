@@ -88,34 +88,32 @@ var NativeBridge = (function () {
   'udp://explodie.org:6969/announce',
   'udp://open.demonii.com:1337/announce',
   'udp://exodus.desync.com:6969/announce',
-  'udp://tracker.tiny-vps.com:6969/announce',
-  'udp://tracker.openbittorrent.com:6969/announce',
-  'udp://tracker1.bt.moack.co.kr:80/announce',
-  'udp://tracker.moeking.me:6969/announce',
   'udp://tracker.dler.org:6969/announce',
-  'udp://movies.zsw.ca:6969/announce',
-  'udp://tracker.ccp.ovh:6969/announce',
-  'udp://ipv4.tracker.harry.lu:80/announce',
-  'udp://tracker.internetwarriors.net:1337/announce',
-  'http://tracker.opentrackr.org:1337/announce',
-  'http://tracker.openbittorrent.com:80/announce',
-  'http://tracker.gbitt.info:80/announce',
-  'https://tracker.tamersunion.org:443/announce',
-  'https://tracker.imgoingto.icu:443/announce'
+  'udp://tracker1.bt.moack.co.kr:80/announce'
  ];
  function buildTorrentSources(raw){
-  var out=[], seen={}, i, s, key;
-  function add(val){
-   if(out.length>=20||!val)return;
+  var out=[], seen={}, udp=[], http=[], i, s, key;
+  function pushUnique(arr, val){
+   if(!val)return;
    s=String(val).replace(/^tracker:/i,'').replace(/^\s+|\s+$/g,'');
    if(!/^(https?|udp):\/\//i.test(s))return;
    key=s.toLowerCase();
    if(seen[key])return;
    seen[key]=true;
-   out.push('tracker:'+s);
+   arr.push('tracker:'+s);
   }
-  if(Array.isArray(raw)){for(i=0;i<raw.length;i++)add(raw[i]);}
-  for(i=0;i<EXTRA_TRACKERS.length;i++)add(EXTRA_TRACKERS[i]);
+  if(Array.isArray(raw)){
+   for(i=0;i<raw.length;i++){
+    var r=String(raw[i]||'').replace(/^tracker:/i,'').replace(/^\s+|\s+$/g,'');
+    if(/^udp:\/\//i.test(r))pushUnique(udp,r);
+    else if(/^https?:\/\//i.test(r))pushUnique(http,r);
+   }
+  }
+  for(i=0;i<EXTRA_TRACKERS.length;i++)pushUnique(udp,EXTRA_TRACKERS[i]);
+  // Keep total <= 10 and prefer UDP so native/net.c's 40-slot socket pool stays free for peer TCP connections.
+  for(i=0;i<udp.length&&out.length<8;i++)out.push(udp[i]);
+  for(i=0;i<http.length&&out.length<10;i++)out.push(http[i]);
+  for(i=8;i<udp.length&&out.length<10;i++)out.push(udp[i]);
   return out;
  }
  function buildTorrentPeers(stream){

@@ -477,8 +477,9 @@ var PlayerParts = {};
                 _torrentCancel = null; S.torrentPreparing = false;
                 if (!ctx.private && Stremio.sourceHealth) { Stremio.sourceHealth.record(ctx.stream, 'failure'); }
                 var reason = 'Torrent hazırlığı tamamlanamadı';
+                if (error && error.message) { reason += ' (' + error.message + ')'; }
                 if (nextSourceOnFail({ text: reason })) { return; }
-                U.toast(reason + '. Başka bir kaynak deneyin.', 6000);
+                U.toast(reason + '. Başka bir kaynak deneyin.', 7000);
                 exit();
             });
         } else {
