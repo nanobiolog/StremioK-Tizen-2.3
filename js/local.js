@@ -201,7 +201,7 @@ var LocalMedia = (function () {
                 }).then(function () {
                     rebuild();
                     emit('drives');
-                    U.toast(s.state === 'MOUNTED' ? 'USB drive connected' : 'USB drive removed', 2500);
+                    U.toast(s.state === 'MOUNTED' ? 'USB sürücü bağlandı' : 'USB sürücü çıkarıldı', 2500);
                 });
             }, function () {});
         } catch (e) {}
@@ -707,7 +707,7 @@ var LocalMedia = (function () {
         }).map(function (s) {
             var st = stem(nameOf(s)), rest = st.toLowerCase().indexOf(base) === 0 ? st.slice(base.length) : st;
             var l = langFrom(rest);
-            return subTrack(drive, s, l.lang, 'Next to the file' + (l.forced ? ' (forced)' : ''));
+            return subTrack(drive, s, l.lang, 'Dosyanın yanında' + (l.forced ? ' (zorunlu)' : ''));
         });
     }
     function subTrack(drive, s, lang, label) {
@@ -741,9 +741,9 @@ var LocalMedia = (function () {
     var _recent = U.lru(200);   // url -> a source made here lately (Continue Watching's resume finds it)
     function makeStream(drive, file, subs, uri) {
         var abs = drive.root + '/' + file.p, name = nameOf(file.p), url = uri || fileUri(abs);
-        var st = { name: '💾 USB drive', title: name + (file.size ? '\n💾 ' + humanSize(file.size) : ''), url: url,
+        var st = { name: '💾 USB sürücü', title: name + (file.size ? '\n💾 ' + humanSize(file.size) : ''), url: url,
             behaviorHints: { filename: name, videoSize: file.size || undefined, bingeGroup: 'stremiok-local' },
-            _addon: 'Your USB drive', _local: MARK, _localSubs: subs || subsInIndex(drive, file.p),
+            _addon: 'USB sürücünüz', _local: MARK, _localSubs: subs || subsInIndex(drive, file.p),
             _localFile: { abs: abs, rel: file.p, size: file.size || 0, name: name } };
         _recent.set(url, st);
         return st;
@@ -775,14 +775,14 @@ var LocalMedia = (function () {
             subsInIndex(x.drive, x.file.p).forEach(function (t) {
                 if (seen[t.id]) { return; }
                 seen[t.id] = 1;
-                t._addon = 'Your USB drive';
+                t._addon = 'USB sürücünüz';
                 out.push(t);
             });
         });
         (_subsById[id] || []).forEach(function (x) {   // (subtitle files of their own, matched to it)
             if (seen['file:' + x.rel]) { return; }
             seen['file:' + x.rel] = 1;
-            out.push(subTrack(x.drive, x.rel, langOfName(x.rel), 'Your USB drive'));
+            out.push(subTrack(x.drive, x.rel, langOfName(x.rel), 'USB sürücünüz'));
         });
         return out;
     }
@@ -852,7 +852,7 @@ var LocalMedia = (function () {
     function resumePlain(e, onExit, fromStart) {
         var want = parsePlainId(e.id), rel = want.rel;
         return ensure().then(function (ds) {
-            if (!ds.length) { U.toast('Plug in the USB drive with “' + nameOf(rel) + '”', 4000); return false; }
+            if (!ds.length) { U.toast('“' + nameOf(rel) + '” dosyasının bulunduğu USB sürücüyü takın', 4000); return false; }
             var d = null, f = null;
             ds.forEach(function (x) {
                 var idx = _index[x.root], hit = idx && idx.files.filter(function (y) { return y.p === rel && (!want.size || y.size === want.size); })[0];

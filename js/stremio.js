@@ -21,7 +21,7 @@ var Stremio = (function () {
     ];
     // Addons whose operator limits who may use them: what Settings says about one you add.
     var RESTRICTED = {
-        'org.stremio.watchhub': 'Third-party service: its operator says it’s only for apps Stremio authorizes in writing, and StremioK isn’t one. Use it at your own discretion.'
+        'org.stremio.watchhub': 'Üçüncü taraf hizmet: işletmecisi yalnızca Stremio’nun yazılı olarak yetkilendirdiği uygulamalar için olduğunu belirtiyor ve StremioK bunlardan biri değil. Kendi sorumluluğunuzda kullanın.'
     };
     var RESTRICTED_HOSTS = { 'watchhub.strem.io': 'org.stremio.watchhub' };
     // The note for an addon (its manifest id, or its URL before it has loaded), or ''.
@@ -209,11 +209,11 @@ var Stremio = (function () {
         var bytes = (info && info.size) || sizeBytes(st);
         if (!(bytes > 0)) { return ''; }
         var g = bytes / 1073741824;
-        if (L.max && g > L.max) { return 'over ' + gbText(L.max); }
-        if (L.min && g < L.min) { return 'under ' + gbText(L.min); }
+        if (L.max && g > L.max) { return gbText(L.max) + ' üzerinde'; }
+        if (L.min && g < L.min) { return gbText(L.min) + ' altında'; }
         if (L.perHour && minutes > 0) {
             var ph = g / (minutes / 60);
-            if (ph > L.perHour) { return (Math.round(ph * 10) / 10) + ' GB an hour, over ' + gbText(L.perHour); }
+            if (ph > L.perHour) { return 'saatte ' + (Math.round(ph * 10) / 10) + ' GB, ' + gbText(L.perHour) + ' üzerinde'; }
         }
         return '';
     }
@@ -404,7 +404,7 @@ var Stremio = (function () {
                 var m = r.ok ? cleanManifest(r.value) : null;
                 if (m) { got[urls[i]] = m; saved[urls[i]] = m; _refreshedUrls[urls[i]] = 1; delete _manifestProblem[urls[i]]; delete _manifestDetail[urls[i]]; }
                 else {
-                    _manifestProblem[urls[i]] = r.ok ? 'not an addon manifest' : U.problem(r.error);
+                    _manifestProblem[urls[i]] = r.ok ? 'eklenti bildirimi değil' : U.problem(r.error);
                     _manifestDetail[urls[i]] = (!r.ok && U.problemDetail) ? U.problemDetail(r.error) : '';
                 }
             });
@@ -504,7 +504,7 @@ var Stremio = (function () {
     function iptvMovePlaylist(id, dir) { var ok = _hasIptv ? IPTV.movePlaylist(id, dir) : false; configChanged(); return ok; }
     function iptvLabel(id) { return _hasIptv ? IPTV.label(id) : ''; }
     function iptvLoad() { return _hasIptv ? IPTV.load() : Promise.resolve(null); }
-    function iptvStatus(id) { return _hasIptv ? IPTV.status(id) : { error: 'IPTV unavailable' }; }
+    function iptvStatus(id) { return _hasIptv ? IPTV.status(id) : { error: 'IPTV kullanılamıyor' }; }
     // Force a re-fetch of one playlist (Settings → Reload) and rebuild the addon list.
     function iptvReload(id) {
         configChanged();
@@ -517,7 +517,7 @@ var Stremio = (function () {
     // A configuration file's lines (Settings › Import configuration file), read but not yet
     // imported: { items: [{ kind: 'addon' | 'playlist' | 'omdb' | 'tmdb' | 'mdblist', value,
     // label, have (already yours), note }], ignored }. Blank lines and # comments skipped.
-    var KEY_NAMES = { omdb: 'OMDb key', tmdb: 'TMDB key', mdblist: 'MDBList key' };
+    var KEY_NAMES = { omdb: 'OMDb anahtarı', tmdb: 'TMDB anahtarı', mdblist: 'MDBList anahtarı' };
     function shortLink(u) {
         var p = U.parseUrl(u);
         if (!p) { return ('' + u).slice(0, 60); }
@@ -537,12 +537,12 @@ var Stremio = (function () {
             else if (/^[A-Za-z0-9]{25}$/.test(value)) { key = 'mdblist'; }
             if (key) {
                 push({ kind: key, value: value, label: KEY_NAMES[key] + '  ·  …' + value.slice(-4), have: integ[key] === value,
-                    note: (integ[key] && integ[key] !== value) ? 'replaces yours' : '' });
+                    note: (integ[key] && integ[key] !== value) ? 'mevcut olanın yerini alır' : '' });
             } else if (U.isPlaylistUrl(U.parseUrl(value))) {   // …m3u / .m3u8 (a query after it too), Xtream get.php?…type=m3u_plus
-                push({ kind: 'playlist', value: value, label: 'IPTV playlist  ·  ' + shortLink(value), have: lists.indexOf(value) !== -1, note: '' });
+                push({ kind: 'playlist', value: value, label: 'IPTV çalma listesi  ·  ' + shortLink(value), have: lists.indexOf(value) !== -1, note: '' });
             } else if (value.indexOf('://') !== -1 && normalizeManifestUrl(value)) {
                 var url = normalizeManifestUrl(value);
-                push({ kind: 'addon', value: url, label: 'Addon  ·  ' + shortLink(url), have: mine.indexOf(url) !== -1, note: '' });
+                push({ kind: 'addon', value: url, label: 'Eklenti  ·  ' + shortLink(url), have: mine.indexOf(url) !== -1, note: '' });
             } else {
                 out.ignored++;
             }
@@ -620,7 +620,7 @@ var Stremio = (function () {
 
     // ---- Catalogs ----
     // Returns list of {addon, type, id, name} across all addons.
-    var TYPE_LABELS = { movie: 'Movies', series: 'Series', tv: 'IPTV', radio: 'Radio', channel: 'Channels', people: 'People' };
+    var TYPE_LABELS = { movie: 'Filmler', series: 'Diziler', tv: 'IPTV', radio: 'Radyo', channel: 'Kanallar', people: 'Kişiler' };
     function prettyType(t) {
         if (TYPE_LABELS[t]) { return TYPE_LABELS[t]; }
         return t ? (t.charAt(0).toUpperCase() + t.slice(1)) : '';
@@ -783,14 +783,14 @@ var Stremio = (function () {
     // whether sources played before go first. Stored as { order: [keys], off: [keys], played }.
     var RANKING_KEY = 'stremiok.ranking';
     var RANK_CRITERIA = [
-        ['res', 'Resolution (high to low)', '4K, 1440p, 1080p, 720p, SD, then unknown; at the top, the sources are grouped by resolution'],
-        ['uncached', 'Not yet cached last', 'sources an addon marks as not cached on your debrid service yet (they can’t start right away)'],
-        ['health', 'Torrent availability', 'reported seeders and recent successful starts on this TV; recent failures rank lower. No extra network probes; counts are not a guarantee'],
-        ['kind', 'Release type', 'remux > Blu-ray > web > unknown > TV rip, CAM rips far below'],
-        ['hdr', 'HDR before SDR', 'HDR10 / HDR10+ / Dolby Vision first'],
-        ['addon', 'Feed sources order', 'your order of the addons (at the bottom of this page)'],
-        ['within', 'Each addon\'s own order', 'the order an addon lists its sources in (its first, then its second…); right after Feed sources order: each addon\'s list as it gives it'],
-        ['cached', 'Cached before unknown', 'sources an addon marks as cached ahead of ones with no mark']
+        ['res', 'Çözünürlük (yüksekten düşüğe)', '4K, 1440p, 1080p, 720p, SD, ardından bilinmeyen; en üstte kaynaklar çözünürlüğe göre gruplanır'],
+        ['uncached', 'Önbelleğe alınmamış olanlar sonda', 'eklentinin debrid servisinizde henüz önbelleğe alınmadığını belirttiği kaynaklar (hemen başlayamaz)'],
+        ['health', 'Torrent erişilebilirliği', 'bildirilen seed sayıları ve bu TV’deki son başarılı başlatmalar; son başarısız olanlar alta iner. Ek ağ testi yapılmaz; sayılar garanti değildir'],
+        ['kind', 'Yayın türü', 'remux > Blu-ray > web > bilinmeyen > TV rip, CAM rip çok aşağıda'],
+        ['hdr', 'HDR, SDR’den önce', 'Önce HDR10 / HDR10+ / Dolby Vision'],
+        ['addon', 'Kaynak eklenti sırası', 'eklentilerinizin sırası (bu sayfanın altında)'],
+        ['within', 'Her eklentinin kendi sırası', 'eklentinin kaynaklarını listeleme sırası (birinci, ikinci…); Kaynak eklenti sırasından hemen sonra: her eklentinin verdiği sıra'],
+        ['cached', 'Önbellekte olanlar bilinmeyenden önce', 'eklentinin önbellekte olduğunu belirttiği kaynaklar işaretsiz olanlardan önde']
     ];
     var RANK_OFF_DEFAULT = ['cached'];
     function getRanking() {
@@ -869,13 +869,13 @@ var Stremio = (function () {
     // not the title, so the next addon is asked.
     function isErrorMeta(m) { return /^(aiostreamserror\.|aiom\.error\.)/.test('' + (m && m.id)); }
     function getMeta(type, id, cancel) {
-        if (!supportsContent(type, id)) { return Promise.reject(new Error('That content type is unavailable')); }
+        if (!supportsContent(type, id)) { return Promise.reject(new Error('Bu içerik türü kullanılamıyor')); }
         if (/^ytk:/.test(id) && typeof YouTube !== 'undefined') {
-            return YouTube.meta(id).then(function (m) { if (!m) { throw new Error('Not found on YouTube'); } return m; });
+            return YouTube.meta(id).then(function (m) { if (!m) { throw new Error('YouTube’da bulunamadı'); } return m; });
         }
         if (/^iptv:/.test(id)) {
             return IPTV.meta(id).then(function (m) {
-                if (!m) { throw new Error('IPTV channel not found'); }
+                if (!m) { throw new Error('IPTV kanalı bulunamadı'); }
                 return m;
             });
         }
@@ -891,10 +891,10 @@ var Stremio = (function () {
                 providers = addons.filter(function (a) { return !a.__local && ownsId(a, 'meta', id); });
                 providers.forEach(function (a) { asType[a.url] = ownType(a, 'meta'); });
             }
-            if (!providers.length) { return Promise.reject(new Error('No meta addon for ' + type)); }
+            if (!providers.length) { return Promise.reject(new Error(type + ' için meta eklentisi yok')); }
             var i = 0;
             function tryNext() {
-                if (i >= providers.length) { return Promise.reject(new Error('Meta not found')); }
+                if (i >= providers.length) { return Promise.reject(new Error('Meta bulunamadı')); }
                 var a = providers[i++];
                 var url = a.base + '/meta/' + encodeURIComponent(asType[a.url] || type) + '/' + encodeURIComponent(id) + '.json';
                 return U.getJSON(url, addonMs(12000), META_MAX, cancel).then(function (res) {
@@ -990,7 +990,7 @@ var Stremio = (function () {
                                 if (h) { s._headers = h; }
                             });
                             slots[i] = arr; okCount++;
-                            if (!arr.length && notes.length === said) { note(a, i, 'no sources for this'); }   // (its notices say why, when it sent any)
+                            if (!arr.length && notes.length === said) { note(a, i, 'bunun için kaynak yok'); }   // (its notices say why, when it sent any)
                         }).then(function () { done(); }, function (err) {
                             // (no answer in time: what you played from it before, marked so — see keptSources)
                             if (isTimeout(err) && !slots[i].length) { slots[i] = keptSources(type, id, a, i); }
@@ -1038,11 +1038,11 @@ var Stremio = (function () {
     // "refused (HTTP 429 · rate_limited)", "didn't answer in time", "couldn't be reached"…
     function whyNone(err) {
         var m = String((err && err.message) || ''), h = /^HTTP (\d{3}) for \S+(?::\s+(.+))?$/.exec(m);   // (its message after ": ", not the link's "://")
-        if (h) { return 'refused (HTTP ' + h[1] + (h[2] ? ' · ' + h[2].replace(/https?:\/\/\S+/g, '…').slice(0, 80) : '') + ')'; }
-        if (isTimeout(err)) { return 'didn’t answer in time'; }
-        if (/^Network error/.test(m)) { return 'couldn’t be reached'; }
-        if (/^Too large/.test(m)) { return 'sent too much (' + (/\(([^)]+)\)/.exec(m) || ['', 'too large'])[1] + ')'; }
-        return 'failed (' + m.replace(/https?:\/\/\S+/g, '…').slice(0, 80) + ')';
+        if (h) { return 'reddedildi (HTTP ' + h[1] + (h[2] ? ' · ' + h[2].replace(/https?:\/\/\S+/g, '…').slice(0, 80) : '') + ')'; }
+        if (isTimeout(err)) { return 'zamanında yanıt vermedi'; }
+        if (/^Network error/.test(m)) { return 'ulaşılamadı'; }
+        if (/^Too large/.test(m)) { return 'çok fazla veri gönderdi (' + (/\(([^)]+)\)/.exec(m) || ['', 'çok büyük'])[1] + ')'; }
+        return 'başarısız (' + m.replace(/https?:\/\/\S+/g, '…').slice(0, 80) + ')';
     }
 
     // The debrid service a source comes through, from its tag ("[TB⚡]", "[RD+]"): { tag, name } or null.
@@ -1343,7 +1343,7 @@ var Stremio = (function () {
                 var here = r && r.results && r.results[watchRegion()];
                 if (!here) { return []; }
                 var out = [], seen = {};
-                [['flatrate', 'Subscription'], ['free', 'Free'], ['ads', 'Free with ads']].forEach(function (k) {
+                [['flatrate', 'Abonelik'], ['free', 'Ücretsiz'], ['ads', 'Reklamlı ücretsiz']].forEach(function (k) {
                     U.listOf(here[k[0]], 30).forEach(function (p) {
                         if (!p || !p.provider_name || seen[p.provider_name]) { return; }
                         seen[p.provider_name] = true;
@@ -1378,7 +1378,7 @@ var Stremio = (function () {
             });
             var bits = [];
             if (p.known_for_department) { bits.push(p.known_for_department); }
-            if (p.birthday) { bits.push('Born ' + p.birthday.slice(0, 4) + (p.deathday ? ' – ' + p.deathday.slice(0, 4) : '')); }
+            if (p.birthday) { bits.push('Doğum ' + p.birthday.slice(0, 4) + (p.deathday ? ' – ' + p.deathday.slice(0, 4) : '')); }
             if (p.place_of_birth) { bits.push(p.place_of_birth); }
             return { name: p.name || '', photo: tmdbImg(p.profile_path, 'w342'), bio: p.biography || '', meta: bits.join('   ·   '),
                 movies: credits.filter(function (c) { return c.kind === 'movie'; }).sort(byVotes).slice(0, PERSON_MAX),
@@ -1535,7 +1535,7 @@ var Stremio = (function () {
 
     // ---- MDBList ratings (Settings > Integrations > MDBList) ----
     // -> [{ key, label, text }] in a fixed order, only the ones the title has.
-    var MDB_SOURCES = [['imdb', 'IMDb'], ['tomatoes', 'Rotten Tomatoes'], ['popcorn', 'Audience'],
+    var MDB_SOURCES = [['imdb', 'IMDb'], ['tomatoes', 'Rotten Tomatoes'], ['popcorn', 'İzleyici'],
         ['metacritic', 'Metacritic'], ['letterboxd', 'Letterboxd'], ['tmdb', 'TMDB']];
     function mdblistRatings(type, imdbId, cancel) {
         var key = getIntegrations().mdblist;
@@ -1820,7 +1820,7 @@ var Stremio = (function () {
                 if (c.addon && c.addon.__local) {
                     if (!local[c.type]) {
                         local[c.type] = { key: 'iptv-search|' + c.type, cats: [], title: prettyType(c.type),
-                            name: prettyType(c.type) + ' · every group  ·  your playlists', pages: false };
+                            name: prettyType(c.type) + ' · tüm gruplar  ·  çalma listeleriniz', pages: false };
                         out.push(local[c.type]);
                     }
                     local[c.type].cats.push(c);
@@ -1865,13 +1865,13 @@ var Stremio = (function () {
     }
 
     function streamLabel(stream) {
-        var t = stream.title || stream.name || stream.description || 'Stream';
+        var t = stream.title || stream.name || stream.description || 'Akış';
         return ('' + t).replace(/\n/g, ' ');
     }
 
     // Short first-line label (quality / addon tag), e.g. "MediaFusion 2160p".
     function streamName(stream) {
-        var t = stream.name || stream.title || stream.description || 'Source';
+        var t = stream.name || stream.title || stream.description || 'Kaynak';
         return U.drawable(('' + t).split('\n')[0]).trim();   // (without characters the TV can't draw)
     }
 
@@ -1991,15 +1991,15 @@ var Stremio = (function () {
     // different files, at least once as the only suspect. You can set any either way.
     var FORMATS_KEY = 'stremiok.formats';
     var FORMAT_LABELS = {
-        'v:h264': ['Video', 'H.264 (AVC)'], 'v:hevc': ['Video', 'HEVC (H.265)'], 'v:av1': ['Video', 'AV1'], 'v:10bit': ['Video', '10-bit color'],
-        'h:hdr': ['HDR', 'HDR10 / HLG'], 'h:hdr10p': ['HDR', 'HDR10+'], 'h:dv': ['HDR', 'Dolby Vision (with HDR fallback)'], 'h:dv-only': ['HDR', 'Dolby Vision only'],
-        'a:atmos': ['Audio', 'Dolby Atmos'], 'a:truehd': ['Audio', 'Dolby TrueHD'], 'a:dtshd': ['Audio', 'DTS-HD / DTS:X'], 'a:dts': ['Audio', 'DTS'],
-        'a:eac3': ['Audio', 'Dolby Digital Plus (EAC3)'], 'a:ac3': ['Audio', 'Dolby Digital (AC3)'], 'a:aac': ['Audio', 'AAC'], 'a:opus': ['Audio', 'Opus'], 'a:flac': ['Audio', 'FLAC'],
-        'c:mkv': ['File', 'MKV'], 'c:mp4': ['File', 'MP4'], 'c:avi': ['File', 'AVI'], 'c:webm': ['File', 'WebM'], 'c:ts': ['File', 'MPEG-TS'], 'c:hls': ['File', 'HLS stream']
+        'v:h264': ['Video', 'H.264 (AVC)'], 'v:hevc': ['Video', 'HEVC (H.265)'], 'v:av1': ['Video', 'AV1'], 'v:10bit': ['Video', '10-bit renk'],
+        'h:hdr': ['HDR', 'HDR10 / HLG'], 'h:hdr10p': ['HDR', 'HDR10+'], 'h:dv': ['HDR', 'Dolby Vision (HDR destekli)'], 'h:dv-only': ['HDR', 'Yalnızca Dolby Vision'],
+        'a:atmos': ['Ses', 'Dolby Atmos'], 'a:truehd': ['Ses', 'Dolby TrueHD'], 'a:dtshd': ['Ses', 'DTS-HD / DTS:X'], 'a:dts': ['Ses', 'DTS'],
+        'a:eac3': ['Ses', 'Dolby Digital Plus (EAC3)'], 'a:ac3': ['Ses', 'Dolby Digital (AC3)'], 'a:aac': ['Ses', 'AAC'], 'a:opus': ['Ses', 'Opus'], 'a:flac': ['Ses', 'FLAC'],
+        'c:mkv': ['Dosya', 'MKV'], 'c:mp4': ['Dosya', 'MP4'], 'c:avi': ['Dosya', 'AVI'], 'c:webm': ['Dosya', 'WebM'], 'c:ts': ['Dosya', 'MPEG-TS'], 'c:hls': ['Dosya', 'HLS akışı']
     };
-    var PROFILE_RES = { 2160: '4K', 1440: '1440p', 1080: '1080p', 720: '720p', 480: 'SD', 0: 'Unknown resolution' };
-    var PROFILE_CODEC = { h264: 'H.264', hevc: 'HEVC', av1: 'AV1', '?': 'unknown codec' };
-    var PROFILE_HDR = { hdr: 'HDR10', hdr10p: 'HDR10+', dv: 'Dolby Vision + HDR', 'dv-only': 'Dolby Vision only', sdr: 'SDR' };
+    var PROFILE_RES = { 2160: '4K', 1440: '1440p', 1080: '1080p', 720: '720p', 480: 'SD', 0: 'Bilinmeyen çözünürlük' };
+    var PROFILE_CODEC = { h264: 'H.264', hevc: 'HEVC', av1: 'AV1', '?': 'bilinmeyen kodek' };
+    var PROFILE_HDR = { hdr: 'HDR10', hdr10p: 'HDR10+', dv: 'Dolby Vision + HDR', 'dv-only': 'Yalnızca Dolby Vision', sdr: 'SDR' };
     // "p:<res>|<codec>|<bits>|<hdr>", or null when neither resolution nor codec is known.
     // HDR is 10-bit even when the name doesn't say so.
     function profileKey(info) {
@@ -2010,9 +2010,9 @@ var Stremio = (function () {
         if (FORMAT_LABELS[key]) { return FORMAT_LABELS[key]; }
         if (key.indexOf('p:') === 0) {
             var p = key.slice(2).split('|');
-            return ['Video profile', [PROFILE_RES[p[0]] || p[0] + 'p', PROFILE_CODEC[p[1]] || p[1], p[2] + '-bit', PROFILE_HDR[p[3]] || p[3]].join(' · ')];
+            return ['Video profili', [PROFILE_RES[p[0]] || p[0] + 'p', PROFILE_CODEC[p[1]] || p[1], p[2] + '-bit', PROFILE_HDR[p[3]] || p[3]].join(' · ')];
         }
-        return ['Other', key];
+        return ['Diğer', key];
     }
     // What's playing, in short (the player, next to the duration): "4K · HEVC · 10-bit · HDR10 ·
     // Atmos · 5.1 · MKV". info: streamInfo's; actual (optional): what the TV's player reports —
@@ -2089,7 +2089,7 @@ var Stremio = (function () {
     // Allowed resolutions: yours to set (all allowed to begin with). A source at one that
     // isn't goes with the "Not working" ones: bottom of the list, never Play best / Next.
     var RES_KEY = 'stremiok.resblock';
-    var RES_CHOICES = [[2160, '4K'], [1440, '1440p'], [1080, '1080p'], [720, '720p'], [480, 'SD'], [0, 'Unknown']];
+    var RES_CHOICES = [[2160, '4K'], [1440, '1440p'], [1080, '1080p'], [720, '720p'], [480, 'SD'], [0, 'Bilinmiyor']];
     function resBucket(res) { return res >= 2160 ? 2160 : res >= 1440 ? 1440 : res >= 1080 ? 1080 : res >= 720 ? 720 : res > 0 ? 480 : 0; }
     function resList() {
         var off = U.store.get(RES_KEY, {}) || {};

@@ -21,16 +21,16 @@
 
     // A link to play: http(s) only (no name:password@), else what's wrong with it.
     function linkProblem(text) {
-        var why = U.urlProblem ? U.urlProblem(text) : (U.parseUrl(text) ? null : 'Not a link');
-        return why ? why + ' (a link starts with https:// or http://)' : null;
+        var why = U.urlProblem ? U.urlProblem(text) : (U.parseUrl(text) ? null : 'Geçerli bir bağlantı değil');
+        return why ? why + ' (bağlantı https:// veya http:// ile başlamalıdır)' : null;
     }
     function playLink(text) {
         var p = U.parseUrl(text);
-        if (!p) { U.toast('That isn’t a link StremioK can play'); return; }
+        if (!p) { U.toast('Bu bağlantı Stremio tarafından oynatılamıyor'); return; }
         var url = p.href, back = function () { var s = scr('search'); Focus.setScope(s, s.querySelector('.play-link') || undefined); };
         var name = '';
         try { name = decodeURIComponent((p.path || '').split('/').pop() || ''); } catch (e) { name = ''; }
-        Player.play({ url: url, type: 'movie', id: 'link:' + url.length + ':' + url.slice(-40), name: (name || p.host || 'Link').slice(0, 120), streams: [], link: true, private: true }, back);
+        Player.play({ url: url, type: 'movie', id: 'link:' + url.length + ':' + url.slice(-40), name: (name || p.host || 'Bağlantı').slice(0, 120), streams: [], link: true, private: true }, back);
     }
     function searchHistory() { return U.store.get(SEARCH_HIST_KEY, []) || []; }
     function rememberSearch(q) {
@@ -55,9 +55,9 @@
         input.id = 'search-input';
         input.type = 'text';
         input.className = 'focusable';
-        input.placeholder = hasPeople() ? 'Search movies, series & people…' : 'Search movies & series…';
+        input.placeholder = hasPeople() ? 'Film, dizi ve kişi ara…' : 'Film ve dizi ara…';
         input.__onselect = function () { input.focus(); };
-        var go = U.el('div', 'pill focusable search-go', 'Search');
+        var go = U.el('div', 'pill focusable search-go', 'Ara');
         go.__onselect = function () { runSearch(input.value); };
 
         // Enter runs the search. The keyboard's Done moves focus to Search, so one OK
@@ -77,18 +77,18 @@
         bar.appendChild(input);
         bar.appendChild(go);
         // Search words from the phone: searched as soon as they arrive (Type it: the field)
-        var fromPhone = U.el('div', 'pill focusable search-go search-phone', '▣  From phone');
+        var fromPhone = U.el('div', 'pill focusable search-go search-phone', '▣  Telefondan');
         fromPhone.__onselect = function () {
-            V.phoneEntry({ title: 'Search from your phone', what: 'search',
+            V.phoneEntry({ title: 'Telefonunuzdan arayın', what: 'search',
                 onText: function (t) { input.value = t; runSearch(t); },
                 onType: function () { Focus.setFocus(input); } });
         };
         bar.appendChild(fromPhone);
         // ▶ Play a link: typed, or sent from the phone (its QR)
-        var link = U.el('div', 'pill focusable search-go play-link', '▶  Play a link');
+        var link = U.el('div', 'pill focusable search-go play-link', '▶  Bağlantı oynat');
         link.__onselect = function () {
-            V.phoneEntry({ title: 'Play a link', what: 'link', typeTitle: 'Play a link', placeholder: 'https://…/film.mkv',
-                hint: 'A video’s direct link (an MKV or MP4 file, an HLS .m3u8). It plays as it is, and nothing about it is recorded.',
+            V.phoneEntry({ title: 'Bağlantı oynat', what: 'link', typeTitle: 'Bağlantı oynat', placeholder: 'https://…/film.mkv',
+                hint: 'Bir videonun doğrudan bağlantısı (MKV veya MP4 dosyası, HLS .m3u8). Olduğu gibi oynatılır ve hiçbir bilgi kaydedilmez.',
                 validate: linkProblem, onText: playLink });
         };
         bar.appendChild(link);
@@ -96,7 +96,7 @@
 
         var results = U.el('div', 'search-results');
         results.id = 'search-results';
-        results.appendChild(U.el('div', 'search-empty', 'Type a title and press OK on Search. Results come from every addon catalog that supports search.'));
+        results.appendChild(U.el('div', 'search-empty', 'Bir başlık yazın ve Ara üzerinde Tamam tuşuna basın. Sonuçlar aramayı destekleyen tüm eklenti kataloglarından gelir.'));
         wrap.appendChild(results);
 
         // Recent searches use the space to the right of the results grid.
@@ -124,12 +124,12 @@
         var recent = _search.recent;
         U.clear(recent);
         var list = searchHistory();
-        if (list.length) { recent.appendChild(U.el('div', 'recent-title', 'Recent searches')); }
+        if (list.length) { recent.appendChild(U.el('div', 'recent-title', 'Son aramalar')); }
         list.forEach(function (q, i) {
             var it = U.el('div', 'recent-item focusable', q);
             it.__onselect = function () { _search.input.value = q; Focus.setFocus(_search.go); };
             it.__onlongpress = function () {
-                confirm('Remove “' + q + '” from recent searches?', 'Remove', function () {
+                confirm('“' + q + '” son aramalardan kaldırılsın mı?', 'Kaldır', function () {
                     forgetSearch(q);
                     renderRecent(i);
                 });
@@ -176,7 +176,7 @@
         // answered"); the rows that are in can be browsed meanwhile. It goes when all have
         // answered, or names the ones that didn't.
         var status = U.el('div', 'search-status');
-        var statusText = U.el('span', 'search-status-text', 'Searching “' + query + '”…');
+        var statusText = U.el('span', 'search-status-text', '“' + query + '” aranıyor…');
         status.appendChild(statusText);
         results.appendChild(status);
         leaveSearch();
@@ -184,7 +184,7 @@
         var gen = ++_gen, focused = false, found = 0, failed = 0, answered = 0, total = 0, silent = [];
         function progress() {
             if (gen !== _gen) { return; }
-            statusText.textContent = 'Searching “' + query + '”…   ' + answered + ' of ' + total + ' source' + (total === 1 ? '' : 's') + ' answered';
+            statusText.textContent = '“' + query + '” aranıyor…   ' + answered + ' / ' + total + ' kaynak yanıt verdi';
         }
         Stremio.searchSourcesForSearch().then(function (defs) {
             if (gen !== _gen) { return; }
@@ -210,7 +210,7 @@
                         var cards = addCards(st, metas);
                         done(true);
                         if (!cards.length) { return; }
-                        var row = buildRow(def.title + (metas.stale ? '  ·  from earlier: the addon sent nothing just now' : ''), cards);
+                        var row = buildRow(def.title + (metas.stale ? '  ·  eski veri: eklenti şu an yanıt vermedi' : ''), cards);
                         row.__search = st;
                         slots[i].appendChild(row);
                         shown(cards);
@@ -224,15 +224,15 @@
                     return Stremio.tmdbPeople(query, 1, _searchCancel).then(function (r) {
                         if (gen !== _gen) { return; }
                         done(true);
-                        var st = { def: { people: true, title: 'People' }, query: query, seen: {}, count: 0, page: 1, loading: false, done: r.page >= r.pages };
+                        var st = { def: { people: true, title: 'Kişiler' }, query: query, seen: {}, count: 0, page: 1, loading: false, done: r.page >= r.pages };
                         var cards = addCards(st, r.people);
                         if (!cards.length) { return; }
-                        var row = buildRow('People', cards);
+                        var row = buildRow('Kişiler', cards);
                         row.__search = st;
                         people.appendChild(row);
                         if (sameName(r.people[0].name, query)) { results.insertBefore(people, results.firstChild); }
                         shown(cards);
-                    }, function () { if (gen === _gen) { done(false, 'People (TMDB)'); } });   // (no TMDB answer: the titles are still there)
+                    }, function () { if (gen === _gen) { done(false, 'Kişiler (TMDB)'); } });   // (no TMDB answer: the titles are still there)
                 });
             }
             U.settleAll(tasks, 4).then(function () {
@@ -240,20 +240,20 @@
                 if (silent.length && found) {   // some rows are in: say which sources didn't answer
                     status.className = 'search-status search-status-warn';
                     U.clear(status);
-                    status.appendChild(U.el('span', 'search-status-text', 'No answer from: ' + silent.join(',  ') + '   (try the search again)'));
+                    status.appendChild(U.el('span', 'search-status-text', 'Yanıt alınamayanlar: ' + silent.join(',  ') + '   (aramayı tekrar deneyin)'));
                 } else if (status.parentNode) {
                     status.parentNode.removeChild(status);
                 }
                 if (!found) {
-                    results.appendChild(U.el('div', 'search-empty', (failed && failed === defs.length) ? 'Search failed. Check your network.'
-                        : (!defs.length && !people) ? 'Nothing to search: no addon can, or all are hidden (Settings › Appearance › Search results).'
-                        : 'No results for “' + query + '”.' + (silent.length ? '  No answer from: ' + silent.join(',  ') + ' (try again).' : '')));
+                    results.appendChild(U.el('div', 'search-empty', (failed && failed === defs.length) ? 'Arama başarısız oldu. Ağ bağlantınızı kontrol edin.'
+                        : (!defs.length && !people) ? 'Aranacak kaynak yok: aramayı destekleyen eklenti yok veya hepsi gizli (Ayarlar › Görünüm › Arama sonuçları).'
+                        : '“' + query + '” için sonuç bulunamadı.' + (silent.length ? '  Yanıt alınamayanlar: ' + silent.join(',  ') + ' (tekrar deneyin).' : '')));
                 }
             });
         }, function () {
             if (gen !== _gen) { return; }
             if (status.parentNode) { status.parentNode.removeChild(status); }
-            results.appendChild(U.el('div', 'search-empty', 'Search failed. Check your network.'));
+            results.appendChild(U.el('div', 'search-empty', 'Arama başarısız oldu. Ağ bağlantınızı kontrol edin.'));
         });
     }
     // Cards for the new titles of a row (a title twice in one row shows once); people for

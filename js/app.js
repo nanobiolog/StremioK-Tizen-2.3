@@ -170,7 +170,7 @@ var App = (function () {
             } catch (e) {}
         }
         _exitArmedAt = now;
-        U.toast('Press Back again to exit', 3000);
+        U.toast('Çıkmak için tekrar Geri tuşuna basın', 3000);
     }
 
     function onKey(action) {
@@ -314,7 +314,7 @@ var App = (function () {
         if (styled()) { go(); return; }
         function retry() {
             if (started) { return; }
-            if (attempt >= CSS_RETRY_MS.length) { go('The stylesheet didn’t load: started without it'); return; }
+            if (attempt >= CSS_RETRY_MS.length) { go('Stil dosyası yüklenemedi: onsuz başlatıldı'); return; }
             if (!retryLink) {
                 retryLink = document.createElement('link');
                 retryLink.rel = 'stylesheet';

@@ -24,8 +24,8 @@ assert.strictEqual(h.record(zero, 'cancelled'), false); assert.strictEqual(h.get
 assert.strictEqual(h.compare(zero, stream('f'.repeat(40), 0, { seeders: 0 })), 1);
 var failedHigh = stream('1'.repeat(40), 0, { seeders: 999 }), plainLow = stream('2'.repeat(40), 0, { seeders: 1 });
 h.record(failedHigh, 'failure'); assert(h.compare(plainLow, failedHigh) < 0);
-assert.strictEqual(h.label(failedHigh), 'Recent failure');
-h.record(healthy, 'success'); assert.strictEqual(h.label(healthy), 'Recently worked');
+assert.strictEqual(h.label(failedHigh), 'Son denemede başarısız');
+h.record(healthy, 'success'); assert.strictEqual(h.label(healthy), 'Son zamanlarda çalıştı');
 assert(h.compare(healthy, stream('3'.repeat(40), 0, { seeders: 2 })) < 0);
 h.record(stream('d'.repeat(40), 0), 'success'); h.record(stream('e'.repeat(40), 0), 'success');
 assert.strictEqual(JSON.parse(data[health.storageKey]).length, 3);

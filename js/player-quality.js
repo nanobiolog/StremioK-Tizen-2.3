@@ -106,10 +106,10 @@
         _ytRetried = false;                 // new pick → its one-shot retry is available again
         _autoRetried = false;               // ...and so is the final Auto fallback
         _userPicked = true;
-        var label = bw == null ? 'Auto quality' : (labelForBw(bw) || 'new quality');
-        _startNote = bw == null ? 'Playing with Auto quality' : 'Playing at ' + label;
+        var label = bw == null ? 'Otomatik kalite' : (labelForBw(bw) || 'yeni kalite');
+        _startNote = bw == null ? 'Otomatik kalitede oynatılıyor' : label + ' olarak oynatılıyor';
         S.ctx.resumeSec = S.isLive ? 0 : S.cur;
-        _switchNote = message || 'Switching to ' + label + '…';
+        _switchNote = message || label + ' kalitesine geçiliyor…';
         U.spinner(true, _switchNote);
         // YouTube: don't re-open the same (cached, now-stale) master and lean on an AVPlay cap.
         // Rebuild the proxy URL so the service serves a single-rung master (&h=) from a FRESH
@@ -135,7 +135,7 @@
         S.ctx.resumeSec = S.isLive ? 0 : S.cur;
         S.ctx.url = YTPlay.resolverUrl(S.ctx.yt, retryHeight, true, S.ctx.ytLang);
         // Right after a switch this retry is routine: keep saying "Switching to …"
-        U.spinner(true, _switchNote || ((retryHeight ? retryHeight + 'p' : 'The stream') + ' didn\'t start — retrying…'));
+        U.spinner(true, _switchNote || ((retryHeight ? retryHeight + 'p' : 'Yayın') + ' başlamadı — yeniden deneniyor…'));
         _switchNote = null;
         if (useAV) { startAV(S.ctx.url, true); } else { startHTML5(S.ctx.url); }
         return true;
@@ -147,7 +147,7 @@
         if (_qualityBw == null) { return false; }
         var lower = nextLowerBw(_qualityBw);
         if (lower == null) { return false; }
-        setQuality(lower, (labelForBw(_qualityBw) || 'That quality') + ' didn\'t start — trying ' + labelForBw(lower) + '…');
+        setQuality(lower, (labelForBw(_qualityBw) || 'Bu kalite') + ' başlamadı — ' + labelForBw(lower) + ' deneniyor…');
         return true;
     }
 
@@ -163,8 +163,8 @@
         S.ctx.initialQualityHeight = 0;
         S.ctx.resumeSec = S.isLive ? 0 : S.cur;
         if (S.ctx.yt && typeof YTPlay !== 'undefined') { S.ctx.url = YTPlay.resolverUrl(S.ctx.yt, 0, true, S.ctx.ytLang); }
-        _startNote = wasAuto ? '' : 'Playing with Auto quality';
-        U.spinner(true, wasAuto ? 'Stream didn\'t start — retrying…' : 'Retrying with Auto quality…');
+        _startNote = wasAuto ? '' : 'Otomatik kalitede oynatılıyor';
+        U.spinner(true, wasAuto ? 'Yayın başlamadı — yeniden deneniyor…' : 'Otomatik kaliteyle yeniden deneniyor…');
         if (useAV) { startAV(S.ctx.url); } else { startHTML5(S.ctx.url); }
         return true;
     }
@@ -283,8 +283,8 @@
         S.ctx.resumeSec = S.cur;
         var v = variantByBw(_qualityBw);
         S.ctx.url = YTPlay.resolverUrl(S.ctx.yt, v ? v.h : (S.ctx.initialQualityHeight || 0), true, lang);
-        _switchNote = 'Switching to ' + ytLangLabel(a) + '…';
-        _startNote = 'Audio: ' + ytLangLabel(a);
+        _switchNote = ytLangLabel(a) + ' diline geçiliyor…';
+        _startNote = 'Ses: ' + ytLangLabel(a);
         U.spinner(true, _switchNote);
         if (useAV) { startAV(S.ctx.url, true); } else { startHTML5(S.ctx.url); }
     }
@@ -294,20 +294,20 @@
         var idx = 0;
         var items = list.map(function (a, i) {
             if (a === cur) { idx = i; }
-            return { label: ytLangLabel(a), detail: a.original ? 'Original' : 'AI-dubbed by YouTube', sel: a === cur,
+            return { label: ytLangLabel(a), detail: a.original ? 'Orijinal' : 'YouTube yapay zeka dublajı', sel: a === cur,
                 run: function () { closeMenu(); setYtLanguage(a); } };
         });
-        return { title: 'Audio language', items: items, idx: idx };
+        return { title: 'Ses Dili', items: items, idx: idx };
     }
 
     function qualityLabel() {
-        if (_qualityBw == null) { return 'Auto'; }
+        if (_qualityBw == null) { return 'Otomatik'; }
         for (var i = 0; i < _variants.length; i++) { if (_variants[i].bw === _qualityBw) { return _variants[i].label; } }
-        return 'Auto';
+        return 'Otomatik';
     }
 
     function qualityMenu() {
-        var items = [{ label: 'Auto', detail: 'Adapt to bandwidth', sel: _qualityBw == null,
+        var items = [{ label: 'Otomatik', detail: 'Bant genişliğine göre uyarla', sel: _qualityBw == null,
             run: function () { setQuality(null); closeMenu(); } }];
         _variants.forEach(function (v) {
             items.push({ label: v.label, detail: Math.round(v.bw / 1000) + ' kbps', sel: _qualityBw === v.bw,
@@ -315,7 +315,7 @@
         });
         var idx = 0;
         for (var i = 0; i < items.length; i++) { if (items[i].sel) { idx = i; break; } }
-        return { title: 'Video quality', items: items, idx: idx };
+        return { title: 'Görüntü Kalitesi', items: items, idx: idx };
     }
 
     // ----- for the other parts (and js/player.js) -----

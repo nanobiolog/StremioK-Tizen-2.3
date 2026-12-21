@@ -182,7 +182,7 @@
         var list = U.listOf(info && info.captions, 60, function (t) { return typeof t.lang === 'string' && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8}){0,2}$/.test(t.lang); });
         list = list.filter(function (t) { return !t.auto; }).concat(list.filter(function (t) { return t.auto; }));
         return list.map(function (t) {
-            return { id: 'yt:' + t.lang + (t.auto ? ':auto' : ''), lang: t.lang, url: YTPlay.subsUrl(ctx.yt, t.lang, !!t.auto), _addon: t.auto ? 'YouTube (automatic)' : 'YouTube' };
+            return { id: 'yt:' + t.lang + (t.auto ? ':auto' : ''), lang: t.lang, url: YTPlay.subsUrl(ctx.yt, t.lang, !!t.auto), _addon: t.auto ? 'YouTube (otomatik)' : 'YouTube' };
         });
     }
 
@@ -218,7 +218,7 @@
     }
     // Stream info's "Subtitles" line.
     function subtitleSummary() {
-        return _subOn ? (_subLabel + (_subDelay ? '  (' + fmtDelay(_subDelay) + ')' : '')) : (_embSub != null ? (_embLang || 'on') + '  (built-in)' : 'Off');
+        return _subOn ? (_subLabel + (_subDelay ? '  (' + fmtDelay(_subDelay) + ')' : '')) : (_embSub != null ? (_embLang || 'açık') + '  (gömülü)' : 'Kapalı');
     }
 
     // ---------- subtitles ----------
@@ -315,21 +315,21 @@
     function loadTrack(track, onDone, onFailure) {
         _embWant = null;
         function fail(message) { if (onFailure) { onFailure(); } else { U.toast(message); } }
-        if (!U.parseUrl(track.url)) { fail('That subtitle track has no usable link'); return; }   // (http(s) only)
-        U.toast('Loading subtitles…', 1500);
+        if (!U.parseUrl(track.url)) { fail('Bu altyazı izinin geçerli bir bağlantısı yok'); return; }   // (http(s) only)
+        U.toast('Altyazılar yükleniyor…', 1500);
         var forCtx = S.ctx, gen = ++_subGen;
         function stale() { return !S.active || S.ctx !== forCtx || gen !== _subGen; }   // (another playback, or another choice, meanwhile)
         U.getText(track.url, 15000, undefined, null, false, track.headers || null).then(function (text) {   // (a USB file's: the service's header where there's no token)
             if (stale()) { return; }
             var cues = parseCues(text);
-            if (!cues.length) { fail('Could not parse subtitles'); return; }
+            if (!cues.length) { fail('Altyazılar ayrıştırılamadı'); return; }
             embOff();   // an addon track replaces a built-in one
-            _cues = cues; _cueIdx = 0; _cueT = 0; _subOn = true; _subLabel = track.lang || 'on'; _subTrackUrl = track.url;
+            _cues = cues; _cueIdx = 0; _cueT = 0; _subOn = true; _subLabel = track.lang || 'açık'; _subTrackUrl = track.url;
             _subTrackId = (track.id != null) ? track.id : null; _subDelay = 0;
             renderSubs();
-            U.toast('Subtitles: ' + (track.lang || 'on'));
+            U.toast('Altyazı: ' + (track.lang || 'açık'));
             if (onDone) { onDone(); }
-        }, function () { if (!stale()) { fail('Failed to download subtitles'); } });
+        }, function () { if (!stale()) { fail('Altyazılar indirilemedi'); } });
     }
 
     // ---------- the second subtitle ----------
@@ -391,7 +391,7 @@
     function secondMenu() {
         var keys = [], cur = getSubCfg().second;
         _subTracks.forEach(function (t) { var k = langKey(t.lang); if (t.url && k && keys.indexOf(k) === -1) { keys.push(k); } });
-        var items = [{ label: 'Off', sel: cur === 'off', run: function () { var c = getSubCfg(); c.second = 'off'; setSubCfg(c); secondOff(); popMenu(); } }];
+        var items = [{ label: 'Kapalı', sel: cur === 'off', run: function () { var c = getSubCfg(); c.second = 'off'; setSubCfg(c); secondOff(); popMenu(); } }];
         keys.forEach(function (k) {
             items.push({ label: langName(k), sel: langKey(cur) === k, run: function () {
                 var c = getSubCfg(); c.second = /^[a-z]{2,3}$/.test(k) ? k : 'off'; setSubCfg(c); secondOff(); startSecond(); popMenu();
@@ -399,7 +399,7 @@
         });
         var idx = 0;
         items.forEach(function (it, i) { if (it.sel) { idx = i; } });
-        return { title: 'Second subtitle (at the top)', items: items, idx: idx };
+        return { title: 'İkinci Altyazı (üstte)', items: items, idx: idx };
     }
 
     function subsOff() {
@@ -456,7 +456,7 @@
         try { avplay.setSelectTrack('TEXT', tr.index); }
         catch (e2) { try { avplay.setSelectTrack('TEXT', '' + tr.index); } catch (e3) {} }
         _embSub = tr.index; _embLang = textLang(tr);
-        U.toast('Subtitles: ' + (_embLang || 'on') + (S.ctx && S.ctx._relayCc ? ' (closed captions)' : ' (built-in)'), 1800);
+        U.toast('Altyazı: ' + (_embLang || 'açık') + (S.ctx && S.ctx._relayCc ? ' (gizli altyazı)' : ' (gömülü)'), 1800);
     }
     function embOff() {
         if (_embSub != null) { try { avplay.setSilentSubtitle(true); } catch (e) {} }
@@ -521,18 +521,18 @@
 
     function subConfigMenu() {
         var items = [
-            { label: 'Language', run: function () { pushMenu(langMenu()); } },
-            { label: 'Size', run: function () { pushMenu(sizeMenu()); } },
-            { label: 'Color', run: function () { pushMenu(optionMenu('Subtitle color', 'color', P.SUB_COLORS)); } },
-            { label: 'Background', run: function () { pushMenu(optionMenu('Subtitle background', 'bg', P.SUB_BGS)); } },
-            { label: 'Edge', run: function () { pushMenu(optionMenu('Subtitle edge', 'edge', P.SUB_EDGES)); } },
-            { label: 'Position', run: function () { pushMenu(optionMenu('Subtitle position', 'pos', P.SUB_POSITIONS)); } },
-            { label: 'Font', run: function () { pushMenu(fontMenu()); } }
+            { label: 'Dil', run: function () { pushMenu(langMenu()); } },
+            { label: 'Boyut', run: function () { pushMenu(sizeMenu()); } },
+            { label: 'Renk', run: function () { pushMenu(optionMenu('Altyazı Rengi', 'color', P.SUB_COLORS)); } },
+            { label: 'Arka Plan', run: function () { pushMenu(optionMenu('Altyazı Arka Planı', 'bg', P.SUB_BGS)); } },
+            { label: 'Kenarlık', run: function () { pushMenu(optionMenu('Altyazı Kenarlığı', 'edge', P.SUB_EDGES)); } },
+            { label: 'Konum', run: function () { pushMenu(optionMenu('Altyazı Konumu', 'pos', P.SUB_POSITIONS)); } },
+            { label: 'Yazı Tipi', run: function () { pushMenu(fontMenu()); } }
         ];
         // timing applies to addon subtitles (built-in ones are timed by the player)
-        if (_subOn) { items.splice(1, 0, { label: 'Timing', detail: fmtDelay(_subDelay), run: function () { pushMenu(timingMenu(5)); } }); }   // (opens on the small steps)
-        else if (_embSub != null) { items.splice(1, 0, { label: 'Timing', detail: fmtDelay(_embDelay) + '  ·  built-in: later only', run: function () { pushMenu(embTimingMenu(0)); } }); }
-        return { title: 'Subtitles', idx: 0, items: items, rebuild: subConfigMenu };
+        if (_subOn) { items.splice(1, 0, { label: 'Zamanlama', detail: fmtDelay(_subDelay), run: function () { pushMenu(timingMenu(5)); } }); }   // (opens on the small steps)
+        else if (_embSub != null) { items.splice(1, 0, { label: 'Zamanlama', detail: fmtDelay(_embDelay) + '  ·  gömülü: yalnızca geciktirme', run: function () { pushMenu(embTimingMenu(0)); } }); }
+        return { title: 'Altyazılar', idx: 0, items: items, rebuild: subConfigMenu };
     }
 
     function fmtDelay(d) { return (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + ' s'; }
@@ -544,23 +544,23 @@
                 rememberSub(S.ctx.id, { lang: _subLabel, url: _subTrackUrl, trackId: _subTrackId, delay: _subDelay });
                 renderSubs();
                 replaceTop(timingMenu(topMenu().idx));
-                U.toast('Subtitles: ' + fmtDelay(_subDelay) + (_subDelay > 0 ? ' (later)' : _subDelay < 0 ? ' (earlier)' : ' (as in the file)'), 1500);
+                U.toast('Altyazı: ' + fmtDelay(_subDelay) + (_subDelay > 0 ? ' (daha geç)' : _subDelay < 0 ? ' (daha erken)' : ' (dosyadaki gibi)'), 1500);
             };
         }
-        return { title: 'Subtitle timing: ' + fmtDelay(_subDelay), idx: idx || 0, items: [
+        return { title: 'Altyazı Zamanlaması: ' + fmtDelay(_subDelay), idx: idx || 0, items: [
             // by ear: the moment you hear a line sets the timing (then the steps fine-tune it)
-            { label: 'Press when you hear it', detail: 'the next line: OK the moment it’s said', run: function () { pushMenu(earMenu()); } },
-            { label: 'Pick the line being said', detail: 'from the lines around now', run: function () { pushMenu(lineMenu()); } },
+            { label: 'Duyduğunuzda basın', detail: 'sonraki replik: söylendiği an OK tuşuna basın', run: function () { pushMenu(earMenu()); } },
+            { label: 'Söylenen repliği seç', detail: 'şu anki replikler arasından', run: function () { pushMenu(lineMenu()); } },
             // (a file made for another release can be seconds off: the big steps get there)
-            { label: 'Earlier  −5 s', run: to(function () { return _subDelay - 5; }) },
-            { label: 'Earlier  −1 s', run: to(function () { return _subDelay - 1; }) },
-            { label: 'Earlier  −0.5 s', run: to(function () { return _subDelay - 0.5; }) },
-            { label: 'Earlier  −0.1 s', run: to(function () { return _subDelay - 0.1; }) },
-            { label: 'Later  +0.1 s', run: to(function () { return _subDelay + 0.1; }) },
-            { label: 'Later  +0.5 s', run: to(function () { return _subDelay + 0.5; }) },
-            { label: 'Later  +1 s', run: to(function () { return _subDelay + 1; }) },
-            { label: 'Later  +5 s', run: to(function () { return _subDelay + 5; }) },
-            { label: 'Reset', run: to(function () { return 0; }) }
+            { label: 'Daha erken  −5 sn', run: to(function () { return _subDelay - 5; }) },
+            { label: 'Daha erken  −1 sn', run: to(function () { return _subDelay - 1; }) },
+            { label: 'Daha erken  −0.5 sn', run: to(function () { return _subDelay - 0.5; }) },
+            { label: 'Daha erken  −0.1 sn', run: to(function () { return _subDelay - 0.1; }) },
+            { label: 'Daha geç  +0.1 sn', run: to(function () { return _subDelay + 0.1; }) },
+            { label: 'Daha geç  +0.5 sn', run: to(function () { return _subDelay + 0.5; }) },
+            { label: 'Daha geç  +1 sn', run: to(function () { return _subDelay + 1; }) },
+            { label: 'Daha geç  +5 sn', run: to(function () { return _subDelay + 5; }) },
+            { label: 'Sıfırla', run: to(function () { return 0; }) }
         ] };
     }
 
@@ -571,24 +571,24 @@
         renderSubs();
         popMenu();
         replaceTop(timingMenu(topMenu().idx));
-        U.toast('Subtitles: ' + fmtDelay(_subDelay) + (_subDelay > 0 ? ' (later)' : _subDelay < 0 ? ' (earlier)' : ' (as in the file)'), 1800);
+        U.toast('Altyazı: ' + fmtDelay(_subDelay) + (_subDelay > 0 ? ' (daha geç)' : _subDelay < 0 ? ' (daha erken)' : ' (dosyadaki gibi)'), 1800);
     }
     function lineText(c) { return '“' + noTags('' + c.text).replace(/\s+/g, ' ').trim().slice(0, 70) + '”'; }
     // The next line coming up (as timed now): OK the moment it's said.
     function earMenu() {
         var t = S.cur - _subDelay, next = null;
         for (var i = 0; _cues && i < _cues.length; i++) { if (_cues[i].start > t + 0.3) { next = _cues[i]; break; } }
-        if (!next) { return { title: 'Press when you hear it', idx: 0, items: [{ label: 'No line coming up', run: function () { popMenu(); } }] }; }
-        return { title: 'Press OK when you hear it', idx: 0, items: [{ label: lineText(next), detail: 'OK the moment it’s said   ·   BACK: never mind', run: function () { syncTo(next.start); } }] };
+        if (!next) { return { title: 'Duyduğunuzda basın', idx: 0, items: [{ label: 'Yaklaşan replik yok', run: function () { popMenu(); } }] }; }
+        return { title: 'Duyduğunuzda OK tuşuna basın', idx: 0, items: [{ label: lineText(next), detail: 'Söylendiği an OK   ·   GERİ: vazgeç', run: function () { syncTo(next.start); } }] };
     }
     // The lines around now (as timed now): pick the one being said, or just said.
     function lineMenu() {
         var t = S.cur - _subDelay, at = 0;
         for (var i = 0; _cues && i < _cues.length; i++) { if (_cues[i].start <= t) { at = i; } }
         var from = Math.max(0, at - 4), list = (_cues || []).slice(from, at + 4);
-        if (!list.length) { return { title: 'Pick the line being said', idx: 0, items: [{ label: 'No lines in this file', run: function () { popMenu(); } }] }; }
-        return { title: 'Pick the line being said', idx: at - from, items: list.map(function (c) {
-            return { label: lineText(c), detail: 'at ' + U.fmtTime(c.start) + ' in the file', run: function () { syncTo(c.start); } };
+        if (!list.length) { return { title: 'Söylenen repliği seç', idx: 0, items: [{ label: 'Bu dosyada replik yok', run: function () { popMenu(); } }] }; }
+        return { title: 'Söylenen repliği seç', idx: at - from, items: list.map(function (c) {
+            return { label: lineText(c), detail: 'dosyada ' + U.fmtTime(c.start) + ' konumunda', run: function () { syncTo(c.start); } };
         }) };
     }
 
@@ -602,17 +602,17 @@
                 _embQueue = [];
                 rememberSub(S.ctx.id, { embedded: true, index: _embSub, lang: _embLang, delay: _embDelay });
                 replaceTop(embTimingMenu(topMenu().idx));
-                U.toast(want < 0 ? 'Built-in subtitles can\'t come earlier than the file has them' : 'Subtitles: ' + fmtDelay(_embDelay) + (_embDelay ? ' (later)' : ' (as in the file)'), 1800);
+                U.toast(want < 0 ? 'Gömülü altyazılar dosyadakinden erken gösterilemez' : 'Altyazı: ' + fmtDelay(_embDelay) + (_embDelay ? ' (daha geç)' : ' (dosyadaki gibi)'), 1800);
             };
         }
-        return { title: 'Built-in subtitle timing: ' + fmtDelay(_embDelay), idx: idx || 0, items: [
-            { label: 'Later  +0.1 s', run: to(function () { return _embDelay + 0.1; }) },
-            { label: 'Later  +0.5 s', run: to(function () { return _embDelay + 0.5; }) },
-            { label: 'Later  +1 s', run: to(function () { return _embDelay + 1; }) },
-            { label: 'Later  +5 s', run: to(function () { return _embDelay + 5; }) },
-            { label: 'Back  −0.5 s', run: to(function () { return _embDelay - 0.5; }) },
-            { label: 'Back  −1 s', run: to(function () { return _embDelay - 1; }) },
-            { label: 'Reset (as in the file)', run: to(function () { return 0; }) }
+        return { title: 'Gömülü Altyazı Zamanlaması: ' + fmtDelay(_embDelay), idx: idx || 0, items: [
+            { label: 'Daha geç  +0.1 sn', run: to(function () { return _embDelay + 0.1; }) },
+            { label: 'Daha geç  +0.5 sn', run: to(function () { return _embDelay + 0.5; }) },
+            { label: 'Daha geç  +1 sn', run: to(function () { return _embDelay + 1; }) },
+            { label: 'Daha geç  +5 sn', run: to(function () { return _embDelay + 5; }) },
+            { label: 'Geri  −0.5 sn', run: to(function () { return _embDelay - 0.5; }) },
+            { label: 'Geri  −1 sn', run: to(function () { return _embDelay - 1; }) },
+            { label: 'Sıfırla (dosyadaki gibi)', run: to(function () { return 0; }) }
         ] };
     }
 
@@ -639,22 +639,22 @@
             var na = langName(a), nb = langName(b);
             return na < nb ? -1 : na > nb ? 1 : 0;
         });
-        var items = [{ label: 'Off', sel: !_subOn && _embSub == null, run: function () { subsOff(); secondOff(); rememberSub(S.ctx.id, { off: true }); closeMenu(); } }];
+        var items = [{ label: 'Kapalı', sel: !_subOn && _embSub == null, run: function () { subsOff(); secondOff(); rememberSub(S.ctx.id, { off: true }); closeMenu(); } }];
         order.forEach(function (k) {
             var list = groups[k], n = list.length, emb = list.filter(function (x) { return x.emb; }).length;
             items.push({ label: langName(k),
-                detail: n + ' option' + (n > 1 ? 's' : '') + (emb ? (emb === n ? ', ' + inFile() : ', ' + emb + ' ' + inFile()) : ''),
+                detail: n + ' seçenek' + (emb ? (emb === n ? ', ' + inFile() : ', ' + emb + ' ' + inFile()) : ''),
                 sel: (k === curKey),
                 run: function () { pushMenu(langTracksMenu(k, list)); } });
         });
         var sec = getSubCfg().second;
-        if (_subTracks.length) { items.push({ label: 'Second subtitle: ' + (sec === 'off' ? 'Off' : langName(sec)), detail: 'At the top, at the same time', run: function () { pushMenu(secondMenu()); } }); }
+        if (_subTracks.length) { items.push({ label: 'İkinci altyazı: ' + (sec === 'off' ? 'Kapalı' : langName(sec)), detail: 'Üstte, aynı anda', run: function () { pushMenu(secondMenu()); } }); }
         var idx = 0;
         for (var i = 0; i < items.length; i++) { if (items[i].sel) { idx = i; break; } }
-        return { title: 'Subtitle language', items: items, idx: idx, rebuild: langMenu };
+        return { title: 'Altyazı Dili', items: items, idx: idx, rebuild: langMenu };
     }
 
-    function inFile() { return S.ctx && (S.ctx._relayCc || S.ctx._ccOffer) ? 'closed captions' : 'in the file'; }
+    function inFile() { return S.ctx && (S.ctx._relayCc || S.ctx._ccOffer) ? 'gizli altyazı' : 'dosya içinde'; }
     // Level 2: the tracks in one language: the file's own first, then each addon's.
     // Picking a track keeps the menu open, the checkmark on it (an addon's once it loads), so
     // several can be tried in a row: the file's own the same as an addon's.
@@ -664,13 +664,13 @@
         var items = list.map(function (x, i) {
             if (x.cc) {   // (turning a live channel's closed captions on: it restarts with them)
                 var c = x.cc;
-                return { label: 'Closed captions (' + c.ch + ')', detail: 'The channel restarts with them',
+                return { label: 'Gizli altyazı (' + c.ch + ')', detail: 'Kanal altyazılarla yeniden başlar',
                     run: function () { closeMenu(); rememberSub(S.ctx.id, { embedded: true, nth: x.n, lang: c.lang }); P.ccOn(c); } };
             }
             if (x.emb) {
                 var tr = x.emb, l = textLang(tr);
                 if (_embSub === tr.index) { idx = i; }
-                return { label: (S.ctx && S.ctx._relayCc ? 'Closed captions' : 'Built into the file') + (l ? '  (' + l + ')' : '  ·  track ' + (x.n + 1)), sel: _embSub === tr.index,
+                return { label: (S.ctx && S.ctx._relayCc ? 'Gizli altyazı' : 'Dosyaya gömülü') + (l ? '  (' + l + ')' : '  ·  iz ' + (x.n + 1)), sel: _embSub === tr.index,
                     run: function () {
                         _embDelay = 0; _embQueue = []; _embNudge = null; selectEmbeddedSub(tr); rememberSub(S.ctx.id, { embedded: true, index: tr.index, lang: l });
                         if (menuOpen()) { replaceTop(langTracksMenu(key, list)); }
@@ -679,7 +679,7 @@
             var t = x.track;
             nAddon++;
             if (_subTrackUrl === t.url) { idx = i; }
-            return { label: t._file ? t._addon + '  ·  ' + t._file : (t._addon || 'Source') + '  ·  option ' + nAddon +
+            return { label: t._file ? t._addon + '  ·  ' + t._file : (t._addon || 'Kaynak') + '  ·  seçenek ' + nAddon +
                     (t.lang && langName(t.lang).toLowerCase() !== ('' + t.lang).toLowerCase() ? '  (' + t.lang + ')' : ''),
                 sel: (_subTrackUrl === t.url),
                 run: function () {
@@ -689,7 +689,7 @@
                     rememberSub(S.ctx.id, { lang: t.lang, url: t.url, trackId: t.id });
                 } };
         });
-        return { title: langName(key) + ' subtitles', items: items, idx: idx };
+        return { title: langName(key) + ' altyazıları', items: items, idx: idx };
     }
 
     function optionMenu(title, key, opts) {
@@ -705,17 +705,17 @@
         return { title: title, items: items, idx: idx };
     }
     function sizeMenu() {
-        return optionMenu('Subtitle size', 'size',
-            [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large'], ['xlarge', 'Extra Large']]);
+        return optionMenu('Altyazı Boyutu', 'size',
+            [['small', 'Küçük'], ['medium', 'Orta'], ['large', 'Büyük'], ['xlarge', 'Çok Büyük']]);
     }
-    function fontMenu() { return optionMenu('Subtitle font', 'font', P.SUB_FONTS); }
+    function fontMenu() { return optionMenu('Altyazı Yazı Tipi', 'font', P.SUB_FONTS); }
 
     // ----- for the other parts (and js/player.js) -----
     // The player's number keys (player-controls' numberKey): 1 / 2 / 3 timing (an addon track's
     // earlier / as the file / later, kept for the title as the Timing menu's; a built-in track's
     // later only), 4 / 5 / 6 position, 7 / 8 / 9 size. Each says what it did.
-    var KEY_POS = { 4: ['lower', 'Lower'], 5: ['bottom', 'Bottom'], 6: ['raised', 'Raised'] };
-    var KEY_SIZE = { 7: ['medium', 'Medium'], 8: ['large', 'Large'], 9: ['xlarge', 'Extra Large'] };
+    var KEY_POS = { 4: ['lower', 'En Alt'], 5: ['bottom', 'Alt'], 6: ['raised', 'Yukarı'] };
+    var KEY_SIZE = { 7: ['medium', 'Orta'], 8: ['large', 'Büyük'], 9: ['xlarge', 'Çok Büyük'] };
     function subsKey(n) {
         if (n >= 1 && n <= 3) {
             var step = n === 1 ? -0.1 : n === 3 ? 0.1 : 0;
@@ -723,14 +723,14 @@
                 _subDelay = step ? Math.round((_subDelay + step) * 10) / 10 : 0;
                 rememberSub(S.ctx.id, { lang: _subLabel, url: _subTrackUrl, trackId: _subTrackId, delay: _subDelay });
                 renderSubs();
-                U.toast('Subtitles: ' + fmtDelay(_subDelay) + (_subDelay > 0 ? ' (later)' : _subDelay < 0 ? ' (earlier)' : ' (as in the file)'), 1500);
+                U.toast('Altyazı: ' + fmtDelay(_subDelay) + (_subDelay > 0 ? ' (daha geç)' : _subDelay < 0 ? ' (daha erken)' : ' (dosyadaki gibi)'), 1500);
             } else if (_embSub != null) {
                 var was = _embDelay;
                 _embDelay = step ? Math.max(0, Math.round((_embDelay + step) * 10) / 10) : 0;
                 rememberSub(S.ctx.id, { embedded: true, index: _embSub, lang: _embLang, delay: _embDelay });
-                U.toast('Subtitles: ' + fmtDelay(_embDelay) + (step < 0 && was === 0 ? ' (built-in: later only)' : ''), 1500);
+                U.toast('Altyazı: ' + fmtDelay(_embDelay) + (step < 0 && was === 0 ? ' (gömülü: yalnızca geciktirme)' : ''), 1500);
             } else {
-                U.toast('No subtitles on', 1500);
+                U.toast('Açık altyazı yok', 1500);
             }
             return;
         }
@@ -741,7 +741,7 @@
         setSubCfg(cfg);
         var span = S.subsEl && S.subsEl.firstChild;
         if (span) { styleSpan(span); }
-        U.toast('Subtitles: ' + look[1][1] + (look[0] === 'size' ? ' size' : ''), 1500);
+        U.toast('Altyazı: ' + look[1][1] + (look[0] === 'size' ? ' boyut' : ''), 1500);
     }
     // The subtitle that's on, for a download (player-controls): an addon's file { url, lang },
     // { embedded: true } (built into the video: it comes with it), or null (off).

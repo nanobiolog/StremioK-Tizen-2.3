@@ -35,8 +35,8 @@ var ViewParts = {};
         var box = U.el('div', 'modal-box');
         box.appendChild(U.el('div', 'modal-msg', message));
         var row = U.el('div', 'modal-row');
-        var no = U.el('div', 'pill focusable modal-btn', opts.noLabel || 'Cancel');
-        var yes = U.el('div', 'pill focusable modal-btn' + (opts.plain ? '' : ' danger'), confirmLabel || 'Confirm');
+        var no = U.el('div', 'pill focusable modal-btn', opts.noLabel || 'İptal');
+        var yes = U.el('div', 'pill focusable modal-btn' + (opts.plain ? '' : ' danger'), confirmLabel || 'Onayla');
         no.__onselect = function () { closeModal(); if (opts.onNo) { opts.onNo(); } };
         yes.__onselect = function () { closeModal(); onYes(); };
         row.appendChild(no);
@@ -66,7 +66,7 @@ var ViewParts = {};
         box.appendChild(qrSpot(text));
         box.appendChild(U.el('div', 'qr-link', U.redactUrl ? U.redactUrl(text) : text));
         (lines || []).forEach(function (l) { box.appendChild(U.el('div', 'qr-note', l)); });
-        var row = U.el('div', 'modal-row'), done = U.el('div', 'pill focusable modal-btn', 'Done');
+        var row = U.el('div', 'modal-row'), done = U.el('div', 'pill focusable modal-btn', 'Tamam');
         done.__onselect = function () { closeModal(); };
         row.appendChild(done);
         box.appendChild(row);
@@ -85,10 +85,10 @@ var ViewParts = {};
         if (existing) { existing.parentNode.removeChild(existing); }
         var overlay = U.el('div', 'modal-overlay'), box = U.el('div', 'modal-box qr-box');
         box.appendChild(U.el('div', 'modal-msg', o.title));
-        var spot = U.el('div', 'qr-spot'), how = U.el('div', 'qr-note', 'Opening the page for your phone…'), link = U.el('div', 'qr-link', '');
+        var spot = U.el('div', 'qr-spot'), how = U.el('div', 'qr-note', 'Telefonunuz için sayfa açılıyor…'), link = U.el('div', 'qr-link', '');
         box.appendChild(spot); box.appendChild(link); box.appendChild(how);
         var row = U.el('div', 'modal-row');
-        var cancel = U.el('div', 'pill focusable modal-btn', 'Cancel'), type = U.el('div', 'pill focusable modal-btn', 'Type it');
+        var cancel = U.el('div', 'pill focusable modal-btn', 'İptal'), type = U.el('div', 'pill focusable modal-btn', 'Yazarak gir');
         var token = null, timer = null, over = false;
         function stop() {
             over = true;
@@ -125,18 +125,18 @@ var ViewParts = {};
                     var bad = o.validate ? o.validate(text) : null;
                     if (bad) { U.toast(bad, 5000); return; }
                     o.onText(text);
-                }, function () { if (!over) { how.textContent = 'The phone page closed. Type it instead, or try again.'; token = null; } });
+                }, function () { if (!over) { how.textContent = 'Telefon sayfası kapandı. Bunun yerine yazarak girin veya tekrar deneyin.'; token = null; } });
             }, ENTRY_POLL_MS);
         }
-        if (typeof YTPlay === 'undefined' || !YTPlay.entryOpen) { how.textContent = 'Type it with the TV’s keyboard.'; return; }
+        if (typeof YTPlay === 'undefined' || !YTPlay.entryOpen) { how.textContent = 'TV klavyesiyle yazarak girin.'; return; }
         YTPlay.ensureService().then(function () { return YTPlay.entryOpen(o.what); }).then(function (r) {
             if (over) { if (r && r.token) { YTPlay.entryClose(r.token); } return; }
             token = r.token;
             spot.appendChild(qrSpotCanvas(r.url));
             link.textContent = r.url;
-            how.textContent = 'Scan it with your phone (on the same Wi-Fi as the TV), then type or paste it there. Only for the next 5 minutes, and once. It travels unencrypted over your home network: use it only on a network you trust.';
+            how.textContent = 'Telefonunuzla (TV ile aynı Wi-Fi ağında) okutun ve oraya yazın veya yapıştırın. Yalnızca önümüzdeki 5 dakika ve tek kullanım için geçerlidir. Ev ağınızda şifrelenmeden iletilir: yalnızca güvendiğiniz bir ağda kullanın.';
             poll();
-        }, function () { if (!over) { how.textContent = 'Your phone can’t reach the TV just now (no home network, or StremioK’s service isn’t running): type it instead.'; } });
+        }, function () { if (!over) { how.textContent = 'Telefonunuz şu an TV’ye ulaşamıyor (ev ağı yok veya Stremio servisi çalışmıyor): bunun yerine yazarak girin.'; } });
     }
     function qrSpotCanvas(text) { var s = qrSpot(text); s.className = ''; return s; }
 
@@ -172,11 +172,11 @@ var ViewParts = {};
     }
     function addYouTubeCatalog(meta) {
         var src = youTubeList(meta.id), name = meta.name || meta.title || src;
-        if (YouTube.catalogFor(src)) { U.toast('“' + name + '” is already one of your YouTube catalogs'); return; }
-        confirm('Add “' + name + '” to your YouTube catalogs? It becomes a row on Home and a catalog in Discover (Settings › Content › YouTube).', 'Add', function () {
-            if (!YouTube.add({ src: src, name: name })) { U.toast('Couldn\'t add it (40 catalogs at most)'); return; }
+        if (YouTube.catalogFor(src)) { U.toast('“' + name + '” zaten YouTube kataloglarınızda var'); return; }
+        confirm('“' + name + '” YouTube kataloglarınıza eklensin mi? Ana Sayfada bir satır ve Keşfet bölümünde bir katalog olarak görünür (Ayarlar › İçerik › YouTube).', 'Ekle', function () {
+            if (!YouTube.add({ src: src, name: name })) { U.toast('Eklenemedi (en fazla 40 katalog)'); return; }
             refreshAddonRows('local:youtube');
-            U.toast('Added “' + name + '” to your YouTube catalogs', 3000);
+            U.toast('“' + name + '” YouTube kataloglarınıza eklendi', 3000);
         });
     }
 
@@ -187,21 +187,21 @@ var ViewParts = {};
         var overlay = U.el('div', 'modal-overlay');
         var box = U.el('div', 'modal-box actions-box');   // (as wide as its buttons)
 
-        box.appendChild(U.el('div', 'modal-msg', 'Update “' + name + '”'));
+        box.appendChild(U.el('div', 'modal-msg', '“' + name + '” eklentisini güncelle'));
 
         var row = U.el('div', 'modal-row');
 
-        var cancel = U.el('div', 'pill focusable modal-btn', 'Cancel');
-        var refresh = U.el('div', 'pill focusable modal-btn', 'Refresh');
-        var remove = U.el('div', 'pill focusable modal-btn danger', 'Remove');
+        var cancel = U.el('div', 'pill focusable modal-btn', 'İptal');
+        var refresh = U.el('div', 'pill focusable modal-btn', 'Yenile');
+        var remove = U.el('div', 'pill focusable modal-btn danger', 'Kaldır');
         // Turn off / on: kept in your list, not asked for anything while it's off (a backup)
         var isOff = !!(Stremio.isAddonOff && Stremio.isAddonOff(url));
-        var onoff = U.el('div', 'pill focusable modal-btn', isOff ? 'Turn on' : 'Turn off');
+        var onoff = U.el('div', 'pill focusable modal-btn', isOff ? 'Aç' : 'Kapat');
         onoff.__onselect = function () {
             closeModal();
             Stremio.setAddonOff(url, !isOff);
             refreshAddonRows();   // (its rows come or go; nothing else is fetched)
-            U.toast(isOff ? '“' + name + '” is on' : '“' + name + '” is off: not asked for anything until you turn it on', 4000);
+            U.toast(isOff ? '“' + name + '” açık' : '“' + name + '” kapalı: siz açana kadar kullanılmayacak', 4000);
             renderSettings();
         };
 
@@ -216,12 +216,12 @@ var ViewParts = {};
             Stremio.refreshAddon(url).then(function () {   // just this one; the others keep theirs
                 refreshAddonRows(url);
                 U.spinner(false);
-                U.toast('Addon refreshed');
+                U.toast('Eklenti yenilendi');
                 renderSettings();
             }, function () {
                 U.spinner(false);
                 var why = Stremio.manifestProblem ? Stremio.manifestProblem(url) : '', said = Stremio.manifestDetail ? Stremio.manifestDetail(url) : '';
-                U.toast('Could not refresh addon' + (why ? ' (' + why + ')' : '') + (said ? ': ' + said : ''), said ? 8000 : 3000);
+                U.toast('Eklenti yenilenemedi' + (why ? ' (' + why + ')' : '') + (said ? ': ' + said : ''), said ? 8000 : 3000);
                 renderSettings();   // (its row shows the reason)
             });
         };
@@ -230,22 +230,22 @@ var ViewParts = {};
             closeModal();
             Stremio.removeAddon(url);
             refreshAddonRows();   // its rows go; nothing else is fetched
-            U.toast('Removed');
+            U.toast('Kaldırıldı');
             setTimeout(renderSettings, 300);
         };
 
         // Share: a QR of its link (to add it elsewhere); Configure: of its setup page (its
         // manifest says it has one), to change its settings on the phone
         var base = ('' + url).replace(/\/manifest\.json(\?.*)?$/, '');
-        var share = U.el('div', 'pill focusable modal-btn', 'Share');
+        var share = U.el('div', 'pill focusable modal-btn', 'Paylaş');
         share.__onselect = function () {
-            qrModal('Share “' + name + '”', url, ['Scan it to add this addon on another device. It carries the personal parts of its link (your tokens and settings): show it only to your own devices.']);
+            qrModal('“' + name + '” eklentisini paylaş', url, ['Bu eklentiyi başka bir cihazda eklemek için okutun. Bağlantının kişisel kısımlarını (anahtarlarınız ve ayarlarınız) içerir: yalnızca kendi cihazlarınıza gösterin.']);
         };
         var m = Stremio.savedManifest ? Stremio.savedManifest(url) : null, bh = (m && m.behaviorHints) || {};
-        var configure = (bh.configurable || bh.configurationRequired) ? U.el('div', 'pill focusable modal-btn', 'Configure') : null;
+        var configure = (bh.configurable || bh.configurationRequired) ? U.el('div', 'pill focusable modal-btn', 'Yapılandır') : null;
         if (configure) {
             configure.__onselect = function () {
-                qrModal('Configure “' + name + '”', base + '/configure', ['Scan it to change this addon’s settings on your phone. Then add the new link it gives you (Settings › Content › Addons): it replaces this one.']);
+                qrModal('“' + name + '” eklentisini yapılandır', base + '/configure', ['Bu eklentinin ayarlarını telefonunuzda değiştirmek için okutun. Ardından verdiği yeni bağlantıyı ekleyin (Ayarlar › İçerik › Eklentiler): eskisinin yerini alır.']);
             };
         }
         row.appendChild(cancel);
@@ -267,38 +267,38 @@ var ViewParts = {};
 
         var overlay = U.el('div', 'modal-overlay');
         var box = U.el('div', 'modal-box actions-box');   // (as wide as its buttons)
-        box.appendChild(U.el('div', 'modal-msg', 'Update “' + label + '”'));
+        box.appendChild(U.el('div', 'modal-msg', '“' + label + '” listesini güncelle'));
 
         var row = U.el('div', 'modal-row');
-        var cancel = U.el('div', 'pill focusable modal-btn', 'Cancel');
-        var rename = U.el('div', 'pill focusable modal-btn', 'Rename');
-        var onoff = U.el('div', 'pill focusable modal-btn', playlist.off ? 'Turn on' : 'Turn off');
-        var edit = U.el('div', 'pill focusable modal-btn', 'Edit link');
-        var guide = U.el('div', 'pill focusable modal-btn', 'Guide link');
+        var cancel = U.el('div', 'pill focusable modal-btn', 'İptal');
+        var rename = U.el('div', 'pill focusable modal-btn', 'Yeniden adlandır');
+        var onoff = U.el('div', 'pill focusable modal-btn', playlist.off ? 'Aç' : 'Kapat');
+        var edit = U.el('div', 'pill focusable modal-btn', 'Bağlantıyı düzenle');
+        var guide = U.el('div', 'pill focusable modal-btn', 'Rehber bağlantısı');
         var fmt = IPTV.xtreamFormat ? IPTV.xtreamFormat(playlist.id) : '';   // (an Xtream account: MPEG-TS or HLS)
-        var format = U.el('div', 'pill focusable modal-btn', 'Format: ' + (fmt === 'hls' ? 'HLS' : 'MPEG-TS'));
+        var format = U.el('div', 'pill focusable modal-btn', 'Biçim: ' + (fmt === 'hls' ? 'HLS' : 'MPEG-TS'));
         format.__onselect = function () {
             closeModal();
             Stremio.iptvSetXtreamFormat(playlist.id, fmt === 'hls' ? 'ts' : 'hls');
             refreshAddonRows('local:iptv');
-            U.toast('Its channels now play as ' + (fmt === 'hls' ? 'MPEG-TS' : 'HLS') + ' (reading the account again…)', 4000);
+            U.toast('Kanallar artık ' + (fmt === 'hls' ? 'MPEG-TS' : 'HLS') + ' olarak oynatılacak (hesap yeniden okunuyor…)', 4000);
             renderSettings();
         };
-        var reload = U.el('div', 'pill focusable modal-btn', 'Reload');
-        var remove = U.el('div', 'pill focusable modal-btn danger', 'Remove');
+        var reload = U.el('div', 'pill focusable modal-btn', 'Yeniden yükle');
+        var remove = U.el('div', 'pill focusable modal-btn danger', 'Kaldır');
 
         cancel.__onselect = function () { closeModal(); };
         rename.__onselect = function () {
             closeModal();
             App.openEntry({
-                title: 'Rename IPTV playlist',
-                hint: 'Type a name (up to 60 characters), then Confirm. Empty uses the playlist’s own name, or its server’s. RETURN cancels.',
+                title: 'IPTV listesini yeniden adlandır',
+                hint: 'Bir ad yazın (en fazla 60 karakter) ve Onayla’ya basın. Boş bırakılırsa listenin veya sunucunun kendi adı kullanılır. GERİ tuşu iptal eder.',
                 value: playlist.name || '', placeholder: label,
-                validate: function (v) { return ('' + v).trim().length > 60 ? 'Up to 60 characters' : null; },
+                validate: function (v) { return ('' + v).trim().length > 60 ? 'En fazla 60 karakter' : null; },
                 onConfirm: function (v) {
                     Stremio.iptvRenamePlaylist(playlist.id, v);
                     refreshAddonRows('local:iptv');   // (channels show the playlist they're from)
-                    U.toast(('' + v).trim() ? 'Playlist renamed' : 'Playlist name cleared');
+                    U.toast(('' + v).trim() ? 'Liste yeniden adlandırıldı' : 'Liste adı temizlendi');
                     App.back(); renderSettings();
                 }
             });
@@ -307,20 +307,20 @@ var ViewParts = {};
             closeModal();
             Stremio.iptvSetPlaylistOff(playlist.id, !playlist.off);
             refreshAddonRows('local:iptv');
-            U.toast(playlist.off ? 'Playlist on: its channels are back' : 'Playlist off: its channels are hidden (nothing is deleted)', 3000);
+            U.toast(playlist.off ? 'Liste açık: kanalları geri geldi' : 'Liste kapalı: kanalları gizlendi (hiçbir şey silinmedi)', 3000);
             renderSettings();
         };
         edit.__onselect = function () {
             closeModal();
             App.openEntry({
-                title: 'Edit IPTV playlist', phone: 'playlist',
-                hint: 'Update the M3U/M3U8 playlist URL, then Confirm. RETURN cancels.',
+                title: 'IPTV listesini düzenle', phone: 'playlist',
+                hint: 'M3U/M3U8 liste bağlantısını güncelleyin ve Onayla’ya basın. GERİ tuşu iptal eder.',
                 value: playlist.url, placeholder: 'https://example.com/playlist.m3u',
                 validate: function (v) { return U.urlProblem(v) || null; },   // (U.parseUrl: http(s), a real host, no user:password@)
                 onConfirm: function (v) {
                     Stremio.iptvUpdatePlaylist(playlist.id, v);
                     refreshAddonRows('local:iptv');   // just the IPTV rows
-                    U.toast('Playlist updated');
+                    U.toast('Liste güncellendi');
                     App.back(); renderSettings();
                 }
             });
@@ -328,24 +328,24 @@ var ViewParts = {};
         guide.__onselect = function () {   // its TV guide: yours, or the playlist's own (empty)
             closeModal();
             App.openEntry({
-                title: 'TV guide link', phone: 'playlist',
-                hint: 'An XMLTV guide (.xml or .xml.gz), then Confirm. Empty uses the playlist’s own (the one it names, or an Xtream playlist’s). RETURN cancels.',
+                title: 'TV rehberi bağlantısı', phone: 'playlist',
+                hint: 'Bir XMLTV rehberi (.xml veya .xml.gz) girin ve Onayla’ya basın. Boş bırakılırsa listenin kendi rehberi kullanılır. GERİ tuşu iptal eder.',
                 value: playlist.guide || '', placeholder: 'https://example.com/guide.xml.gz',
                 validate: function (v) { return ('' + v).trim() ? (U.urlProblem(v) || null) : null; },
                 onConfirm: function (v) {
                     Stremio.iptvSetPlaylistGuide(playlist.id, v);
-                    U.toast(('' + v).trim() ? 'Guide link set: reading it…' : 'Back to the playlist’s own guide', 3000);
+                    U.toast(('' + v).trim() ? 'Rehber bağlantısı ayarlandı: okunuyor…' : 'Listenin kendi rehberine dönüldü', 3000);
                     App.back(); renderSettings();
                 }
             });
         };
         reload.__onselect = function () {
             closeModal();
-            U.toast('Reloading playlist…', 4000);
+            U.toast('Liste yeniden yükleniyor…', 4000);
             Stremio.iptvReload(playlist.id).then(function () {
                 refreshAddonRows('local:iptv');
                 var st = Stremio.iptvStatus(playlist.id);
-                U.toast(st.error ? ('Reload failed: ' + st.error) : ('Loaded ' + st.count + ' channels'), 4000);
+                U.toast(st.error ? ('Yeniden yükleme başarısız: ' + st.error) : (st.count + ' kanal yüklendi'), 4000);
                 renderSettings();
             });
         };
@@ -353,7 +353,7 @@ var ViewParts = {};
             closeModal();
             Stremio.iptvRemovePlaylist(playlist.id);
             refreshAddonRows('local:iptv');
-            U.toast('Playlist removed');
+            U.toast('Liste kaldırıldı');
             setTimeout(renderSettings, 300);
         };
 
@@ -418,12 +418,12 @@ var ViewParts = {};
         var go = U.el('div', 'pill focusable modal-btn');
         function ticked() { return items.filter(function (it) { return on[it.key]; }).map(function (it) { return it.key; }); }
         function drawGo() { go.textContent = opts.button(ticked().length); }
-        var all = U.el('div', 'pick-item focusable', 'Select all');
+        var all = U.el('div', 'pick-item focusable', 'Tümünü seç');
         all.__onselect = function () {
             var every = can.every(function (it) { return on[it.key]; });
             can.forEach(function (it) { on[it.key] = !every; });
             nodes.forEach(function (n) { n.__draw(); });
-            all.textContent = every ? 'Select all' : 'Select none';
+            all.textContent = every ? 'Tümünü seç' : 'Seçimi kaldır';
             drawGo();
         };
         if (can.length > 1) { listEl.appendChild(all); }
@@ -431,11 +431,11 @@ var ViewParts = {};
             var n = U.el('div', 'pick-item focusable');
             n.__draw = function () {
                 n.textContent = (on[it.key] ? '✓  ' : '') + it.label +
-                    (it.have ? '   (' + (opts.haveText || 'already added') + ')' : it.note ? '   (' + it.note + ')' : '');
+                    (it.have ? '   (' + (opts.haveText || 'zaten eklendi') + ')' : it.note ? '   (' + it.note + ')' : '');
                 if (on[it.key]) { n.classList.add('sel'); } else { n.classList.remove('sel'); }
             };
             n.__onselect = function () {
-                if (it.have) { U.toast(opts.haveText ? 'That one is ' + opts.haveText : 'You already have that one', 2000); return; }
+                if (it.have) { U.toast(opts.haveText ? 'Bu öğe: ' + opts.haveText : 'Bu öğe zaten ekli', 2000); return; }
                 on[it.key] = !on[it.key]; n.__draw(); drawGo();
             };
             n.__draw();
@@ -446,12 +446,12 @@ var ViewParts = {};
         var row = U.el('div', 'modal-row');
         go.__onselect = function () {
             var keys = ticked();
-            if (!keys.length) { U.toast('Nothing ticked: OK on one ticks it', 2500); return; }
+            if (!keys.length) { U.toast('Hiçbir şey seçilmedi: seçmek için Tamam tuşuna basın', 2500); return; }
             closeModal();
             onDone(keys);
         };
         drawGo();
-        var cancel = U.el('div', 'pill focusable modal-btn', 'Cancel');
+        var cancel = U.el('div', 'pill focusable modal-btn', 'İptal');
         cancel.__onselect = function () { closeModal(); };
         row.appendChild(go);
         row.appendChild(cancel);
@@ -478,7 +478,7 @@ var ViewParts = {};
         h.appendChild(U.el('div', 'header-title', title || ''));
         h.appendChild(U.el('div', 'spacer'));
         var brand = U.el('div', 'brand');
-        brand.innerHTML = 'Stremio<span class="dot">K</span>';
+        brand.innerHTML = 'Stremio';
         h.appendChild(brand);
         return h;
     }
@@ -514,15 +514,15 @@ var ViewParts = {};
         }
         menuItems().forEach(function (m) {
             if (m.tab) { item('tab-pill', m.key, m.tab.label, m.tab.icon, function () { App.goHome(m.key); }, tabbar); }
-            else if (m.key === 'discover') { item('tab-pill', 'discover', 'Discover', '🔭', function () { App.openDiscover(); }, tabbar); }
-            else if (m.key === 'search') { item('hchip', 'search', 'Search', '🔍', function () { App.openSearch(); }, tabbar); }
+            else if (m.key === 'discover') { item('tab-pill', 'discover', 'Keşfet', '🔭', function () { App.openDiscover(); }, tabbar); }
+            else if (m.key === 'search') { item('hchip', 'search', 'Ara', '🔍', function () { App.openSearch(); }, tabbar); }
         });
         head.appendChild(tabbar);
-        item('hchip', 'settings', 'Settings', '⚙', function () { App.openSettings(); }, head);
+        item('hchip', 'settings', 'Ayarlar', '⚙', function () { App.openSettings(); }, head);
 
         head.appendChild(U.el('div', 'spacer'));
         var brand = U.el('div', 'brand');
-        brand.innerHTML = 'Stremio<span class="dot">K</span>';
+        brand.innerHTML = 'Stremio';
         if (Player.isPrivate && Player.isPrivate()) { brand.className += ' private'; }   // (private viewing on: drawn as an outline)
         head.appendChild(brand);
         return head;
@@ -657,17 +657,17 @@ var ViewParts = {};
             U.spinner(false);
             if (!document.documentElement.contains(card) || (typeof Player !== 'undefined' && Player.isActive())) { return; }   // (left meanwhile)
             var fav = IPTV.isFavorite(meta.id), t = Date.now() / 1000, at = 'play';
-            var items = [['play', '▶  Watch now'], ['fav', fav ? '★  Remove from favorites' : '★  Add to favorites']];
+            var items = [['play', '▶  Şimdi izle'], ['fav', fav ? '★  Favorilerden çıkar' : '★  Favorilere ekle']];
             list.forEach(function (p, i) {
                 var on = p.start <= t && t < p.stop;
                 if (on) { at = 'p' + i; }
                 items.push(['p' + i, (on ? '●  ' : '') + EPG.dayTime(p.start) + '   ' + p.title]);
             });
-            pickList((meta.name || '') + (list.length ? '  ·  TV guide' : ''), items, at, function (v) {
+            pickList((meta.name || '') + (list.length ? '  ·  TV rehberi' : ''), items, at, function (v) {
                 if (v === 'play') { card.__onselect(); return; }
                 if (v === 'fav') {
                     IPTV.setFavorite(meta.id, !fav);
-                    U.toast(fav ? 'Removed from favorites' : 'Added to favorites: ★ Favorites, first on the IPTV tab', 3000);
+                    U.toast(fav ? 'Favorilerden çıkarıldı' : 'Favorilere eklendi: ★ Favoriler, IPTV sekmesinde ilk sırada', 3000);
                     refreshAddonRows('local:iptv');
                     return;
                 }
@@ -705,18 +705,18 @@ var ViewParts = {};
         return Stremio.getMeta(type, meta.id).then(null, function () { return null; }).then(function (full) {
             var m = Object.assign({ id: meta.id, type: type }, meta, full || {});
             var eps = (type === 'series') ? (m.videos || []) : null;
-            var opts = [['details', 'Details']];
+            var opts = [['details', 'Detaylar']];
             if (type === 'movie' || eps.length) {
-                opts.push(['np', inNowPlaying(type, m.id) ? 'Remove from Continue Watching' : 'Add to Continue Watching']);
+                opts.push(['np', inNowPlaying(type, m.id) ? 'İzlemeye Devam Et listesinden çıkar' : 'İzlemeye Devam Et listesine ekle']);
             }
             var watched = (type === 'movie') ? Player.isWatched('movie', m.id) : (eps.length > 0 && eps.every(episodeWatched));
             if (type === 'movie' || eps.length) {
-                opts.push(['watched', watched ? 'Mark unwatched' : (type === 'series' ? 'Mark whole series watched' : 'Mark watched')]);
+                opts.push(['watched', watched ? 'İzlenmedi olarak işaretle' : (type === 'series' ? 'Tüm diziyi izlendi olarak işaretle' : 'İzlendi olarak işaretle')]);
             }
             // Rate on Trakt (connected, a title with an IMDb id): yours shown once rated
             var canRate = typeof Trakt !== 'undefined' && Trakt.isConnected() && Trakt.rate && /^tt\d+$/.test(m.id);
             var mine = canRate ? Trakt.myRating(type, m.id) : null;
-            if (canRate) { opts.push(['rate', mine ? 'Your rating: ' + mine + ' · change' : 'Rate on Trakt']); }
+            if (canRate) { opts.push(['rate', mine ? 'Puanınız: ' + mine + ' · değiştir' : 'Trakt’ta puanla']); }
             return { name: m.name || m.title || '', items: opts, run: function (v) {
                 if (v === 'details') { App.openDetail(type, m.id, meta); }
                 else if (v === 'np') { toggleNowPlaying(type, m); }
@@ -728,14 +728,14 @@ var ViewParts = {};
 
     // 1 to 10, as Trakt words them; Remove rating when it has yours. kind: 'movie' | 'series' |
     // 'season' (id 'tt…:N').
-    var TRAKT_RATINGS = ['Weak Sauce', 'Terrible', 'Bad', 'Poor', 'Meh', 'Fair', 'Good', 'Great', 'Superb', 'Totally Ninja!'];
+    var TRAKT_RATINGS = ['Çok Kötü', 'Berbat', 'Kötü', 'Zayıf', 'İdare Eder', 'Orta', 'İyi', 'Harika', 'Muhteşem', 'Efsane!'];
     function rateOnTrakt(kind, id, name) {
         var mine = Trakt.myRating(kind, id), opts = [];
         for (var n = 10; n >= 1; n--) { opts.push(['' + n, n + ' · ' + TRAKT_RATINGS[n - 1]]); }
-        if (mine) { opts.push(['0', 'Remove rating']); }
-        pickList('Rate “' + name + '” on Trakt', opts, mine ? '' + mine : null, function (v) {
+        if (mine) { opts.push(['0', 'Puanı kaldır']); }
+        pickList('“' + name + '” için Trakt’ta puan ver', opts, mine ? '' + mine : null, function (v) {
             Trakt.rate(kind, id, +v);
-            U.toast(+v ? 'Rated ' + v + ' on Trakt' : 'Rating removed on Trakt');
+            U.toast(+v ? 'Trakt’ta ' + v + ' puan verildi' : 'Trakt puanı kaldırıldı');
         });
     }
     V.rateOnTrakt = rateOnTrakt;
@@ -752,7 +752,7 @@ var ViewParts = {};
         }
         watchedTicks(m.id, on);
         markHomeDirty();
-        U.toast(on ? 'Marked watched' : 'Marked unwatched');
+        U.toast(on ? 'İzlendi olarak işaretlendi' : 'İzlenmedi olarak işaretlendi');
     }
     // Every card of this title on screen, in every row (Home, Discover, Search): its ✓.
     function watchedTicks(id, on) {
@@ -785,21 +785,21 @@ var ViewParts = {};
             present.forEach(function (e) {   // (Trakt's: hidden from Watching, as Watching's own Remove does)
                 if (e._trakt) { if (Trakt.dismiss) { Trakt.dismiss(e.type, e.id); } } else { Player.removeProgress(e.type, e.id); }
             });
-            U.toast('Removed from Continue Watching');
+            U.toast('İzlemeye Devam Et listesinden çıkarıldı');
         } else if (type === 'movie') {
             Player.addToContinue({ id: m.id, type: 'movie', name: m.name || m.title, poster: m.poster, background: m.background, parent: m.id });
-            U.toast('Added to Continue Watching');
+            U.toast('İzlemeye Devam Et listesine eklendi');
         } else {
             var v = nextUp(m).v;
             Player.addToContinue({ id: v.id, type: 'series', name: (m.name || '') + '  ' + epCode(v), poster: m.poster, background: m.background, parent: m.id });
-            U.toast('Added to Continue Watching');
+            U.toast('İzlemeye Devam Et listesine eklendi');
         }
         markHomeDirty();
     }
     // The button's label, for a title page's meta (checked by the same id toggleNowPlaying
     // adds and removes by: the id the title's details came with, which can differ from the
     // one it was opened by, e.g. a TMDB id in Discover for an IMDb one).
-    function nowPlayingLabel(type, id) { return inNowPlaying(type, id) ? '✓  In Continue Watching' : '+  Add to Continue Watching'; }
+    function nowPlayingLabel(type, id) { return inNowPlaying(type, id) ? '✓  İzlemeye Devam Et listesinde' : '+  İzlemeye Devam Et listesine ekle'; }
 
     // "Hold OK for more": shown while the focused item has a menu of its own behind a held OK
     // (a card, a season, an episode, a source, a file on the USB drive…), so those menus can
@@ -809,7 +809,7 @@ var ViewParts = {};
         if (!_holdHint) {
             var app = U.byId('app');
             if (!app) { return; }
-            _holdHint = U.el('div', 'hidden', 'Hold OK for more');
+            _holdHint = U.el('div', 'hidden', 'Daha fazlası için Tamam’a basılı tutun');
             _holdHint.id = 'hold-hint';
             app.appendChild(_holdHint);
         }

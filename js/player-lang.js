@@ -85,24 +85,24 @@
     }
 
     // Display names for language codes (the aliases above, plus other common ones).
-    var LANG_NAMES = { eng: 'English', spa: 'Spanish', fre: 'French', ger: 'German', ita: 'Italian', por: 'Portuguese',
-        dut: 'Dutch', rus: 'Russian', ara: 'Arabic', tur: 'Turkish', pol: 'Polish',
-        jpn: 'Japanese', ja: 'Japanese', kor: 'Korean', ko: 'Korean', chi: 'Chinese', zho: 'Chinese', zh: 'Chinese',
-        hin: 'Hindi', hi: 'Hindi', swe: 'Swedish', sv: 'Swedish', nor: 'Norwegian', no: 'Norwegian', nob: 'Norwegian',
-        dan: 'Danish', da: 'Danish', fin: 'Finnish', fi: 'Finnish', gre: 'Greek', ell: 'Greek', el: 'Greek',
-        heb: 'Hebrew', he: 'Hebrew', hun: 'Hungarian', hu: 'Hungarian', cze: 'Czech', ces: 'Czech', cs: 'Czech',
-        rum: 'Romanian', ron: 'Romanian', ro: 'Romanian', ukr: 'Ukrainian', uk: 'Ukrainian', tha: 'Thai', th: 'Thai',
-        vie: 'Vietnamese', vi: 'Vietnamese', ind: 'Indonesian', id: 'Indonesian', cat: 'Catalan', ca: 'Catalan',
-        bul: 'Bulgarian', bg: 'Bulgarian', hrv: 'Croatian', hr: 'Croatian', srp: 'Serbian', sr: 'Serbian',
-        per: 'Persian', fas: 'Persian', fa: 'Persian', slo: 'Slovak', slv: 'Slovenian', may: 'Malay', fil: 'Filipino',
-        baq: 'Basque', glg: 'Galician', est: 'Estonian', lav: 'Latvian', lit: 'Lithuanian', ice: 'Icelandic',
-        tam: 'Tamil', tel: 'Telugu', ben: 'Bengali', mul: 'Multiple languages', zxx: 'No language',
-        und: 'Unknown language', '': 'Unknown language' };
+    var LANG_NAMES = { eng: 'İngilizce', spa: 'İspanyolca', fre: 'Fransızca', ger: 'Almanca', ita: 'İtalyanca', por: 'Portekizce',
+        dut: 'Felemenkçe', rus: 'Rusça', ara: 'Arapça', tur: 'Türkçe', pol: 'Lehçe',
+        jpn: 'Japonca', ja: 'Japonca', kor: 'Korece', ko: 'Korece', chi: 'Çince', zho: 'Çince', zh: 'Çince',
+        hin: 'Hintçe', hi: 'Hintçe', swe: 'İsveççe', sv: 'İsveççe', nor: 'Norveççe', no: 'Norveççe', nob: 'Norveççe',
+        dan: 'Danca', da: 'Danca', fin: 'Fince', fi: 'Fince', gre: 'Yunanca', ell: 'Yunanca', el: 'Yunanca',
+        heb: 'İbranice', he: 'İbranice', hun: 'Macarca', hu: 'Macarca', cze: 'Çekçe', ces: 'Çekçe', cs: 'Çekçe',
+        rum: 'Rumence', ron: 'Rumence', ro: 'Rumence', ukr: 'Ukraynaca', uk: 'Ukraynaca', tha: 'Tayca', th: 'Tayca',
+        vie: 'Vietnamca', vi: 'Vietnamca', ind: 'Endonezce', id: 'Endonezce', cat: 'Katalanca', ca: 'Katalanca',
+        bul: 'Bulgarca', bg: 'Bulgarca', hrv: 'Hırvatça', hr: 'Hırvatça', srp: 'Sırpça', sr: 'Sırpça',
+        per: 'Farsça', fas: 'Farsça', fa: 'Farsça', slo: 'Slovakça', slv: 'Slovence', may: 'Malayca', fil: 'Filipince',
+        baq: 'Baskça', glg: 'Galiçyaca', est: 'Estonca', lav: 'Letonca', lit: 'Litvanca', ice: 'İzlandaca',
+        tam: 'Tamilce', tel: 'Telugu', ben: 'Bengalce', mul: 'Birden fazla dil', zxx: 'Dil yok',
+        und: 'Bilinmeyen dil', '': 'Bilinmeyen dil' };
     function langName(lang) {
         var k = langKey(lang);
         if (LANG_NAMES[k]) { return LANG_NAMES[k]; }
         var raw = ('' + (lang || '')).trim();
-        return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : 'Unknown language';
+        return raw ? raw.charAt(0).toUpperCase() + raw.slice(1) : 'Bilinmeyen dil';
     }
     // Order for language groups: current choice, then the preferred languages, then by name.
     function langRank(k, prefs) {

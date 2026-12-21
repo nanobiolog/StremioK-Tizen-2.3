@@ -84,14 +84,14 @@
         if (type === 'sb') {   // (SponsorBlock: "Skip Sponsor")
             buttons.push({ label: seg.label + '  ▸', run: function () { seekTo(seg.end); hideSkip(); } });
         } else if (type === 'intro' || type === 'recap' || type === 'preview') {
-            var base = type === 'intro' ? 'Skip Intro' : type === 'recap' ? 'Skip Recap' : 'Skip Preview';
+            var base = type === 'intro' ? 'Girişi Atla' : type === 'recap' ? 'Özeti Atla' : 'Fragmanı Atla';
             buttons.push({ label: base, run: function () { if (seg.end != null) { seekTo(seg.end); } hideSkip(); } });
             // Skipping on its own (Settings › Playback › Skipping): a countdown in video time (it
             // waits while paused), and Cancel; see skipTick.
             var auto = autoSkipSecs();
             if (auto && seg.end != null) {
                 buttons[0].label = base + ' · ' + auto;
-                buttons.push({ label: 'Cancel', run: function () { hideSkip(); } });
+                buttons.push({ label: 'İptal', run: function () { hideSkip(); } });
                 _skip = { type: type, buttons: buttons, idx: 0, timer: null, countdown: { secs: auto, from: S.cur, seg: seg, base: base } };
                 renderSkip();
                 return;
@@ -102,14 +102,14 @@
                 hideSkip();
                 if (S.ctx.nextEpisode && S.ctx.playNext) { S.ctx.playNext(); } else { exit(); }
             };
-            buttons.push({ label: S.ctx.nextEpisode ? 'Skip Credits → Next' : 'Skip Credits', run: goOn });
-            buttons.push({ label: 'Watch Credits', run: function () { hideSkip(); } });
+            buttons.push({ label: S.ctx.nextEpisode ? 'Jeneriği Atla → Sonraki' : 'Jeneriği Atla', run: goOn });
+            buttons.push({ label: 'Jeneriği İzle', run: function () { hideSkip(); } });
             // The next episode on its own (Settings › Playback › Skipping): a countdown in video
             // time, as the intro's; Watch Credits stays. Without a next episode: the prompt.
             var next = autoNextSecs();
             if (next && S.ctx.nextEpisode && S.ctx.playNext) {
-                buttons[0].label = 'Next episode · ' + next;
-                _skip = { type: type, buttons: buttons, idx: 0, timer: null, countdown: { secs: next, from: S.cur, base: 'Next episode', run: goOn } };
+                buttons[0].label = 'Sonraki Bölüm · ' + next;
+                _skip = { type: type, buttons: buttons, idx: 0, timer: null, countdown: { secs: next, from: S.cur, base: 'Sonraki Bölüm', run: goOn } };
                 renderSkip();
                 return;
             }
@@ -183,7 +183,7 @@
     var _scrub = null;   // { target, from, dir, presses, timer }
 
     function scrub(delta) {
-        if (S.isLive) { showOSD(false); U.toast('Live — seeking unavailable', 1500); return; }
+        if (S.isLive) { showOSD(false); U.toast('Canlı — sarma kullanılamıyor', 1500); return; }
         if (!_scrub) { _scrub = { target: S.cur, from: S.cur, dir: 0, presses: 0, timer: null }; }
         var dir = delta > 0 ? 1 : -1;
         if (dir !== _scrub.dir) { _scrub.dir = dir; _scrub.presses = 0; }
@@ -294,26 +294,26 @@
     function barButtons() {
         // Glyphs kept to the old Geometric-Shapes/Arrows blocks — the media-control
         // symbols (⏵ ⏸ ⏮ ⏭ ⤶) don't render on Tizen 3.0's fonts.
-        var b = [{ label: isPaused() ? '▶ Play' : '‖ Pause', run: togglePlay }];
-        if (!S.isLive) { b.push({ label: '↺ Restart', run: function () { seekTo(0); closeBar(); } }); }
-        if (chapters().length) { b.push({ label: '≡ Chapters', run: function () { closeBar(); openMenu(chaptersMenu()); } }); }
+        var b = [{ label: isPaused() ? '▶ Oynat' : '‖ Duraklat', run: togglePlay }];
+        if (!S.isLive) { b.push({ label: '↺ Baştan', run: function () { seekTo(0); closeBar(); } }); }
+        if (chapters().length) { b.push({ label: '≡ Bölümler', run: function () { closeBar(); openMenu(chaptersMenu()); } }); }
         var hl = sponsorHighlight();
-        if (hl !== null && !S.isLive) { b.push({ label: '◆ Highlight', run: function () { closeBar(); seekTo(hl); } }); }
-        if (S.ctx.hasPrev) { b.push({ label: '◀◀ Previous', run: function () { closeBar(); S.ctx.playPrev(); } }); }
-        if (S.ctx.hasNext) { b.push({ label: '▶▶ Next', run: function () { closeBar(); S.ctx.playNext(); } }); }
-        if (castTitle()) { b.push({ label: 'ⓘ Cast & more', run: function () { closeBar(); openCast(); } }); }
+        if (hl !== null && !S.isLive) { b.push({ label: '◆ Öne Çıkan', run: function () { closeBar(); seekTo(hl); } }); }
+        if (S.ctx.hasPrev) { b.push({ label: '◀◀ Önceki', run: function () { closeBar(); S.ctx.playPrev(); } }); }
+        if (S.ctx.hasNext) { b.push({ label: '▶▶ Sonraki', run: function () { closeBar(); S.ctx.playNext(); } }); }
+        if (castTitle()) { b.push({ label: 'ⓘ Oyuncular', run: function () { closeBar(); openCast(); } }); }
         // continue on phone (its QR, in the menu's panel), and private viewing from now on
-        if (phoneLink()) { b.push({ label: '▣ Phone', run: function () { closeBar(); openMenu(phoneMenu()); } }); }
-        if (canDownload()) { b.push({ label: '⬇ Download', run: function () { closeBar(); downloadPlaying(); } }); }
+        if (phoneLink()) { b.push({ label: '▣ Telefon', run: function () { closeBar(); openMenu(phoneMenu()); } }); }
+        if (canDownload()) { b.push({ label: '⬇ İndir', run: function () { closeBar(); downloadPlaying(); } }); }
         if (!S.ctx.trailer && !S.isLive) {
             var priv = !!S.ctx.private;
-            b.push({ label: '◐ Private: ' + (priv ? 'On' : 'Off'), run: function () {
+            b.push({ label: '◐ Gizli: ' + (priv ? 'Açık' : 'Kapalı'), run: function () {
                 P.setPrivate(!priv);
-                U.toast(!priv ? 'Private viewing: not tracked from now on' : 'Private viewing off: tracked again', 2500);
+                U.toast(!priv ? 'Gizli izleme: bundan sonra kaydedilmeyecek' : 'Gizli izleme kapatıldı: tekrar kaydediliyor', 2500);
                 closeBar();
             } });
         }
-        b.push({ label: '← Back', run: function () { exit(); } });   // stop playback, return to the previous page
+        b.push({ label: '← Geri', run: function () { exit(); } });   // stop playback, return to the previous page
         return b;
     }
     // The bar closes by itself after BAR_IDLE_MS without a key on it (Cast & more doesn't).
@@ -405,10 +405,10 @@
         drawCast();
         level.load().then(function (items) {
             level.items = items || [];
-            if (!level.items.length) { level.note = level.kind === 'cast' ? 'TMDB has no cast for this title.' : 'TMDB has no movies or series for them.'; }
+            if (!level.items.length) { level.note = level.kind === 'cast' ? 'TMDB\'de bu yapım için oyuncu bilgisi yok.' : 'TMDB\'de film veya dizi bulunamadı.'; }
             if (_cast === me && topCast() === level) { drawCast(); }
         }, function () {
-            level.items = []; level.note = 'Couldn\'t reach TMDB.';
+            level.items = []; level.note = 'TMDB\'ye bağlanılamadı.';
             if (_cast === me && topCast() === level) { drawCast(); }
         });
     }
@@ -425,7 +425,7 @@
             card.appendChild(U.el('div', 'cs-photo cs-none', (it.name || '?').charAt(0)));
         }
         card.appendChild(U.el('div', 'cs-name', it.name || ''));
-        var sub = level.kind === 'cast' ? (it.character || '') : [it.kind === 'tv' ? 'Series' : 'Movie', it.year].filter(Boolean).join(' · ');
+        var sub = level.kind === 'cast' ? (it.character || '') : [it.kind === 'tv' ? 'Dizi' : 'Film', it.year].filter(Boolean).join(' · ');
         if (sub) { card.appendChild(U.el('div', 'cs-role', sub)); }
         return card;
     }
@@ -434,13 +434,13 @@
         var lv = topCast();
         if (!lv) { return; }
         U.clear(_cast.head);
-        var path = _cast.levels.map(function (l) { return l.name + (l.kind === 'cast' ? '  ·  cast & more' : '  ·  movies & series'); });
+        var path = _cast.levels.map(function (l) { return l.name + (l.kind === 'cast' ? '  ·  oyuncular ve ekip' : '  ·  film ve diziler'); });
         _cast.head.appendChild(U.el('div', 'cs-title', (path.length > 3 ? '…  ›  ' : '') + path.slice(-3).join('   ›   ')));
-        var deeper = lv.kind === 'cast' ? 'OK: their movies & series' : 'OK: its cast & more     Hold OK: more';
-        _cast.head.appendChild(U.el('div', 'cs-hint', deeper + '     BACK: ' + (_cast.levels.length > 1 ? 'up a level' : 'close')));
+        var deeper = lv.kind === 'cast' ? 'OK: film ve dizileri' : 'OK: oyuncuları     Basılı tut OK: daha fazla';
+        _cast.head.appendChild(U.el('div', 'cs-hint', deeper + '     GERİ: ' + (_cast.levels.length > 1 ? 'bir üst seviye' : 'kapat')));
         U.clear(_cast.strip);
         _cast.strip.style.marginLeft = '0px';
-        if (!lv.items) { _cast.strip.appendChild(U.el('div', 'cs-note', 'Loading…')); return; }
+        if (!lv.items) { _cast.strip.appendChild(U.el('div', 'cs-note', 'Yükleniyor…')); return; }
         if (!lv.items.length) { _cast.strip.appendChild(U.el('div', 'cs-note', lv.note)); return; }
         lv.items.forEach(function (it) { _cast.strip.appendChild(castCard(lv, it)); });
         renderCast();
@@ -463,21 +463,21 @@
         if (!V || !V.titleActions || !Stremio.tmdbImdbId) { return; }
         var type = it.kind === 'tv' ? 'series' : 'movie', name = it.name || '', me = _cast;
         Stremio.tmdbImdbId(it.kind, it.tmdbId).then(function (imdb) {
-            if (!imdb) { U.toast('“' + name + '” has no IMDb id, so the addons can\'t open it.', 3500); return null; }
+            if (!imdb) { U.toast('“' + name + '” için IMDb kimliği yok, eklentiler açamaz.', 3500); return null; }
             var meta = { id: imdb, type: type, name: name, poster: it.poster };
             return V.titleActions(meta, type).then(function (act) {
                 if (_cast !== me || !S.active) { return; }   // (the strip closed, or playback ended, meanwhile)
                 // (Details last: the one that stops what's playing)
                 var opts = act.items.filter(function (o) { return o[0] !== 'details'; }).concat(act.items.filter(function (o) { return o[0] === 'details'; }));
                 openMenu({ title: name, idx: 0, items: opts.map(function (o) {
-                    return { label: o[0] === 'details' ? 'Details (stops playing)' : o[1], run: function () {
+                    return { label: o[0] === 'details' ? 'Detaylar (oynatmayı durdurur)' : o[1], run: function () {
                         closeMenu();
                         if (o[0] === 'details') { exit(); App.openDetail(type, imdb, meta); return; }
                         act.run(o[0]);
                     } };
                 }) });
             });
-        }, function () { U.toast('Couldn\'t reach TMDB.'); });
+        }, function () { U.toast('TMDB\'ye bağlanılamadı.'); });
     }
     function closeCast(quiet) {   // quiet: playback is stopping (the progress bar stays down)
         if (!_cast) { return; }
@@ -552,7 +552,7 @@
         img.onerror = function () { img.style.visibility = 'hidden'; };
         card.appendChild(img);
         U.deferImage(img, 'https://i.ytimg.com/vi/' + l.id + '/mqdefault.jpg');
-        card.appendChild(U.el('div', 'yl-title', l.title || 'YouTube video'));
+        card.appendChild(U.el('div', 'yl-title', l.title || 'YouTube videosu'));
         return card;
     }
     function showEnd(items) {
@@ -560,8 +560,8 @@
         if (!el) { el = U.el('div', 'hidden'); el.id = 'yt-links'; document.body.appendChild(el); }
         U.clear(el);
         var head = U.el('div', 'yl-head');
-        head.appendChild(U.el('div', 'yl-heading', 'Up next on YouTube'));
-        head.appendChild(U.el('div', 'yl-hint', 'UP: choose     BACK: hide'));
+        head.appendChild(U.el('div', 'yl-heading', 'YouTube\'da sıradaki'));
+        head.appendChild(U.el('div', 'yl-hint', 'YUKARI: seç     GERİ: gizle'));
         el.appendChild(head);
         var row = U.el('div', 'yl-row');
         items.forEach(function (l) { row.appendChild(linkCard(l)); });
@@ -573,7 +573,7 @@
         if (!_yl) { return; }
         var cards = _yl.row.children;
         for (var i = 0; i < cards.length; i++) { cards[i].className = 'yl-card' + (_yl.active && i === _yl.idx ? ' sel' : ''); }
-        _yl.head.children[1].textContent = _yl.active ? 'OK: play     BACK: back' : 'UP: choose     BACK: hide';
+        _yl.head.children[1].textContent = _yl.active ? 'OK: oynat     GERİ: geri' : 'YUKARI: seç     GERİ: gizle';
     }
     function hideEnd() {
         if (!_yl) { return; }
@@ -586,9 +586,9 @@
         var el = U.byId('yt-card');
         if (!el) { el = U.el('div', 'hidden'); el.id = 'yt-card'; document.body.appendChild(el); }
         U.clear(el);
-        el.appendChild(U.el('div', 'yc-teaser', 'ⓘ  ' + (l.teaser || 'Watch')));
+        el.appendChild(U.el('div', 'yc-teaser', 'ⓘ  ' + (l.teaser || 'İzle')));
         el.appendChild(U.el('div', 'yc-title', l.title || ''));
-        el.appendChild(U.el('div', 'yc-hint', 'UP: watch'));
+        el.appendChild(U.el('div', 'yc-hint', 'YUKARI: izle'));
         el.className = '';
         var me = _card = { el: el, link: l, timer: setTimeout(function () { if (_card === me) { hideCard(); } }, 8000) };
     }
@@ -616,42 +616,42 @@
     function rootMenu() {
         // Order per spec: Subtitles, Audio Track, Select Source, Playback
         var items = [];
-        items.push({ label: 'Subtitles', run: function () { pushMenu(subConfigMenu()); } });
+        items.push({ label: 'Altyazılar', run: function () { pushMenu(subConfigMenu()); } });
         if (getAudioTracks().length > 1) {
-            items.push({ label: 'Audio track', run: function () { pushMenu(audioMenu()); } });
+            items.push({ label: 'Ses İzi', run: function () { pushMenu(audioMenu()); } });
         }
         if (hasYtLanguages()) {   // (a YouTube video with dubs: each is a stream of its own)
-            items.push({ label: 'Audio language', detail: ytLanguageLabel(), run: function () { pushMenu(ytLanguageMenu()); } });
+            items.push({ label: 'Ses Dili', detail: ytLanguageLabel(), run: function () { pushMenu(ytLanguageMenu()); } });
         }
         if (S.ctx.streams && S.ctx.streams.length) {
-            items.push({ label: 'Select source', run: function () { pushMenu(sourceMenu()); } });
+            items.push({ label: 'Kaynak Seç', run: function () { pushMenu(sourceMenu()); } });
         }
         if (hasQualities()) {
-            items.push({ label: 'Video quality', detail: qualityLabel(), run: function () { pushMenu(qualityMenu()); } });
+            items.push({ label: 'Görüntü Kalitesi', detail: qualityLabel(), run: function () { pushMenu(qualityMenu()); } });
         } else if (qualityUnread()) {
-            items.push({ label: 'Video quality', detail: 'Auto: this stream’s qualities couldn’t be read', run: function () { U.toast('This stream’s qualities couldn’t be read: it plays on Auto', 4000); } });
+            items.push({ label: 'Görüntü Kalitesi', detail: 'Otomatik: bu yayının kaliteleri okunamadı', run: function () { U.toast('Bu yayının kaliteleri okunamadı: Otomatik modda oynatılıyor', 4000); } });
         }
         if (chapters().length) {
             var ci = chapterAt(S.cur);
-            items.push({ label: 'Chapters', detail: ci >= 0 ? chapters()[ci].title : '', run: function () { pushMenu(chaptersMenu()); } });
+            items.push({ label: 'Bölümler', detail: ci >= 0 ? chapters()[ci].title : '', run: function () { pushMenu(chaptersMenu()); } });
         }
         if (!S.isLive) {
-            items.push({ label: 'Playback', run: function () { pushMenu(playbackMenu()); } });
+            items.push({ label: 'Oynatma', run: function () { pushMenu(playbackMenu()); } });
         }
-        items.push({ label: 'Picture', detail: aspectDef(P.aspectNow())[1].split(' (')[0], run: function () { pushMenu(pictureMenu()); } });
+        items.push({ label: 'Ekran Oranı', detail: aspectDef(P.aspectNow())[1].split(' (')[0], run: function () { pushMenu(pictureMenu()); } });
         if (P.liveFormat()) { items.push({ label: 'Format', detail: P.liveFormat() === 'hls' ? 'HLS' : 'MPEG-TS', run: function () { pushMenu(formatMenu()); } }); }
-        items.push({ label: streamInfoOn() ? 'Hide stream info' : 'Stream info', run: function () { toggleStreamInfo(); closeMenu(); } });
-        items.push({ label: 'Reload', detail: S.isLive ? 'Open the channel again' : 'Open it again, where it is', run: function () { closeMenu(); P.reload(); } });
-        items.push({ label: 'Sleep timer', detail: sleepLeft(), run: function () { pushMenu(sleepMenu()); } });
-        return { title: 'Menu', items: items, idx: 0 };
+        items.push({ label: streamInfoOn() ? 'Yayın bilgisini gizle' : 'Yayın bilgisi', run: function () { toggleStreamInfo(); closeMenu(); } });
+        items.push({ label: 'Yeniden Yükle', detail: S.isLive ? 'Kanalı tekrar aç' : 'Olduğu yerden tekrar aç', run: function () { closeMenu(); P.reload(); } });
+        items.push({ label: 'Uyku Zamanlayıcısı', detail: sleepLeft(), run: function () { pushMenu(sleepMenu()); } });
+        return { title: 'Menü', items: items, idx: 0 };
     }
 
     // ---- Sleep timer: playback stops after 30, 60 or 90 minutes (said, then the player closes);
     // for this playback session, cleared when the player closes ----
     var SLEEP_MINUTES = [30, 60, 90], _sleep = null;   // { at, timer }
     function sleepLeft() {
-        if (!_sleep) { return 'Off'; }
-        return Math.max(1, Math.ceil((_sleep.at - Date.now()) / 60000)) + ' min left';
+        if (!_sleep) { return 'Kapalı'; }
+        return Math.max(1, Math.ceil((_sleep.at - Date.now()) / 60000)) + ' dk kaldı';
     }
     function sleepClear() { if (_sleep) { clearTimeout(_sleep.timer); _sleep = null; } }
     function sleepSet(min) {
@@ -661,16 +661,16 @@
         _sleep = { at: at, timer: setTimeout(function () {
             _sleep = null;
             if (!S.active) { return; }
-            U.toast('Sleep timer: playback stopped', 5000);
+            U.toast('Uyku zamanlayıcısı: oynatma durduruldu', 5000);
             exit();
         }, min * 60000) };
     }
     function sleepMenu() {
-        var items = [{ label: 'Off', sel: !_sleep, run: function () { sleepSet(0); closeMenu(); U.toast('Sleep timer off', 2000); } }];
+        var items = [{ label: 'Kapalı', sel: !_sleep, run: function () { sleepSet(0); closeMenu(); U.toast('Uyku zamanlayıcısı kapalı', 2000); } }];
         SLEEP_MINUTES.forEach(function (m) {
-            items.push({ label: m + ' minutes', run: function () { sleepSet(m); closeMenu(); U.toast('Sleep timer: playback stops in ' + m + ' minutes', 3000); } });
+            items.push({ label: m + ' dakika', run: function () { sleepSet(m); closeMenu(); U.toast('Uyku zamanlayıcısı: ' + m + ' dakika sonra duracak', 3000); } });
         });
-        return { title: 'Sleep timer', items: items, idx: 0 };
+        return { title: 'Uyku Zamanlayıcısı', items: items, idx: 0 };
     }
     P.sleepClear = sleepClear;
 
@@ -685,7 +685,7 @@
     // …as the QR opens it: in VLC or Infuse (a phone's browser downloads a file it can't play,
     // an MKV, HEVC, surround sound), or the direct link; a YouTube video's page as it is (the
     // YouTube app opens it).
-    var PHONE_APPS = [['vlc', 'VLC'], ['infuse', 'Infuse'], ['link', 'Direct link']];
+    var PHONE_APPS = [['vlc', 'VLC'], ['infuse', 'Infuse'], ['link', 'Doğrudan bağlantı']];
     function phoneLink() {
         var u = streamLink(), app = playerCfg().phone;
         if (!u || S.ctx.yt || app === 'link') { return u; }
@@ -697,8 +697,8 @@
         var link = phoneLink(), box = U.el('div', 'phone-qr'), spot = U.el('div', 'phone-qr-spot');
         box.appendChild(spot);
         var host = (streamLink().match(/^https?:\/\/([^\/?#]+)/i) || [])[1] || '';
-        box.appendChild(U.el('div', 'sm-detail', 'Scan it with your phone to open the link there (' + host + ')' + (S.ctx.yt || S.isLive ? '.' : ': it starts from the beginning; you\'re at ' + U.fmtTime(S.cur) + '.')));
-        box.appendChild(U.el('div', 'sm-detail', 'Anyone who scans it can play it; a debrid link carries your account’s access.' + (S.ctx._headers ? ' This channel needs its own player settings, so it may not open elsewhere.' : '')));
+        box.appendChild(U.el('div', 'sm-detail', 'Bağlantıyı orada açmak için telefonunuzla tarayın (' + host + ')' + (S.ctx.yt || S.isLive ? '.' : ': baştan başlar; şu an ' + U.fmtTime(S.cur) + ' konumundasınız.')));
+        box.appendChild(U.el('div', 'sm-detail', 'Tarayan herkes oynatabilir; bir debrid bağlantısı hesap erişiminizi taşır.' + (S.ctx._headers ? ' Bu kanal özel oynatıcı ayarları gerektirdiğinden başka yerde açılmayabilir.' : '')));
         (typeof qrcode !== 'undefined' ? Promise.resolve() : U.loadScript('js/qrcode.js')).then(function () {
             var cv = U.qrCanvas(link, 0, { level: 'L', quiet: 2, fit: 200 });   // (small: about 200 px)
             if (cv) { spot.appendChild(cv); } else { spot.appendChild(U.el('div', 'sm-detail', link)); }
@@ -706,10 +706,10 @@
         var items = S.ctx.yt ? [] : PHONE_APPS.map(function (a) {
             return { label: a[1], sel: playerCfg().phone === a[0], run: function () { setPlayerCfg({ phone: a[0] }); replaceTop(phoneMenu()); } };
         });
-        items.push({ label: 'Close', run: function () { closeMenu(); } });
+        items.push({ label: 'Kapat', run: function () { closeMenu(); } });
         var at = 0;
         items.forEach(function (it, i) { if (it.sel) { at = i; } });
-        return { title: 'Continue on phone', idx: at, wide: true, node: box, items: items };
+        return { title: 'Telefonda Devam Et', idx: at, wide: true, node: box, items: items };
     }
 
     // ⬇ Download: the source playing to a USB drive (js/downloads.js), with the subtitle that's
@@ -728,11 +728,11 @@
         Downloads.start(S.ctx.stream, t, {
             pick: function (title, options, fn) {
                 show({ title: title, idx: 0, items: options.map(function (o) { return { label: o[1], run: function () { fn(o[0]); } }; })
-                    .concat([{ label: 'Cancel', run: function () { closeMenu(); } }]) });
+                    .concat([{ label: 'İptal', run: function () { closeMenu(); } }]) });
             },
             confirm: function (msg, ok, fn) {
-                show({ title: 'Download to USB drive', idx: 0, wide: true, node: U.el('div', 'sm-detail', msg),
-                    items: [{ label: ok, run: function () { closeMenu(); fn(); } }, { label: 'Cancel', run: function () { closeMenu(); } }] });
+                show({ title: 'USB belleğe indir', idx: 0, wide: true, node: U.el('div', 'sm-detail', msg),
+                    items: [{ label: ok, run: function () { closeMenu(); fn(); } }, { label: 'İptal', run: function () { closeMenu(); } }] });
             }
         });
     }
@@ -741,10 +741,10 @@
     function chaptersMenu() {
         var cur = chapterAt(S.cur);
         var items = chapters().map(function (c, i) {
-            return { label: c.title || 'Chapter ' + (i + 1), detail: U.fmtTime(c.t), sel: i === cur,
+            return { label: c.title || 'Bölüm ' + (i + 1), detail: U.fmtTime(c.t), sel: i === cur,
                 run: function () { closeMenu(); seekTo(c.t); } };
         });
-        return { title: 'Chapters', items: items, idx: Math.max(0, cur) };
+        return { title: 'Bölümler', items: items, idx: Math.max(0, cur) };
     }
 
     // ---------- picture mode ----------
@@ -755,7 +755,7 @@
         if (!useAV) { if (S.videoEl) { S.videoEl.style.objectFit = a[3]; } return true; }
         try { avplay.setDisplayMethod(a[2]); return true; } catch (e) {
             try { avplay.setDisplayMethod(aspectDef('fit')[2]); } catch (e2) {}
-            if (!quiet) { U.toast(a[1].split(' (')[0] + ' isn\'t available on this TV', 2500); }
+            if (!quiet) { U.toast(a[1].split(' (')[0] + ' bu TV\'de kullanılamıyor', 2500); }
             return false;
         }
     }
@@ -770,7 +770,7 @@
                 replaceTop(pictureMenu());
             } };
         });
-        return { title: S.isLive && S.ctx && S.ctx.id ? 'Picture (this channel)' : 'Picture', items: items, idx: idx };
+        return { title: S.isLive && S.ctx && S.ctx.id ? 'Ekran Oranı (bu kanal)' : 'Ekran Oranı', items: items, idx: idx };
     }
 
     // An Xtream channel's format (player-core's setLiveFormat): it opens again the other way.
@@ -779,7 +779,7 @@
         var items = [['ts', 'MPEG-TS'], ['hls', 'HLS']].map(function (f) {
             return { label: f[1], sel: f[0] === now, run: function () { closeMenu(); if (f[0] !== now) { P.setLiveFormat(f[0]); } } };
         });
-        return { title: 'Format (this channel)', items: items, idx: now === 'hls' ? 1 : 0 };
+        return { title: 'Format (bu kanal)', items: items, idx: now === 'hls' ? 1 : 0 };
     }
 
     // ---------- stream info overlay ----------
@@ -807,12 +807,12 @@
             var bh = st.behaviorHints || {}, path = ('' + (st.url || '')).split(/[?#]/)[0], file = bh.filename || '';
             if (!file && /\.(mkv|mp4|m4v|avi|ts|webm|mov)$/i.test(path)) { try { file = decodeURIComponent(path.split('/').pop()); } catch (e) { file = path.split('/').pop(); } }
             var name = (Stremio.streamName ? Stremio.streamName(st) : st.name || '').replace(/\s+/g, ' ').trim();
-            lines.push(['Source', [st._addon, name].filter(Boolean).join('  ·  ') || '—']);
-            if (file) { lines.push(['File', file]); }
+            lines.push(['Kaynak', [st._addon, name].filter(Boolean).join('  ·  ') || '—']);
+            if (file) { lines.push(['Dosya', file]); }
             var size = Stremio.streamSize ? Stremio.streamSize(st) : '';
-            if (size) { lines.push(['Size', size]); }
+            if (size) { lines.push(['Boyut', size]); }
             var desc = (Stremio.streamDescription ? Stremio.streamDescription(st) : '').replace(/\s*\n\s*/g, '  ·  ').replace(/\s+/g, ' ').trim();
-            if (desc) { lines.push(['Details', desc.length > 170 ? desc.slice(0, 167) + '…' : desc]); }
+            if (desc) { lines.push(['Detay', desc.length > 170 ? desc.slice(0, 167) + '…' : desc]); }
         }
         var info = S.ctx.formatInfo || (typeof Stremio !== 'undefined' && Stremio.streamInfo ? Stremio.streamInfo({ url: S.ctx.url, name: S.ctx.name }) : null);
         var tags = (info && Stremio.formatTags) ? Stremio.formatTags(info, S.actual) : '';
@@ -821,10 +821,10 @@
     // How it reaches the player (no link): straight from its server, or through StremioK's service.
     function howItPlays() {
         var c = S.ctx;
-        if (c.yt) { return 'Through YouTube’s service (on the TV)'; }
-        if (c._relay) { return 'Through StremioK’s service: the sound repacked'; }
-        if (c.localFile) { return /^http:\/\/localhost/.test(typeof LocalMedia !== 'undefined' && LocalMedia.openUrl ? LocalMedia.openUrl(c.url, c.localFile.size) : '') ? 'From the USB drive, through StremioK’s service (over 2 GB)' : 'From the USB drive'; }
-        return 'Straight from the server';
+        if (c.yt) { return 'YouTube servisi üzerinden (TV\'de)'; }
+        if (c._relay) { return 'StremioK servisi üzerinden: ses yeniden paketlendi'; }
+        if (c.localFile) { return /^http:\/\/localhost/.test(typeof LocalMedia !== 'undefined' && LocalMedia.openUrl ? LocalMedia.openUrl(c.url, c.localFile.size) : '') ? 'USB bellekten, StremioK servisi üzerinden (2 GB üstü)' : 'USB bellekten'; }
+        return 'Doğrudan sunucudan';
     }
     function renderStreamInfo() {
         var el = U.byId('stream-info');
@@ -847,24 +847,24 @@
             lines.push(['Video', [w && h ? w + '×' + h : '', video.fourCC || video.codec || ''].filter(Boolean).join('  ·  ') || '—']);
         }
         if (audio) {
-            lines.push(['Audio', [infoLang(audio), audio.channels ? audio.channels + 'ch' : '', audio.fourCC || audio.codec || '']
+            lines.push(['Ses', [infoLang(audio), audio.channels ? audio.channels + ' kanal' : '', audio.fourCC || audio.codec || '']
                 .filter(function (x) { return x && x !== 'und'; }).join('  ·  ') || '—']);
         }
-        lines.push(['Subtitles', subtitleSummary()]);
-        if (hasQualities()) { lines.push(['Quality', qualityLabel() + '  (' + qualityCount() + ' available)']); }
-        else if (qualityUnread()) { lines.push(['Quality', 'Auto (this stream’s qualities couldn’t be read)']); }
+        lines.push(['Altyazılar', subtitleSummary()]);
+        if (hasQualities()) { lines.push(['Kalite', qualityLabel() + '  (' + qualityCount() + ' seçenek)']); }
+        else if (qualityUnread()) { lines.push(['Kalite', 'Otomatik (bu yayının kaliteleri okunamadı)']); }
         if (useAV) {
             try {
                 var bw = +avplay.getStreamingProperty('CURRENT_BANDWIDTH');
-                if (bw > 0) { lines.push(['Bandwidth', (bw / 1e6).toFixed(1) + ' Mbps']); }
+                if (bw > 0) { lines.push(['Bant Genişliği', (bw / 1e6).toFixed(1) + ' Mbps']); }
             } catch (e2) {}
         }
         var host = (('' + (S.ctx.url || '')).match(/^https?:\/\/([^\/:?#]+)/) || [])[1];
-        if (host) { lines.push(['Server', host === 'localhost' ? 'YouTube (built-in service)' : host]); }
-        lines.push(['Plays', howItPlays()]);
+        if (host) { lines.push(['Sunucu', host === 'localhost' ? 'YouTube (yerleşik servis)' : host]); }
+        lines.push(['Oynatma Yolu', howItPlays()]);
         var buf = playerCfg().buffer;
-        if (buf && buf !== 'normal') { lines.push(['Buffer', buf === 'most' ? 'Most' : 'More']); }
-        lines.push(['Position', S.isLive ? 'Live' : U.fmtTime(S.cur) + ' / ' + U.fmtTime(S.dur)]);
+        if (buf && buf !== 'normal') { lines.push(['Arabellek', buf === 'most' ? 'En Çok' : 'Daha Çok']); }
+        lines.push(['Konum', S.isLive ? 'Canlı' : U.fmtTime(S.cur) + ' / ' + U.fmtTime(S.dur)]);
         U.clear(el);
         lines.forEach(function (l) {
             var row = U.el('div', 'si-row');
@@ -875,12 +875,12 @@
     }
 
     function playbackMenu() {
-        return { title: 'Playback', idx: 0, items: [
-            { label: 'Restart', run: function () { seekTo(0); closeMenu(); } },
-            { label: 'Rewind 10′', run: function () { seekBy(-600); closeMenu(); } },
-            { label: 'Rewind 5′', run: function () { seekBy(-300); closeMenu(); } },
-            { label: 'Forward 5′', run: function () { seekBy(300); closeMenu(); } },
-            { label: 'Forward 10′', run: function () { seekBy(600); closeMenu(); } }
+        return { title: 'Oynatma', idx: 0, items: [
+            { label: 'Baştan Başlat', run: function () { seekTo(0); closeMenu(); } },
+            { label: '10 dk Geri', run: function () { seekBy(-600); closeMenu(); } },
+            { label: '5 dk Geri', run: function () { seekBy(-300); closeMenu(); } },
+            { label: '5 dk İleri', run: function () { seekBy(300); closeMenu(); } },
+            { label: '10 dk İleri', run: function () { seekBy(600); closeMenu(); } }
         ] };
     }
 
@@ -890,10 +890,10 @@
         var items = S.ctx.streams.map(function (s, i) {
             var sel = s.url === S.ctx.url && JSON.stringify(U.sanitizeHeaders(s.headers)) === now;
             if (sel) { idx = i; }
-            return { label: s.label || 'Source', detail: s.detail || '', sel: sel,
+            return { label: s.label || 'Kaynak', detail: s.detail || '', sel: sel,
                 run: function () { switchSource(s); closeMenu(); } };
         });
-        return { title: 'Select source', items: items, idx: idx, wide: true };
+        return { title: 'Kaynak Seç', items: items, idx: idx, wide: true };
     }
 
     // ---------- the colored keys ----------
@@ -906,11 +906,11 @@
         if (key === 'RED') {
             if (getAudioTracks().length > 1) { m = audioMenu(); }
             else if (hasYtLanguages()) { m = ytLanguageMenu(); }
-            else { U.toast('Only one audio track', 1800); return; }
+            else { U.toast('Yalnızca tek ses izi var', 1800); return; }
         } else if (key === 'GREEN') {
             m = langMenu();
         } else {
-            if (!(S.ctx && S.ctx.streams && S.ctx.streams.length)) { U.toast('No other source for this', 1800); return; }
+            if (!(S.ctx && S.ctx.streams && S.ctx.streams.length)) { U.toast('Bunun için başka kaynak yok', 1800); return; }
             m = sourceMenu();
         }
         if (_barOpen) { closeBar(); }
@@ -938,7 +938,7 @@
             if (_chTimer) { clearTimeout(_chTimer); _chTimer = null; }
             var go = function () { var k = +_chDigits; _chDigits = ''; if (_chTimer) { clearTimeout(_chTimer); _chTimer = null; } if (k > 0 && S.ctx && S.ctx.zapTo) { S.ctx.zapTo(k); } };
             if (_chDigits.length >= 2) { go(); return; }
-            U.toast('Channel ' + _chDigits + '_', CH_WAIT_MS);
+            U.toast('Kanal ' + _chDigits + '_', CH_WAIT_MS);
             _chTimer = setTimeout(go, CH_WAIT_MS);
             return;
         }
@@ -967,7 +967,7 @@
                 var fwd = action === 'NEXT';
                 if (S.ctx && S.ctx.zap) { S.ctx.zap(fwd ? 1 : -1); return true; }
                 if (S.ctx && (fwd ? S.ctx.hasNext : S.ctx.hasPrev)) { closeControls(); if (fwd) { S.ctx.playNext(); } else { S.ctx.playPrev(); } return true; }
-                if (S.ctx && S.ctx.type === 'series') { U.toast(fwd ? 'No next episode' : 'No previous episode', 1800); }
+                if (S.ctx && S.ctx.type === 'series') { U.toast(fwd ? 'Sonraki bölüm yok' : 'Önceki bölüm yok', 1800); }
                 return true;
         }
         // A held OK: a title's menu in Cast & more; anywhere else, OK.

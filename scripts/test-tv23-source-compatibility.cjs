@@ -112,15 +112,15 @@ async function testTorrentProgress() {
     const cancel = context.U.cancelToken();
     const stop = context.PlayerParts.watchTorrentStartup(cancel);
     await advance({ active: true, metadata: false, peers: 0 });
-    assert.match(messages.at(-1), /0 peers connected/);
+    assert.match(messages.at(-1), /0 eş bağlı/);
     await advance();
     fail(new Error('Transient status failure'));
     await Promise.resolve();
     assert.equal(timers.size, 1);
     await advance({ active: true, metadata: false, peers: 1 });
-    assert.match(messages.at(-1), /1 peer connected/);
+    assert.match(messages.at(-1), /1 eş bağlı/);
     await advance({ active: true, metadata: true, peers: 5 });
-    assert.match(messages.at(-1), /Preparing torrent file/);
+    assert.match(messages.at(-1), /Torrent dosyası hazırlanıyor/);
     await advance();
     cancel.cancel();
     await Promise.resolve();

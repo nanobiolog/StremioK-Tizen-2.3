@@ -28,7 +28,7 @@
     function renderEntry(cfg) {
         var s = scr('addaddon');
         U.clear(s);
-        s.appendChild(header(cfg.title || 'Enter value'));
+        s.appendChild(header(cfg.title || 'Değer girin'));
 
         var wrap = U.el('div', 'add-wrap');
         if (cfg.hint) { wrap.appendChild(U.el('div', 'add-hint', cfg.hint)); }
@@ -50,21 +50,21 @@
         wrap.appendChild(input);
 
         var row = U.el('div', 'add-btn-row');
-        var confirmBtn = U.el('div', 'pill focusable', 'Confirm');
-        var cancelBtn = U.el('div', 'pill focusable', 'Cancel');
+        var confirmBtn = U.el('div', 'pill focusable', 'Onayla');
+        var cancelBtn = U.el('div', 'pill focusable', 'İptal');
         confirmBtn.__onselect = doConfirm;
         cancelBtn.__onselect = function () { App.back(); };
 
         // Order: Validate · Confirm · Cancel
         var valBtn = null;
         if (cfg.validator) {
-            valBtn = U.el('div', 'pill focusable', 'Validate');
+            valBtn = U.el('div', 'pill focusable', 'Doğrula');
             valBtn.__onselect = function () {
                 var v = ('' + input.value).trim();
-                if (!v) { U.toast('Enter a key first'); return; }
-                U.toast('Validating…', 4000);
+                if (!v) { U.toast('Önce bir anahtar girin'); return; }
+                U.toast('Doğrulanıyor…', 4000);
                 cfg.validator(v).then(function (ok) {
-                    U.toast(ok ? '✓ Key is valid' : '✗ Key rejected (or unreachable)', 3500);
+                    U.toast(ok ? '✓ Anahtar geçerli' : '✗ Anahtar reddedildi (veya ulaşılamadı)', 3500);
                 });
             };
             row.appendChild(valBtn);
@@ -72,10 +72,10 @@
         row.appendChild(confirmBtn);
         // From your phone (cfg.phone: what it's for): what's sent fills the field, to check and Confirm
         if (cfg.phone && V.phoneEntry) {
-            var phoneBtn = U.el('div', 'pill focusable', '▣  From your phone');
+            var phoneBtn = U.el('div', 'pill focusable', '▣  Telefonunuzdan');
             phoneBtn.__onselect = function () {
-                V.phoneEntry({ title: cfg.title || 'Enter value', what: cfg.phone, validate: cfg.validate,
-                    onText: function (t) { input.value = t; Focus.setFocus(confirmBtn); U.toast('From your phone: check it, then Confirm', 3500); },
+                V.phoneEntry({ title: cfg.title || 'Değer girin', what: cfg.phone, validate: cfg.validate,
+                    onText: function (t) { input.value = t; Focus.setFocus(confirmBtn); U.toast('Telefonunuzdan geldi: kontrol edip Onayla’ya basın', 3500); },
                     onType: function () { Focus.setFocus(input); } });
             };
             row.appendChild(phoneBtn);
@@ -98,12 +98,12 @@
     }
 
     // ================= SUBTITLE CONFIG =================
-    var SUB_LANGS = [['off', 'Off'], ['eng', 'English'], ['spa', 'Spanish'], ['fre', 'French'],
-        ['ger', 'German'], ['ita', 'Italian'], ['por', 'Portuguese'], ['dut', 'Dutch'],
-        ['rus', 'Russian'], ['ara', 'Arabic'], ['tur', 'Turkish'], ['pol', 'Polish']];
+    var SUB_LANGS = [['off', 'Kapalı'], ['eng', 'İngilizce'], ['spa', 'İspanyolca'], ['fre', 'Fransızca'],
+        ['ger', 'Almanca'], ['ita', 'İtalyanca'], ['por', 'Portekizce'], ['dut', 'Felemenkçe'],
+        ['rus', 'Rusça'], ['ara', 'Arapça'], ['tur', 'Türkçe'], ['pol', 'Lehçe']];
     // A second choice, turned on when nothing is in the default language (from any source).
-    var SUB_LANGS2 = [['none', 'None']].concat(SUB_LANGS.slice(1));
-    var SUB_SIZES = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large'], ['xlarge', 'Extra Large']];
+    var SUB_LANGS2 = [['none', 'Yok']].concat(SUB_LANGS.slice(1));
+    var SUB_SIZES = [['small', 'Küçük'], ['medium', 'Orta'], ['large', 'Büyük'], ['xlarge', 'Çok Büyük']];
 
     function labelFor(list, v) {
         for (var i = 0; i < list.length; i++) { if (list[i][0] === v) { return list[i][1]; } }
@@ -118,7 +118,7 @@
         function render() { name.textContent = caption + ':  ' + labelFor(list, store.get()[key]); }
         render();
         row.appendChild(name);
-        row.appendChild(U.el('div', 'a-url', 'Press OK to choose'));
+        row.appendChild(U.el('div', 'a-url', 'Seçmek için OK’a basın'));
         row.__onselect = function () {
             pickList(caption, list, store.get()[key], function (v) {
                 var cfg = store.get(); cfg[key] = v; store.set(cfg);
@@ -130,12 +130,12 @@
 
     // Audio: same languages as subtitles, with "use the first track" in place of Off, and
     // a second choice for when the first isn't on the stream.
-    var AUDIO_LANGS = [['default', 'Default (first track)']].concat(SUB_LANGS.slice(1));
-    var AUDIO_LANGS2 = [['none', 'None']].concat(SUB_LANGS.slice(1));
+    var AUDIO_LANGS = [['default', 'Varsayılan (ilk parça)']].concat(SUB_LANGS.slice(1));
+    var AUDIO_LANGS2 = [['none', 'Yok']].concat(SUB_LANGS.slice(1));
     // Switching to it, one choice: Quick (picked before it plays; a later switch reloads at
     // once), or Safe (picked once it plays) whose reload waits 3, 6 or 10 s after a start or a
     // jump: the 2017 TV's player crashes on a jump made right after another (10 s it needed).
-    var AUDIO_SWITCH = [['quick', 'Quick (no wait)'], ['safe3', 'Safe, waits 3 seconds'], ['safe6', 'Safe, waits 6 seconds'], ['safe10', 'Safe, waits 10 seconds (safest)']];
+    var AUDIO_SWITCH = [['quick', 'Hızlı (beklemeden)'], ['safe3', 'Güvenli, 3 saniye bekle'], ['safe6', 'Güvenli, 6 saniye bekle'], ['safe10', 'Güvenli, 10 saniye bekle (en güvenli)']];
     function settingsAudio(wrap) {
         var store = { get: Player.getAudioCfg, set: Player.setAudioCfg };
         var switching = {
@@ -147,22 +147,22 @@
                 Player.setAudioCfg(a);
             }
         };
-        wrap.appendChild(U.el('h2', null, 'Audio'));
-        wrap.appendChild(subPickRow('Preferred language', AUDIO_LANGS, 'lang', store));
-        wrap.appendChild(subPickRow('Second choice', AUDIO_LANGS2, 'lang2', store));
-        wrap.appendChild(subPickRow('Switching to it', AUDIO_SWITCH, 'mode', switching));
+        wrap.appendChild(U.el('h2', null, 'Ses'));
+        wrap.appendChild(subPickRow('Tercih edilen dil', AUDIO_LANGS, 'lang', store));
+        wrap.appendChild(subPickRow('İkinci tercih', AUDIO_LANGS2, 'lang2', store));
+        wrap.appendChild(subPickRow('Dil geçişi', AUDIO_SWITCH, 'mode', switching));
         wrap.appendChild(U.el('div', 'hint',
-            'The track in your preferred language plays on its own; with none, the second choice. The red key switches while watching. ' +
-            'Switching to it: Quick starts in your language at once. Safe is for files where Quick names your language but you hear another (the 2017 TV needs 10 seconds).'));
+            'Tercih ettiğiniz dildeki ses parçası otomatik seçilir; yoksa ikinci tercih kullanılır. İzlerken kırmızı tuşla değiştirebilirsiniz. ' +
+            'Dil geçişi: Hızlı, dilinizi hemen başlatır. Güvenli, Hızlı’da dil seçildiği halde başka dil duyulan dosyalar içindir (2017 TV’lerde 10 saniye gerekebilir).'));
         focusSettings();
     }
 
     // Appearance: background and accent color, applied right away and at every launch.
-    var ACCENT_NAMES = { indigo: 'Indigo (default)', sky: 'Sky', teal: 'Teal', emerald: 'Emerald',
-        amber: 'Amber', orange: 'Orange', rose: 'Rose', violet: 'Violet', gray: 'Gray', darkgray: 'Dark gray' };
+    var ACCENT_NAMES = { indigo: 'Çivit (varsayılan)', sky: 'Gök Mavisi', teal: 'Deniz Yeşili', emerald: 'Zümrüt',
+        amber: 'Kehribar', orange: 'Turuncu', rose: 'Gül', violet: 'Menekşe', gray: 'Gri', darkgray: 'Koyu Gri' };
     // darkest to lightest (Dark is the default)
-    var BACKGROUNDS = [['black', 'Black', null, '#000000'], ['dark', 'Dark', null, '#0e1117'],
-        ['gray', 'Light Gray', null, '#e4e6ea'], ['white', 'White', null, '#ffffff']];
+    var BACKGROUNDS = [['black', 'Siyah', null, '#000000'], ['dark', 'Koyu', null, '#0e1117'],
+        ['gray', 'Açık Gri', null, '#e4e6ea'], ['white', 'Beyaz', null, '#ffffff']];
     function appearance() {
         var p = Stremio.getPrefs();
         var accent = p.accent, bg = p.bg;
@@ -180,20 +180,20 @@
             applyAppearance();
         } };
         var accents = U.ACCENT_KEYS.map(function (k) { return [k, ACCENT_NAMES[k] || k, null, U.accentColor(k)]; });
-        wrap.appendChild(U.el('h2', null, 'Appearance'));
-        wrap.appendChild(subPickRow('Background', BACKGROUNDS, 'bg', store));
-        wrap.appendChild(subPickRow('Accent color', accents, 'accent', store));
-        wrap.appendChild(subPickRow('Poster orientation', POSTER_SHAPES, 'posterShape', {
+        wrap.appendChild(U.el('h2', null, 'Görünüm'));
+        wrap.appendChild(subPickRow('Arka plan', BACKGROUNDS, 'bg', store));
+        wrap.appendChild(subPickRow('Vurgu rengi', accents, 'accent', store));
+        wrap.appendChild(subPickRow('Afiş yönü', POSTER_SHAPES, 'posterShape', {
             get: function () { return { posterShape: Stremio.getPrefs().posterShape }; },
             set: function (cfg) { Stremio.setPref('posterShape', cfg.posterShape); markHomeDirty(); }   // Home redraws on return
         }));
-        wrap.appendChild(subPickRow('Ratings on posters', [['off', 'Off'], ['on', 'On']], 'posterRatings', {
+        wrap.appendChild(subPickRow('Afişlerde puanlar', [['off', 'Kapalı'], ['on', 'Açık']], 'posterRatings', {
             get: function () { return { posterRatings: Stremio.getPrefs().posterRatings ? 'on' : 'off' }; },
             set: function (cfg) { Stremio.setPref('posterRatings', cfg.posterRatings === 'on'); markHomeDirty(); }
         }));
         if (typeof HubPreview !== 'undefined' && HubPreview.available()) {   // (the sideloaded app: see js/hubpreview.js)
             // one choice: the tiles' order, or none (sent at once, whatever the wait)
-            wrap.appendChild(subPickRow('Home bar preview', [['recent', 'Most recent first'], ['watching', 'As in Watching'], ['off', 'Off']], 'homeBar', {
+            wrap.appendChild(subPickRow('Ana ekran çubuğu önizlemesi', [['recent', 'En son izlenenler önce'], ['watching', 'İzlemeye devam sırasıyla'], ['off', 'Kapalı']], 'homeBar', {
                 get: function () { var p = Stremio.getPrefs(); return { homeBar: p.homePreview ? p.homePreviewOrder : 'off' }; },
                 set: function (cfg) {
                     Stremio.setPref('homePreview', cfg.homeBar !== 'off');
@@ -202,17 +202,17 @@
                 }
             }));
         }
-        wrap.appendChild(subPickRow('Hide spoilers', [['off', 'Off'], ['pictures', 'Pictures'], ['all', 'Pictures and synopses']], 'spoilers', {
+        wrap.appendChild(subPickRow('Spoilerları gizle', [['off', 'Kapalı'], ['pictures', 'Görseller'], ['all', 'Görseller ve özetler']], 'spoilers', {
             get: function () { return { spoilers: Stremio.getPrefs().spoilers }; },
             set: function (cfg) { Stremio.setPref('spoilers', cfg.spoilers); }
         }));
-        var menu = sectionRow('Menu  ›', 'Order the top menu, and show or hide its tabs', 'menuorder');
+        var menu = sectionRow('Menü  ›', 'Üst menüyü sıralayın, sekmeleri gösterin veya gizleyin', 'menuorder');
         menu.className += ' cfg-row';
         wrap.appendChild(menu);
-        var feeds = sectionRow('Home feeds  ›', 'Order the Home rows, and show or hide each one', 'feeds');
+        var feeds = sectionRow('Ana sayfa akışları  ›', 'Ana sayfa satırlarını sıralayın, gösterin veya gizleyin', 'feeds');
         feeds.className += ' cfg-row';
         wrap.appendChild(feeds);
-        var sfeeds = sectionRow('Search results  ›', 'Order the Search rows (one per catalog that can search), and show or hide each one', 'searchfeeds');
+        var sfeeds = sectionRow('Arama sonuçları  ›', 'Arama satırlarını sıralayın, gösterin veya gizleyin', 'searchfeeds');
         sfeeds.className += ' cfg-row';
         wrap.appendChild(sfeeds);
         var back = _focusChild === 'menuorder' ? menu : _focusChild === 'feeds' ? feeds : _focusChild === 'searchfeeds' ? sfeeds : null;
@@ -227,9 +227,10 @@
     // between Working and Not working (your choice then sticks); sources with a "Not
     // working" format or a resolution you don't allow go to the bottom of the source list.
     var FORMAT_GROUPS = ['Video profile', 'Video', 'HDR', 'Audio', 'File', 'Other'];
-    var FORMAT_STATUS = { ok: 'Working', bad: 'Not working', unknown: 'Not sure yet' };
+    var FORMAT_GROUP_LABELS = { 'Video profile': 'Video profili', Video: 'Video', HDR: 'HDR', Audio: 'Ses', File: 'Dosya', Other: 'Diğer' };
+    var FORMAT_STATUS = { ok: 'Çalışıyor', bad: 'Çalışmıyor', unknown: 'Henüz belirsiz' };
     function settingsFormats(wrap, focusKey) {
-        wrap.appendChild(U.el('h2', null, 'Formats'));
+        wrap.appendChild(U.el('h2', null, 'Formatlar'));
         var pref = null;
         function row(key, name, sub, cls, onSelect) {
             var r = U.el('div', 'addon-item focusable cfg-row format-row ' + cls);
@@ -242,41 +243,41 @@
             return r;
         }
         var hide = Stremio.getPrefs().hideIncompatible;
-        row('compatible', 'Hide incompatible sources:  ' + (hide ? 'On' : 'Off'),
-            'Filters sources labelled AV1 or 10-bit H.264   ·   OK to ' + (hide ? 'show them' : 'hide them'),
+        row('compatible', 'Uyumsuz kaynakları gizle:  ' + (hide ? 'Açık' : 'Kapalı'),
+            'AV1 veya 10-bit H.264 etiketli kaynakları filtreler   ·   ' + (hide ? 'göstermek' : 'gizlemek') + ' için OK',
             'format-' + (hide ? 'ok' : 'unknown'), function () { Stremio.setPref('hideIncompatible', !hide); });
 
         // automatic "Not working" (what's already known stays either way)
         var auto = Stremio.getPrefs().formatsAuto;
-        row('auto', 'Mark “Not working” automatically:  ' + (auto ? 'On' : 'Off'),
-            auto ? 'Learns from format errors reported by the TV player   ·   OK to turn off'
-                 : 'Failures aren’t recorded; what’s marked stays, and what plays still counts   ·   OK to turn on',
+        row('auto', '“Çalışmıyor” olarak otomatik işaretle:  ' + (auto ? 'Açık' : 'Kapalı'),
+            auto ? 'TV oynatıcısının bildirdiği format hatalarından öğrenir   ·   kapatmak için OK'
+                 : 'Hatalar kaydedilmez; mevcut işaretler kalır, oynatılanlar sayılmaya devam eder   ·   açmak için OK',
             'format-' + (auto ? 'ok' : 'unknown'), function () { Stremio.setPref('formatsAuto', !auto); });
 
         // allowed resolutions: yours to set, all allowed to begin with
-        wrap.appendChild(U.el('div', 'formats-group', 'Resolutions'));
+        wrap.appendChild(U.el('div', 'formats-group', 'Çözünürlükler'));
         Stremio.resList().forEach(function (r) {
-            row('res:' + r.res, r.label + ':  ' + (r.allowed ? 'Allowed' : 'Not allowed'),
-                (r.res === 0 ? 'Sources that don’t say   ·   ' : '') + 'OK to ' + (r.allowed ? 'not allow it' : 'allow it'),
+            row('res:' + r.res, r.label + ':  ' + (r.allowed ? 'İzin verildi' : 'İzin verilmedi'),
+                (r.res === 0 ? 'Çözünürlüğü belirtilmeyen kaynaklar   ·   ' : '') + (r.allowed ? 'izni kaldırmak' : 'izin vermek') + ' için OK',
                 'format-' + (r.allowed ? 'ok' : 'bad'), function () { Stremio.setResAllowed(r.res, !r.allowed); });
         });
 
         var list = Stremio.formatList();
         if (!list.length) {
             wrap.appendChild(U.el('div', 'hint',
-                'No formats yet. Each time you play a source, its formats are added here: its video profile ' +
-                '(resolution, codec, bit depth, HDR), audio and file type, as working, or not working if it won’t start.'));
+                'Henüz format yok. Her kaynak oynattığınızda formatları (çözünürlük, kodek, bit derinliği, HDR, ses, dosya türü) ' +
+                'çalışıyor veya başlamazsa çalışmıyor olarak buraya eklenir.'));
         }
         FORMAT_GROUPS.forEach(function (g) {
             var items = list.filter(function (f) { return f.group === g; });
             if (!items.length) { return; }
             items.sort(function (a, b) { return (a.order - b.order) || (a.label < b.label ? -1 : 1); });   // profiles: 4K first
-            wrap.appendChild(U.el('div', 'formats-group', g));
+            wrap.appendChild(U.el('div', 'formats-group', FORMAT_GROUP_LABELS[g] || g));
             items.forEach(function (f) {
                 var sub = [];
-                if (f.ok) { sub.push('played ' + f.ok + (f.ok > 1 ? ' times' : ' time')); }
-                if (f.fail) { sub.push('didn’t start ' + f.fail + (f.fail > 1 ? ' times' : ' time')); }
-                sub.push(f.set ? 'set by you' : 'OK to mark it ' + (f.status === 'ok' ? 'Not working' : 'Working'));
+                if (f.ok) { sub.push(f.ok + ' kez oynatıldı'); }
+                if (f.fail) { sub.push(f.fail + ' kez başlamadı'); }
+                sub.push(f.set ? 'sizin seçiminiz' : (f.status === 'ok' ? 'Çalışmıyor' : 'Çalışıyor') + ' işaretlemek için OK');
                 row(f.key, f.label + ':  ' + FORMAT_STATUS[f.status], sub.join('   ·   '), 'format-' + f.status, function () {
                     Stremio.setFormat(f.key, f.status === 'ok' ? 'bad' : 'ok');
                 });
@@ -284,16 +285,16 @@
         });
         if (list.length) {
             var reset = U.el('div', 'addon-item focusable');
-            reset.appendChild(U.el('div', 'a-name', 'Forget all formats'));
-            reset.appendChild(U.el('div', 'a-url', 'Start learning again from the next source you play (resolutions stay as set)'));
+            reset.appendChild(U.el('div', 'a-name', 'Tüm formatları unut'));
+            reset.appendChild(U.el('div', 'a-url', 'Bir sonraki oynatmadan itibaren yeniden öğren (çözünürlük ayarları korunur)'));
             reset.__onselect = function () {
-                confirm('Forget what’s known about every format?', 'Forget', function () { Stremio.resetFormats(); redrawFormats(null); });
+                confirm('Bilinen tüm formatlar unutulsun mu?', 'Unut', function () { Stremio.resetFormats(); redrawFormats(null); });
             };
             wrap.appendChild(reset);
         }
         wrap.appendChild(U.el('div', 'hint',
-            'Sources at a resolution that isn’t allowed, or with a “Not working” format, go to the bottom of the ' +
-            'source list; ▶ Play best and Next episode skip them.'));
+            'İzin verilmeyen çözünürlükteki veya “Çalışmıyor” işaretli formattaki kaynaklar listenin en altına taşınır; ' +
+            '▶ En iyisini oynat ve Sonraki bölüm bunları atlar.'));
         if (pref) { Focus.setScope(scr('settings'), pref); } else { focusSettings(); }
     }
     function redrawFormats(focusKey) {
@@ -317,26 +318,26 @@
     // its sections. [title, description, section] rows; Appearance is its own page (its
     // look settings are right on it, above Home feeds and Search results).
     var SETTINGS_GROUPS = {
-        content: { title: 'Content', rows: [
-            ['Addons', 'Catalog, stream & subtitle addons', 'addons'],
-            ['Integrations', 'API keys (OMDb, TMDB, MDBList), where-to-watch country', 'integrations'],
+        content: { title: 'İçerik', rows: [
+            ['Eklentiler', 'Katalog, akış ve altyazı eklentileri', 'addons'],
+            ['Entegrasyonlar', 'API anahtarları (OMDb, TMDB, MDBList), nerede izlenir ülkesi', 'integrations'],
 
 
-            ['Streaming apps', 'Your apps (Prime Video, Netflix, …) that open a title\'s "where to watch" sources', 'appshortcuts'],
-            ['USB drive', 'The Local tab: what\'s on your drive, matched to titles; hidden files', 'usb'],
-            ['Import configuration file', 'Import addons and API keys', 'import']] },
-        playback: { title: 'Playback', rows: [
-            ['Audio', 'Preferred and second-choice audio language', 'audio'],
-            ['Subtitles', 'Default language, size, color, background, position, font', 'subtitles'],
-            ['Skipping', 'Intros, recaps and previews, and the next episode at the credits: ask, or on their own after a countdown', 'skipping'],
-            ['Seeking & buffering', 'How far ◀ ▶ jump; a bigger buffer for slow connections; reconnecting live channels', 'seeking'],
-            ['Source ranking', 'How sources are ordered (played before, resolution, release type…), and your addons: their order, on or off', 'ranking'],
-            ['Formats', 'Allowed resolutions, and what plays on this TV, learned as you watch', 'formats'],
-            ['Private viewing', 'Play without anything recorded: no progress, Continue Watching, watched marks or Trakt', 'private']] },
-        diagnostics: { title: 'Diagnostics', rows: [
-            ['Logs', 'Recent problems (failed downloads, playback and script errors), secrets masked; how long launches took', 'logs'],
-            ['Storage', 'What StremioK keeps on the TV; the TV’s database: on or off, tidying it up; clearing saved copies', 'storage'],
-            ['Installed apps', 'The TV’s apps with their IDs; OK on one opens it', 'tvapps']] }
+            ['Akış uygulamaları', 'Bir yapımın “nerede izlenir” kaynaklarını açan uygulamalarınız (Prime Video, Netflix, …)', 'appshortcuts'],
+            ['USB sürücü', 'Yerel sekmesi: sürücünüzde bulunan ve yapımlarla eşleştirilen dosyalar', 'usb'],
+            ['Yapılandırma dosyası içe aktar', 'Eklentileri ve API anahtarlarını içe aktarın', 'import']] },
+        playback: { title: 'Oynatma', rows: [
+            ['Ses', 'Tercih edilen ve ikinci ses dili', 'audio'],
+            ['Altyazılar', 'Varsayılan dil, boyut, renk, arka plan, konum, yazı tipi', 'subtitles'],
+            ['Atlama', 'İntro, özet, önizleme ve jenerikte sonraki bölüm: sor veya geri sayımdan sonra otomatik geç', 'skipping'],
+            ['İleri/geri sarma ve önbellek', '◀ ▶ atlama süresi; yavaş bağlantılar için daha büyük önbellek; canlı kanal yeniden bağlanma', 'seeking'],
+            ['Kaynak sıralaması', 'Kaynakların sıralanma biçimi (daha önce oynatılan, çözünürlük, sürüm türü…) ve eklenti sırası', 'ranking'],
+            ['Formatlar', 'İzin verilen çözünürlükler ve bu TV’de çalışan formatlar', 'formats'],
+            ['Gizli izleme', 'Hiçbir şey kaydetmeden oynat: ilerleme, İzlemeye devam, izlendi işaretleri veya Trakt yok', 'private']] },
+        diagnostics: { title: 'Tanılama', rows: [
+            ['Günlükler', 'Son sorunlar (başarısız indirmeler, oynatma ve betik hataları); açılış süreleri', 'logs'],
+            ['Depolama', 'StremioK’nin TV’de tuttuğu veriler; TV veritabanı ve kayıtlı kopyaları temizleme', 'storage'],
+            ['Yüklü uygulamalar', 'TV’deki uygulamalar ve kimlikleri; OK ile açabilirsiniz', 'tvapps']] }
     };
 
     // Return true if BACK stepped a settings section back to the menu.
@@ -414,22 +415,22 @@
         IPTV.onProgress(function (n) {
             var el = _iptvStatusEl;
             if (el && document.documentElement.contains(el) && /^(Checking|Reading)/.test(el.textContent)) {
-                el.textContent = 'Reading playlists…  ' + ('' + n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' channels';
+                el.textContent = 'Oynatma listeleri okunuyor…  ' + ('' + n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' kanal';
             }
         });
     }
 
     // TizenBrew serves every module from the same address, so they all share one storage:
     // another module you install can read what StremioK saves (see the README).
-    var TIZENBREW_NOTE = '⚠ Installed with TizenBrew: other TizenBrew modules can read what StremioK saves, including API keys and addon links with their tokens. Only install modules you trust; the sideloaded app keeps its data to itself.';
+    var TIZENBREW_NOTE = '⚠ TizenBrew ile yüklendi: diğer TizenBrew modülleri, API anahtarları ve belirteçli eklenti bağlantıları dahil StremioK’nin kaydettiği verileri okuyabilir. Yalnızca güvendiğiniz modülleri yükleyin; doğrudan yüklenen (sideload) uygulama verilerini izole tutar.';
     function settingsMenu(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Settings'));
+        wrap.appendChild(U.el('h2', null, 'Ayarlar'));
         var account = typeof StremioAccount !== 'undefined' && StremioAccount.profile();
-        wrap.appendChild(sectionRow('Stremio account', account ? 'Connected: ' + account.label : 'Sign in with a QR code · your library and account addons on this TV', 'account'));
-        wrap.appendChild(sectionRow('Content', 'Addons, API keys, streaming apps and importing a configuration file', 'content'));
-        wrap.appendChild(sectionRow('Playback', 'Audio and subtitles, source ranking, feed sources, formats', 'playback'));
-        wrap.appendChild(sectionRow('Appearance', 'Background, accent color, poster orientation, Home feeds, Search results', 'appearance'));
-        wrap.appendChild(sectionRow('Diagnostics', 'Logs, storage, installed apps; how StremioK was installed', 'diagnostics'));
+        wrap.appendChild(sectionRow('Stremio hesabı', account ? 'Bağlı: ' + account.label : 'QR kod ile giriş yap · kitaplığınız ve hesap eklentileriniz bu TV’de', 'account'));
+        wrap.appendChild(sectionRow('İçerik', 'Eklentiler, API anahtarları, akış uygulamaları ve yapılandırma dosyası içe aktarma', 'content'));
+        wrap.appendChild(sectionRow('Oynatma', 'Ses ve altyazılar, kaynak sıralaması, akış kaynakları, formatlar', 'playback'));
+        wrap.appendChild(sectionRow('Görünüm', 'Arka plan, vurgu rengi, afiş yönü, Ana sayfa akışları, Arama sonuçları', 'appearance'));
+        wrap.appendChild(sectionRow('Tanılama', 'Günlükler, depolama, yüklü uygulamalar; kurulum bilgileri', 'diagnostics'));
         if (typeof YTPlay !== 'undefined' && YTPlay.installMode && YTPlay.installMode() === 'tizenbrew') { wrap.appendChild(U.el('div', 'hint', TIZENBREW_NOTE)); }
         focusBack(wrap);
     }
@@ -449,11 +450,11 @@
             if (typeof YTPlay !== 'undefined' && YTPlay.installMode && YTPlay.installMode() === 'tizenbrew') { wrap.appendChild(U.el('div', 'hint', TIZENBREW_NOTE)); }
             // How StremioK was installed, and whether its YouTube service (channels, trailers) answers
             if (typeof YTPlay !== 'undefined' && YTPlay.installLabel) {
-                var about = U.el('div', 'hint settings-about', 'Installed as: ' + YTPlay.installLabel() + '   ·   YouTube service: checking…');
+                var about = U.el('div', 'hint settings-about', 'Kurulum: ' + YTPlay.installLabel() + '   ·   YouTube hizmeti: kontrol ediliyor…');
                 wrap.appendChild(about);
                 YTPlay.isRunning().then(function (up) {
-                    about.textContent = 'Installed as: ' + YTPlay.installLabel() + '   ·   YouTube service: ' +
-                        (up ? 'running' : YTPlay.installMode() === 'wgt' ? 'starts when needed' : 'not running');
+                    about.textContent = 'Kurulum: ' + YTPlay.installLabel() + '   ·   YouTube hizmeti: ' +
+                        (up ? 'çalışıyor' : YTPlay.installMode() === 'wgt' ? 'gerektiğinde başlar' : 'çalışmıyor');
                 });
             }
         }
@@ -463,20 +464,20 @@
     var _addonFocus = null;   // { url, ctl }: the ▲ / ▼ just pressed, focused again once redrawn
     // What an addon gives StremioK, from its manifest: catalogs (how many), search, details,
     // sources, subtitles; and the kinds of titles.
-    var TYPE_NAMES = { movie: 'Movies', series: 'Series', anime: 'Anime', tv: 'TV', channel: 'Channels', events: 'Events', sport: 'Sports', radio: 'Radio', other: 'Other' };
+    var TYPE_NAMES = { movie: 'Filmler', series: 'Diziler', anime: 'Anime', tv: 'TV', channel: 'Kanallar', events: 'Etkinlikler', sport: 'Spor', radio: 'Radyo', other: 'Diğer' };
     function addonGives(m) {
         var res = (m.resources || []).map(function (r) { return typeof r === 'string' ? r : r && r.name; });
         var cats = m.catalogs || [], bits = [], types = [];
-        if (cats.length) { bits.push('Catalogs (' + cats.length + ')'); }
-        if (cats.some(function (c) { return (c.extra || []).some(function (e) { return e && e.name === 'search'; }) || (c.extraSupported || []).indexOf('search') !== -1; })) { bits.push('Search'); }
-        if (res.indexOf('meta') !== -1) { bits.push('Details'); }
-        if (res.indexOf('stream') !== -1) { bits.push('Sources'); }
-        if (res.indexOf('subtitles') !== -1) { bits.push('Subtitles'); }
+        if (cats.length) { bits.push('Kataloglar (' + cats.length + ')'); }
+        if (cats.some(function (c) { return (c.extra || []).some(function (e) { return e && e.name === 'search'; }) || (c.extraSupported || []).indexOf('search') !== -1; })) { bits.push('Arama'); }
+        if (res.indexOf('meta') !== -1) { bits.push('Detaylar'); }
+        if (res.indexOf('stream') !== -1) { bits.push('Kaynaklar'); }
+        if (res.indexOf('subtitles') !== -1) { bits.push('Altyazılar'); }
         (m.types || []).forEach(function (t) {
             var n = TYPE_NAMES[t] || (('' + t).charAt(0).toUpperCase() + ('' + t).slice(1));
             if (types.indexOf(n) === -1) { types.push(n); }
         });
-        return 'Gives: ' + (bits.length ? bits.join(' · ') : 'nothing StremioK uses') + (types.length ? '   ·   ' + types.slice(0, 8).join(', ') : '');
+        return 'Sağladığı: ' + (bits.length ? bits.join(' · ') : 'StremioK’nin kullanabileceği bir şey yok') + (types.length ? '   ·   ' + types.slice(0, 8).join(', ') : '');
     }
     // An addon's logo tile: its initial (the first character, an emoji whole; "?" for one that
     // didn't load; drawn by the CSS from data-initial, so the row's text is still its name),
@@ -497,23 +498,23 @@
         return tile;
     }
     function settingsAddons(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Addons'));
+        wrap.appendChild(U.el('h2', null, 'Eklentiler'));
         // Home-network links from addons on the internet (see Stremio.blocksLocal)
         var allow = !!Stremio.getPrefs().allowLocal;
         var lan = U.el('div', 'addon-item focusable cfg-row');
-        lan.appendChild(U.el('div', 'a-name', 'Local-network links from internet addons:  ' + (allow ? 'Allowed' : 'Blocked')));
-        lan.appendChild(U.el('div', 'a-url', (allow ? 'An addon on the internet may send links into your home network (router, NAS, cameras…)'
-            : 'Links an internet addon points into your home network are left out (your own network’s addons and playlists aren’t affected)') +
-            '   ·   OK to ' + (allow ? 'block' : 'allow')));
+        lan.appendChild(U.el('div', 'a-name', 'İnternet eklentilerinden yerel ağ bağlantıları:  ' + (allow ? 'İzin verildi' : 'Engellendi')));
+        lan.appendChild(U.el('div', 'a-url', (allow ? 'İnternetteki bir eklenti ev ağınıza (modem, NAS, kameralar…) bağlantılar gönderebilir'
+            : 'İnternet eklentilerinin ev ağınıza yönlendirdiği bağlantılar hariç tutulur (kendi ağınızdaki eklentiler etkilenmez)') +
+            '   ·   ' + (allow ? 'engellemek' : 'izin vermek') + ' için OK'));
         lan.__onselect = function () { Stremio.setAllowLocal(!allow); clearCatalogCache(); renderSettings(); };
         wrap.appendChild(lan);
-        wrap.appendChild(subPickRow('Wait for addons', ADDON_WAITS, 'addonWait', {
+        wrap.appendChild(subPickRow('Eklenti bekleme süresi', ADDON_WAITS, 'addonWait', {
             get: function () { return { addonWait: '' + Stremio.getPrefs().addonWait }; },
             set: function (cfg) { Stremio.setPref('addonWait', +cfg.addonWait || 0); }
         }));
         Stremio.loadAddons().then(function (addons) {
             var urls = Stremio.getAddonUrls(), want = null;
-            if (urls.length > 1) { wrap.appendChild(U.el('div', 'hint', '▲ / ▼ set the order: a title\'s details come from the highest addon that has them (its page says which), and the higher addon comes first where several answer.')); }
+            if (urls.length > 1) { wrap.appendChild(U.el('div', 'hint', '▲ / ▼ sırayı belirler: yapım detayları en üstteki uygun eklentiden alınır.')); }
             urls.forEach(function (url) {
                 var off = !!(Stremio.isAddonOff && Stremio.isAddonOff(url)), kept = off && Stremio.savedManifest ? Stremio.savedManifest(url) : null;
                 var loaded = addons.find(function (a) { return a.url === url; }) || (kept ? { url: url, manifest: kept } : null);   // (one that's off: its saved manifest)
@@ -522,17 +523,17 @@
                 var item = U.el('div', 'addon-item focusable playlist-item has-logo');
                 item.appendChild(addonTile(loaded && loaded.manifest, url));
                 var why = !loaded && Stremio.manifestProblem ? Stremio.manifestProblem(url) : '';   // "too large (over 2 MB)", "not an addon manifest"…
-                var nm = U.el('div', 'a-name', (loaded ? (loaded.manifest.name || 'Addon') : off ? 'Addon' : '(failed to load' + (why ? ': ' + why : '') + ')') + (off ? '   (off)' : ''));
+                var nm = U.el('div', 'a-name', (loaded ? (loaded.manifest.name || 'Eklenti') : off ? 'Eklenti' : '(yüklenemedi' + (why ? ': ' + why : '') + ')') + (off ? '   (kapalı)' : ''));
                 var origin = Stremio.addonOrigin ? Stremio.addonOrigin(url) : '', ob = originBadge(origin);
                 if (ob) { nm.appendChild(ob); }
                 item.appendChild(nm);
                 item.appendChild(U.el('div', 'a-url', U.redactUrl(url) + (origin ? '   ·   ' + ORIGIN_BADGE[origin][2] : '')));   // (personal tokens masked)
                 if (loaded) { item.appendChild(U.el('div', 'a-url addon-gives', addonGives(loaded.manifest))); }
                 var said = !loaded && Stremio.manifestDetail ? Stremio.manifestDetail(url) : '';   // the addon's own error message
-                if (said) { item.appendChild(U.el('div', 'a-url addon-said', 'The addon says: ' + said)); }
+                if (said) { item.appendChild(U.el('div', 'a-url addon-said', 'Eklenti yanıtı: ' + said)); }
                 var note = Stremio.thirdPartyNote ? Stremio.thirdPartyNote(loaded ? loaded.manifest.id : url) : '';   // (WatchHub)
                 if (note) { item.appendChild(U.el('div', 'a-url addon-said', '⚠ ' + note)); }
-                var name = loaded ? (loaded.manifest.name || 'Addon') : 'this addon';
+                var name = loaded ? (loaded.manifest.name || 'Eklenti') : 'bu eklenti';
                 item.__onselect = function () {
                     addonActions(name, url);
                 };
@@ -543,18 +544,18 @@
             });
 
             var addRow = U.el('div', 'addon-item focusable add-row');
-            addRow.appendChild(U.el('div', 'a-name', '+  Add addon'));
-            addRow.appendChild(U.el('div', 'a-url', 'Enter a Stremio addon manifest URL on its own page'));
+            addRow.appendChild(U.el('div', 'a-name', '+  Eklenti ekle'));
+            addRow.appendChild(U.el('div', 'a-url', 'Ayrı sayfada bir Stremio eklenti manifest adresi girin'));
             addRow.__onselect = function () {
                 App.openEntry({
-                    title: 'Add addon', phone: 'addon',
-                    hint: 'Type a Stremio addon manifest URL. Nothing is saved until you Confirm.',
+                    title: 'Eklenti ekle', phone: 'addon',
+                    hint: 'Bir Stremio eklenti manifest adresi girin. Onayla’ya basmadan kaydedilmez.',
                     value: 'https://', placeholder: 'https://addon.example/manifest.json',
                     validate: function (v) { return U.urlProblem(v) || null; },   // (U.parseUrl: http(s), a real host, no user:password@)
                     onConfirm: function (v) {
                         var added = Stremio.addAddon(v), note = Stremio.thirdPartyNote(added || v);
                         refreshAddonRows(added || null);
-                        U.toast(note ? 'Addon added. ' + note : 'Addon added', note ? 8000 : undefined);
+                        U.toast(note ? 'Eklenti eklendi. ' + note : 'Eklenti eklendi', note ? 8000 : undefined);
                         App.back(); renderSettings();
                     }
                 });
@@ -562,10 +563,10 @@
             wrap.appendChild(addRow);
             if (typeof StremioAccount !== 'undefined') {
                 var acct = U.el('div', 'addon-item focusable add-row');
-                var an = U.el('div', 'a-name', 'Import addons from your Stremio account');
+                var an = U.el('div', 'a-name', 'Stremio hesabınızdan eklentileri içe aktar');
                 an.appendChild(originBadge('stremio'));
                 acct.appendChild(an);
-                acct.appendChild(U.el('div', 'a-url', 'Sign in on your phone with a QR code, then tick the addons to add (StremioK signs out straight after)'));
+                acct.appendChild(U.el('div', 'a-url', 'Telefonunuzla QR kod okutarak giriş yapın, ardından eklenecek eklentileri seçin (StremioK hemen çıkış yapar)'));
                 acct.__onselect = stremioImport;
                 wrap.appendChild(acct);
             }
@@ -576,15 +577,15 @@
                 var aname = U.el('div', 'a-name', 'AIOManager' + (am.base ? '  ·  ' + shortHost(am.base) : ''));
                 aname.appendChild(originBadge('aiomanager'));
                 aio.appendChild(aname);
-                aio.appendChild(U.el('div', 'a-url', am.base && am.key ? (am.at ? 'Last synced ' + U.dayLabel(am.at) + '   ·   ' : '') + 'OK for ↻ Sync: refresh, add new, remove the ones gone from it'
-                    : 'Your AIOManager’s address and API key, then ↻ Sync your addons with it'));
+                aio.appendChild(U.el('div', 'a-url', am.base && am.key ? (am.at ? 'Son eşitleme: ' + U.dayLabel(am.at) + '   ·   ' : '') + '↻ Eşitleme için OK: yenile, yenileri ekle, kaldırılanları sil'
+                    : 'AIOManager adresiniz ve API anahtarınızla eklentilerinizi eşitleyin'));
                 aio.__onselect = function () { _settingsSection = 'aiomanager'; renderSettings(); };
                 wrap.appendChild(aio);
                 if (_focusChild === 'aiomanager') { want = aio; _focusChild = null; }
             }
 
             wrap.appendChild(U.el('div', 'hint',
-                'StremioK hosts no content — add Stremio addon manifest URLs for catalogs, streams and subtitles.'));
+                'StremioK içerik barındırmaz — katalog, akış ve altyazı için Stremio eklenti manifest adresleri ekleyin.'));
             _addonFocus = null;
             if (want) { Focus.setScope(scr('settings'), want); } else { focusSettings(); }
         });
@@ -597,11 +598,11 @@
         var existing = document.querySelector('.modal-overlay');
         if (existing) { existing.parentNode.removeChild(existing); }
         var overlay = U.el('div', 'modal-overlay'), box = U.el('div', 'modal-box');
-        box.appendChild(U.el('div', 'modal-msg', persistent === true ? 'Sign in to Stremio' : 'Import addons from your Stremio account'));
+        box.appendChild(U.el('div', 'modal-msg', persistent === true ? 'Stremio’ya giriş yap' : 'Stremio hesabınızdan eklentileri içe aktar'));
         var body = U.el('div', 'trakt-connect');
-        body.appendChild(U.el('div', 'tc-line', 'Asking Stremio for a code…'));
+        body.appendChild(U.el('div', 'tc-line', 'Stremio’dan kod isteniyor…'));
         box.appendChild(body);
-        var row = U.el('div', 'modal-row'), cancel = U.el('div', 'pill focusable modal-btn', 'Cancel');
+        var row = U.el('div', 'modal-row'), cancel = U.el('div', 'pill focusable modal-btn', 'İptal');
         cancel.__onselect = function () { closeModal(); };
         row.appendChild(cancel);
         box.appendChild(row);
@@ -614,57 +615,57 @@
         function fail(e) {
             if (gone) { return; }
             U.clear(body);
-            body.appendChild(U.el('div', 'tc-line', (persistent === true ? 'Couldn’t connect: ' : 'Couldn’t import: ') + ((e && e.message) || 'unknown')));
+            body.appendChild(U.el('div', 'tc-line', (persistent === true ? 'Bağlanılamadı: ' : 'İçe aktarılamadı: ') + ((e && e.message) || 'bilinmiyor')));
         }
         StremioAccount.start().then(function (c) {
             if (gone) { return; }
             U.clear(body);
             var qrSpot = U.el('div', 'tc-qr-spot');
             body.appendChild(qrSpot);
-            var goTo = body.appendChild(U.el('div', 'tc-line', 'On your phone or computer, go to:'));
+            var goTo = body.appendChild(U.el('div', 'tc-line', 'Telefonunuzda veya bilgisayarınızda şu adrese gidin:'));
             (typeof qrcode !== 'undefined' ? Promise.resolve() : U.loadScript('js/qrcode.js')).then(function () {
                 var qr = U.qrCanvas(c.link, 8);
                 if (!qr || !qrSpot.parentNode) { return; }
                 qr.className = 'tc-qr';
-                qrSpot.appendChild(U.el('div', 'tc-line', 'Scan with your phone:'));
+                qrSpot.appendChild(U.el('div', 'tc-line', 'Telefonunuzla taratın:'));
                 qrSpot.appendChild(qr);
-                goTo.textContent = 'or go to';
+                goTo.textContent = 'veya şu adrese gidin:';
             }, function () {});
             body.appendChild(U.el('div', 'tc-url', c.link));
-            body.appendChild(U.el('div', 'tc-line', 'Code:'));
+            body.appendChild(U.el('div', 'tc-line', 'Kod:'));
             body.appendChild(U.el('div', 'tc-code', c.code));
-            body.appendChild(U.el('div', 'tc-line small', 'Sign in to Stremio there and approve. Waiting…'));
+            body.appendChild(U.el('div', 'tc-line small', 'Orada Stremio’ya giriş yapıp onaylayın. Bekleniyor…'));
             return StremioAccount.wait(c.code, stopped).then(function (key) {
                 if (gone) { StremioAccount.signOut(key); return; }
                 U.clear(body);
                 if (persistent === true) {
                     connectingKey = key;
-                    body.appendChild(U.el('div', 'tc-line', 'Connecting your account and reading your library…'));
+                    body.appendChild(U.el('div', 'tc-line', 'Hesabınız bağlanıyor ve kitaplığınız okunuyor…'));
                     return StremioAccount.connect(key, stopped).then(function (changes) {
                         connectingKey = null;
                         if (gone) { return; }
                         closeModal(); if (changes && changes.addonsChanged) { clearCatalogCache(); } else { markHomeDirty(); }
-                        _settingsSection = 'account'; renderSettings(); U.toast('Connected to Stremio');
+                        _settingsSection = 'account'; renderSettings(); U.toast('Stremio’ya bağlanıldı');
                     });
                 }
-                body.appendChild(U.el('div', 'tc-line', 'Reading your addons…'));
+                body.appendChild(U.el('div', 'tc-line', 'Eklentileriniz okunuyor…'));
                 var read = StremioAccount.addons(key);
                 read.then(function () { StremioAccount.signOut(key); }, function () { StremioAccount.signOut(key); });   // (signed out as soon as it's read)
                 return read.then(function (list) {
                     if (gone) { return; }
-                    if (!list.length) { fail(new Error('your account has no addons StremioK can use')); return; }
+                    if (!list.length) { fail(new Error('hesabınızda StremioK’nin kullanabileceği eklenti yok')); return; }
                     var mine = Stremio.getAddonUrls();
                     var items = list.map(function (x, i) {
                         var have = mine.indexOf(x.url) !== -1 || mine.indexOf(Stremio.normalizeUrl ? Stremio.normalizeUrl(x.url) : x.url) !== -1;
                         return { key: '' + i, label: x.name + '  ·  ' + shortHost(x.url), have: have };
                     });
                     closeModal();
-                    pickMany('Your Stremio addons: tick the ones to add', items, { button: function (n) { return 'Import ' + n + ' addon' + (n === 1 ? '' : 's'); } }, function (keys) {
+                    pickMany('Stremio eklentileriniz: eklenecekleri seçin', items, { button: function (n) { return n + ' eklentiyi içe aktar'; } }, function (keys) {
                         var n = 0, last = null;
                         keys.forEach(function (k) { var added = Stremio.addAddon(list[+k].url); if (added) { n++; last = added; if (Stremio.setAddonOrigin) { Stremio.setAddonOrigin(added, 'stremio'); } } });
                         clearCatalogCache();
                         refreshAddonRows(last);
-                        U.toast('Imported ' + n + ' addon' + (n === 1 ? '' : 's'), 3000);
+                        U.toast(n + ' eklenti içe aktarıldı', 3000);
                         renderSettings();
                     });
                 });
@@ -672,20 +673,20 @@
         }).then(null, function (e) { if (!e || e.message !== 'stopped') { fail(e); } });
     }
     function settingsAccount(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Stremio account'));
+        wrap.appendChild(U.el('h2', null, 'Stremio hesabı'));
         var profile = StremioAccount.profile();
         function redraw() { if (V._current() === scr('settings') && _settingsSection === 'account' && document.documentElement.contains(wrap) && !isModalOpen()) { renderSettings(); } }
         function action(title, desc, fn) { var row = U.el('div', 'addon-item focusable'); row.appendChild(U.el('div', 'a-name', title)); row.appendChild(U.el('div', 'a-url', desc)); row.__onselect = fn; wrap.appendChild(row); }
         if (!profile) {
-            action('Sign in with QR code', 'Approve on Stremio’s website using your phone. This TV keeps the session until you sign out.', function () { stremioImport(true); });
+            action('QR kod ile giriş yap', 'Telefonunuzla Stremio’nun web sitesinde onaylayın. Çıkış yapana kadar oturum bu TV’de kalır.', function () { stremioImport(true); });
         } else {
-            wrap.appendChild(U.el('div', 'hint', 'Connected as ' + profile.label));
-            action('Sync library, progress and addons', (profile.syncError ? 'Last sync failed. Cached library remains available. ' : '') + (profile.syncedAt ? 'Last synced ' + U.dayLabel(profile.syncedAt) + '. ' : '') + 'Account library: ' + StremioAccount.library().length + ' titles.', function () {
-                U.toast('Syncing Stremio…'); StremioAccount.sync().then(function (changes) { if (changes && changes.addonsChanged) { clearCatalogCache(); } else { markHomeDirty(); } redraw(); U.toast('Stremio library and addons updated'); }, function (e) { redraw(); U.toast(e.message, 5000); });
+            wrap.appendChild(U.el('div', 'hint', profile.label + ' olarak bağlı'));
+            action('Kitaplık, ilerleme ve eklentileri eşitle', (profile.syncError ? 'Son eşitleme başarısız oldu. Önbellekteki kitaplık kullanılabilir. ' : '') + (profile.syncedAt ? 'Son eşitleme: ' + U.dayLabel(profile.syncedAt) + '. ' : '') + 'Hesap kitaplığı: ' + StremioAccount.library().length + ' yapım.', function () {
+                U.toast('Stremio eşitleniyor…'); StremioAccount.sync().then(function (changes) { if (changes && changes.addonsChanged) { clearCatalogCache(); } else { markHomeDirty(); } redraw(); U.toast('Stremio kitaplığı ve eklentileri güncellendi'); }, function (e) { redraw(); U.toast(e.message, 5000); });
             });
-            action('Sign out of this TV', 'Clears this TV’s account session and library cache. Installed addons and local playback history stay on the TV.', function () { StremioAccount.disconnect(); markHomeDirty(); redraw(); });
+            action('Bu TV’den çıkış yap', 'Bu TV’deki hesap oturumunu ve kitaplık önbelleğini temizler. Yüklü eklentiler ve yerel izleme geçmişi TV’de kalır.', function () { StremioAccount.disconnect(); markHomeDirty(); redraw(); });
         }
-        wrap.appendChild(U.el('div', 'hint', 'Your library appears on Home; account progress appears under Library and watched episodes are marked. Calendar shows the last account viewing per title. Newer TV progress stays intact. This sync only reads the account and never writes cloud history. No PC or phone is needed after sign-in.'));
+        wrap.appendChild(U.el('div', 'hint', 'Kitaplığınız Ana sayfada görünür; hesap ilerlemesi Kitaplık altında listelenir ve izlenen bölümler işaretlenir. Takvim, yapım başına son hesap izlemesini gösterir. Daha yeni TV ilerlemesi korunur. Bu eşitleme yalnızca hesabı okur, buluta geçmiş yazmaz.'));
         focusSettings();
     }
     function shortHost(u) { var p = U.parseUrl(u); return p ? p.host : ''; }
@@ -697,7 +698,7 @@
     // refuses is forgotten (the address stays) and asked for again.
     var AIOM_KEY = 'stremiok.aiomanager';
     // Where an addon came from (Stremio.addonOrigin): a letter badge, and the words for it.
-    var ORIGIN_BADGE = { stremio: ['S', 'src-s', 'From Stremio'], aiomanager: ['A', 'src-a', 'From AIOManager'], config: ['C', 'src-c', 'From a configuration file'] };
+    var ORIGIN_BADGE = { stremio: ['S', 'src-s', 'Stremio’dan'], aiomanager: ['A', 'src-a', 'AIOManager’dan'], config: ['C', 'src-c', 'Yapılandırma dosyasından'] };
     function originBadge(kind) { var b = ORIGIN_BADGE[kind]; return b ? U.el('span', 'src-badge ' + b[1], b[0]) : null; }
     function aiomSaved() {
         var x = U.store.get(AIOM_KEY, {}) || {};
@@ -717,8 +718,8 @@
         ['https://aiomanager.fortheweak.cloud', 'Yeb’s'], ['https://aiomanager.stremio.ru', 'Kuu’s']];
     function aiomAskAddress(then) {
         var am = aiomSaved();
-        pickList('Your AIOManager', AIOM_PUBLIC.map(function (x) { return [x[0], x[1] + '  ·  ' + shortHost(x[0])]; })
-            .concat([['other', 'Another address…  (your own: type it, or ▣ from your phone)']]), am.base || null, function (k) {
+        pickList('AIOManager’ınız', AIOM_PUBLIC.map(function (x) { return [x[0], x[1] + '  ·  ' + shortHost(x[0])]; })
+            .concat([['other', 'Başka bir adres…  (kendi sunucunuz: yazın veya ▣ telefondan gönderin)']]), am.base || null, function (k) {
             if (k === 'other') { aiomTypeAddress(then); return; }
             aiomSetBase(k);
             if (then) { then(); } else { renderSettings(); }
@@ -732,8 +733,8 @@
     function aiomTypeAddress(then) {
         var am = aiomSaved();
         App.openEntry({
-            title: 'Your AIOManager’s address', phone: 'aiom',
-            hint: 'The address you open AIOManager at (your instance), e.g. https://aiomanager.example.com. Kept on the TV.',
+            title: 'AIOManager adresiniz', phone: 'aiom',
+            hint: 'AIOManager’ı açtığınız adres (ör. https://aiomanager.example.com). TV’de saklanır.',
             value: am.base || 'https://', placeholder: 'https://aiomanager.example.com',
             validate: function (v) { return U.urlProblem(v) || null; },
             onConfirm: function (v) { aiomSetBase(('' + v).trim().replace(/\/+$/, '')); App.back(); if (then) { then(); } else { renderSettings(); } }
@@ -741,16 +742,16 @@
     }
     function aiomAskKey(then) {
         App.openEntry({
-            title: 'Your AIOManager API key', phone: 'aiomkey', secret: true,
-            hint: 'Your account’s API key, from AIOManager (the account’s settings). Kept on the TV like your other API keys; StremioK only reads your addons with it.',
-            value: '', placeholder: 'API key',
-            validate: function (v) { return /^[\x21-\x7e]{6,300}$/.test(('' + v).trim()) ? null : 'That doesn’t look like an API key'; },
+            title: 'AIOManager API anahtarınız', phone: 'aiomkey', secret: true,
+            hint: 'AIOManager hesap ayarlarınızdaki API anahtarı. TV’de saklanır; StremioK yalnızca eklentilerinizi okumak için kullanır.',
+            value: '', placeholder: 'API anahtarı',
+            validate: function (v) { return /^[\x21-\x7e]{6,300}$/.test(('' + v).trim()) ? null : 'Bu bir API anahtarına benzemiyor'; },
             onConfirm: function (v) { aiomSave({ key: ('' + v).trim() }); App.back(); if (then) { then(); } else { renderSettings(); } }
         });
     }
     function settingsAiom(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Addons  ›  AIOManager'));
-        wrap.appendChild(U.el('div', 'hint', 'Your addons from AIOManager: its address and your account’s API key, then ↻ Sync. Each change is yours to tick; nothing is sent back to AIOManager.'));
+        wrap.appendChild(U.el('h2', null, 'Eklentiler  ›  AIOManager'));
+        wrap.appendChild(U.el('div', 'hint', 'AIOManager eklentileriniz: adresi ve API anahtarını girip ↻ Eşitle deyin. Değişiklikler seçiminizle uygulanır; AIOManager’a veri gönderilmez.'));
         var am = aiomSaved();
         function row(name, sub, fn) {
             var r = U.el('div', 'addon-item focusable cfg-row');
@@ -760,14 +761,14 @@
             wrap.appendChild(r);
             return r;
         }
-        row('Address:  ' + (am.base || 'Not set'), 'Your AIOManager instance   ·   OK to ' + (am.base ? 'change' : 'set'), function () { aiomAskAddress(); });
-        row('API key:  ' + (am.key ? '••••' + am.key.slice(-4) : 'Not set'), 'Your account’s, from AIOManager   ·   OK to ' + (am.key ? 'change' : 'set'), function () { aiomAskKey(); });
+        row('Adres:  ' + (am.base || 'Ayarlanmadı'), 'AIOManager sunucunuz   ·   ' + (am.base ? 'değiştirmek' : 'ayarlamak') + ' için OK', function () { aiomAskAddress(); });
+        row('API anahtarı:  ' + (am.key ? '••••' + am.key.slice(-4) : 'Ayarlanmadı'), 'AIOManager hesabınızdan   ·   ' + (am.key ? 'değiştirmek' : 'ayarlamak') + ' için OK', function () { aiomAskKey(); });
         if (am.base && am.key) {
-            row('↻  Sync with AIOManager', (am.at ? 'Last synced ' + U.dayLabel(am.at) + (am.count ? '   ·   ' + am.count + ' addon' + (am.count === 1 ? '' : 's') + ' in AIOManager' : '') : 'Not synced yet') +
-                '   ·   refresh, add new, remove the ones gone from it', aiomSync);
+            row('↻  AIOManager ile eşitle', (am.at ? 'Son eşitleme: ' + U.dayLabel(am.at) + (am.count ? '   ·   AIOManager’da ' + am.count + ' eklenti' : '') : 'Henüz eşitlenmedi') +
+                '   ·   yenile, yenilerini ekle, kaldırılanları sil', aiomSync);
         }
         if (am.base || am.key) {
-            row('Forget AIOManager', 'Its address, your API key and what came from it, cleared (your addons stay)', function () { U.store.remove(AIOM_KEY); U.toast('AIOManager forgotten', 2500); renderSettings(); });
+            row('AIOManager’ı unut', 'Adresi, API anahtarını ve eşitleme kaydını temizler (eklentileriniz kalır)', function () { U.store.remove(AIOM_KEY); U.toast('AIOManager unutuldu', 2500); renderSettings(); });
         }
         focusSettings();
     }
@@ -776,7 +777,7 @@
         if (!am.base) { aiomAskAddress(aiomSync); return; }
         if (!am.key) { aiomAskKey(aiomSync); return; }
         function norm(u) { return (Stremio.normalizeAddonUrl && Stremio.normalizeAddonUrl(u)) || u; }
-        U.toast('Reading your AIOManager addons…', 4000);
+        U.toast('AIOManager eklentileriniz okunuyor…', 4000);
         YTPlay.aiomAddons(am.base, am.key).then(function (r) {
             var there = (r && Array.isArray(r.addons) ? r.addons : []).filter(function (x) { return x && U.parseUrl(x.url); });
             var byNorm = {};
@@ -789,11 +790,11 @@
             var add = there.filter(function (x) { return x.enabled !== false && mineNorm.indexOf(norm(x.url)) === -1; });
             var gone = mine.filter(function (u) { var x = byNorm[norm(u)]; return fromIt(u) && (!x || x.enabled === false); });
             var items = [];
-            if (shared.length) { items.push({ key: 'refresh', label: '↻ Refresh the ' + shared.length + ' addon' + (shared.length === 1 ? '' : 's') + ' you have from AIOManager' }); }
-            add.forEach(function (x, i) { items.push({ key: 'add:' + i, label: '+ Add  ·  ' + U.drawable(x.name || shortHost(x.url)).slice(0, 50) + '  ·  ' + shortHost(x.url) }); });
+            if (shared.length) { items.push({ key: 'refresh', label: '↻ AIOManager’dan gelen ' + shared.length + ' eklentiyi yenile' }); }
+            add.forEach(function (x, i) { items.push({ key: 'add:' + i, label: '+ Ekle  ·  ' + U.drawable(x.name || shortHost(x.url)).slice(0, 50) + '  ·  ' + shortHost(x.url) }); });
             gone.forEach(function (u, i) {
                 var x = byNorm[norm(u)];
-                items.push({ key: 'rm:' + i, label: '− Remove  ·  ' + (x && x.name ? U.drawable(x.name).slice(0, 50) + '  ·  ' : '') + shortHost(u), note: x ? 'off in AIOManager' : 'gone from AIOManager' });
+                items.push({ key: 'rm:' + i, label: '− Kaldır  ·  ' + (x && x.name ? U.drawable(x.name).slice(0, 50) + '  ·  ' : '') + shortHost(u), note: x ? 'AIOManager’da kapalı' : 'AIOManager’dan silinmiş' });
             });
             function done(n, addedUrls) {   // what came from it: as before, and what this sync added (still in your list)
                 var now = (addedUrls || []).map(norm);
@@ -802,8 +803,8 @@
                 if (n) { clearCatalogCache(); refreshAddonRows(null); }
                 renderSettings();
             }
-            if (!items.length) { U.toast('Nothing to sync: AIOManager has no addons StremioK can use', 4000); done(0); return; }
-            pickMany('Sync with AIOManager: tick what to do', items, { button: function (n) { return 'Apply ' + n; } }, function (keys) {
+            if (!items.length) { U.toast('Eşitlenecek bir şey yok: AIOManager’da StremioK’nin kullanabileceği eklenti bulunamadı', 4000); done(0); return; }
+            pickMany('AIOManager ile eşitle: yapılacakları seçin', items, { button: function (n) { return n + ' işlemi uygula'; } }, function (keys) {
                 var added = 0, removed = 0, addedUrls = [];
                 keys.forEach(function (k) {
                     if (k.indexOf('add:') === 0) { var got = Stremio.addAddon(add[+k.slice(4)].url); if (got) { added++; addedUrls.push(got); Stremio.setAddonOrigin(got, 'aiomanager'); } }
@@ -812,10 +813,10 @@
                 var refreshing = keys.indexOf('refresh') !== -1 ? shared.filter(function (u) { return Stremio.getAddonUrls().indexOf(u) !== -1; }) : [];
                 U.settleAll(refreshing.map(function (u) { return function () { return Stremio.refreshAddon(u); }; }), 2).then(function (rs) {
                     var refreshed = (rs || []).filter(function (x) { return x && x.ok; }).length, parts = [];
-                    if (added) { parts.push(added + ' added'); }
-                    if (removed) { parts.push(removed + ' removed'); }
-                    if (refreshing.length) { parts.push(refreshed + ' refreshed' + (refreshed < refreshing.length ? ' (' + (refreshing.length - refreshed) + ' didn’t answer)' : '')); }
-                    U.toast('Synced: ' + (parts.join(', ') || 'nothing changed'), 4000);
+                    if (added) { parts.push(added + ' eklendi'); }
+                    if (removed) { parts.push(removed + ' kaldırıldı'); }
+                    if (refreshing.length) { parts.push(refreshed + ' yenilendi' + (refreshed < refreshing.length ? ' (' + (refreshing.length - refreshed) + ' yanıt vermedi)' : '')); }
+                    U.toast('Eşitlendi: ' + (parts.join(', ') || 'değişiklik yok'), 4000);
                     done(added + removed + refreshed, addedUrls);
                 });
             });
@@ -823,11 +824,11 @@
             var why = (e && e.message) || '';
             if (/HTTP 401\b/.test(why) || (e && e.status === 401)) {
                 aiomSave({ key: '' });
-                U.toast('AIOManager refused the API key: enter it again', 4500);
+                U.toast('AIOManager API anahtarını reddetti: tekrar girin', 4500);
                 aiomAskKey(aiomSync);
                 return;
             }
-            U.toast('Couldn’t read your AIOManager addons (' + (U.problem ? U.problem(e) : why) + ')', 5000);
+            U.toast('AIOManager eklentileriniz okunamadı (' + (U.problem ? U.problem(e) : why) + ')', 5000);
         });
     }
 
@@ -836,25 +837,25 @@
 
     var _importGen = 0;   // (the configuration file being imported, the latest)
     function settingsImport(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Import configuration file'));
+        wrap.appendChild(U.el('h2', null, 'Yapılandırma dosyası içe aktar'));
         var lastUrl = U.store.get(IMPORT_URL_KEY, '') || '';
         var listRow = U.el('div', 'addon-item focusable add-row');
-        var ln = U.el('div', 'a-name', '+  Import configuration file');
+        var ln = U.el('div', 'a-name', '+  Yapılandırma dosyası içe aktar');
         ln.appendChild(originBadge('config'));
         listRow.appendChild(ln);
-        listRow.appendChild(U.el('div', 'a-url', lastUrl ? ('Last used: ' + lastUrl + '  ·  OK to import again')
-            : 'Addon URLs and API keys'));
+        listRow.appendChild(U.el('div', 'a-url', lastUrl ? ('Son kullanılan: ' + lastUrl + '  ·  tekrar içe aktarmak için OK')
+            : 'Eklenti adresleri ve API anahtarları'));
         listRow.__onselect = function () {
             App.openEntry({
-                title: 'Import configuration file', phone: 'config',
-                hint: 'Enter a text-file URL containing one addon URL or API key per line. Lines starting with # are ignored. The URL is remembered for next time.',
+                title: 'Yapılandırma dosyası içe aktar', phone: 'config',
+                hint: 'Her satırda bir eklenti adresi veya API anahtarı içeren metin dosyası adresi girin. # ile başlayan satırlar yok sayılır.',
                 value: lastUrl || 'https://', placeholder: 'https://example.com/stremiok.txt',
                 validate: function (v) { return U.urlProblem(v) || null; },   // (U.parseUrl: http(s), a real host, no user:password@)
                 onConfirm: function (v) {
                     // Saved even if the fetch fails, so a typo can be fixed instead of retyped.
                     U.store.set(IMPORT_URL_KEY, v);
                     lastUrl = v;
-                    U.toast('Fetching configuration file…', 5000);
+                    U.toast('Yapılandırma dosyası alınıyor…', 5000);
                     // (what you confirmed is imported even if you've moved on; only the screen
                     // you're on stays: back to Settings only from this entry, still showing)
                     var entry = scr('addaddon'), mine = ++_importGen;
@@ -862,29 +863,29 @@
                     U.getText(v, 15000, 256 * 1024).then(function (text) {   // (a list of URLs and keys: 256 KB is plenty)
                         var parsed = Stremio.parseSetupList(text);
                         parsed.items = parsed.items.filter(function (it) { if (it.kind !== "playlist") { return true; } parsed.ignored++; return false; });
-                        if (!parsed.items.length) { U.toast('No supported entries found in that file' + (parsed.ignored ? ' (' + parsed.ignored + ' ignored)' : ''), 4500); return; }
+                        if (!parsed.items.length) { U.toast('Bu dosyada desteklenen giriş bulunamadı' + (parsed.ignored ? ' (' + parsed.ignored + ' yok sayıldı)' : ''), 4500); return; }
                         if (here()) { App.back(); renderSettings(); }
                         // what the file has, none ticked: you tick what to import
-                        pickMany('In that file: tick what to import', parsed.items.map(function (it, i) { return { key: '' + i, label: it.label, have: it.have, note: it.note }; }),
-                            { button: function (n) { return 'Import ' + n; } }, function (keys) {
+                        pickMany('Bu dosyada: içe aktarılacakları seçin', parsed.items.map(function (it, i) { return { key: '' + i, label: it.label, have: it.have, note: it.note }; }),
+                            { button: function (n) { return n + ' öğeyi içe aktar'; } }, function (keys) {
                                 done(Stremio.applySetupEntries(keys.map(function (k) { return parsed.items[+k]; })), parsed.ignored);
                             });
                     }, function (err) {
                         if (!here()) { return; }
                         var why = U.problem(err);
-                        U.toast(/^too large/.test(why) ? 'That file is ' + why + ': a configuration file is a short list of URLs and keys.'
-                            : 'Could not fetch that configuration file (' + why + '; check the URL / CORS).', 5000);
+                        U.toast(/^too large/.test(why) ? 'Dosya ' + why + ': yapılandırma dosyası kısa bir adres ve anahtar listesi olmalıdır.'
+                            : 'Yapılandırma dosyası alınamadı (' + why + '; adresi / CORS ayarını kontrol edin).', 5000);
                     });
                     function done(imported, ignored) {
                         var parts = [];
-                        if (imported.addons) { parts.push(imported.addons + ' addon' + (imported.addons === 1 ? '' : 's')); }
-                        if (imported.playlists) { parts.push(imported.playlists + ' playlist' + (imported.playlists === 1 ? '' : 's')); }
-                        if (imported.omdb) { parts.push('OMDb key'); }
-                        if (imported.tmdb) { parts.push('TMDB key'); }
-                        if (imported.mdblist) { parts.push('MDBList key'); }
+                        if (imported.addons) { parts.push(imported.addons + ' eklenti'); }
+                        if (imported.playlists) { parts.push(imported.playlists + ' oynatma listesi'); }
+                        if (imported.omdb) { parts.push('OMDb anahtarı'); }
+                        if (imported.tmdb) { parts.push('TMDB anahtarı'); }
+                        if (imported.mdblist) { parts.push('MDBList anahtarı'); }
                         if (imported.addons || imported.playlists) { clearCatalogCache(); }
-                        var message = parts.length ? ('Imported: ' + parts.join(', ')) : 'Nothing imported';
-                        if (ignored) { message += ' (' + ignored + ' ignored)'; }
+                        var message = parts.length ? ('İçe aktarıldı: ' + parts.join(', ')) : 'Hiçbir şey içe aktarılmadı';
+                        if (ignored) { message += ' (' + ignored + ' yok sayıldı)'; }
                         U.toast(message, 4500);
                         renderSettings();
                     }
@@ -893,7 +894,7 @@
         };
         wrap.appendChild(listRow);
         wrap.appendChild(U.el('div', 'hint',
-            'Accepted lines: addon URLs, M3U/M3U8 URLs, and OMDb, TMDB or MDBList API keys.'));
+            'Kabul edilen satırlar: eklenti adresleri, M3U/M3U8 adresleri ve OMDb, TMDB veya MDBList API anahtarları.'));
         focusSettings();
     }
 
@@ -1258,24 +1259,24 @@
         var val = Stremio.getIntegrations()[key] || '';
         var r = U.el('div', 'addon-item focusable');
         r.appendChild(U.el('div', 'a-name', title));
-        r.appendChild(U.el('div', 'a-url', val ? ('Set — ' + maskKey(val)) : 'Not set — press OK to enter'));
+        r.appendChild(U.el('div', 'a-url', val ? ('Ayarlı — ' + maskKey(val)) : 'Ayarlanmadı — girmek için OK’a basın'));
         r.__onselect = function () {
             App.openEntry({
                 title: title,
-                hint: 'Paste your key, then Confirm. Use Validate to test it. Leave blank and Confirm to clear.',
+                hint: 'Anahtarınızı yapıştırın ve Onayla’ya basın. Test etmek için Doğrula’yı kullanın. Temizlemek için boş bırakıp Onayla’ya basın.',
                 value: val, placeholder: placeholder, validator: validator,
-                onConfirm: function (v) { Stremio.setIntegration(key, v); U.toast(v ? 'Saved' : 'Cleared'); App.back(); renderSettings(); }
+                onConfirm: function (v) { Stremio.setIntegration(key, v); U.toast(v ? 'Kaydedildi' : 'Temizlendi'); App.back(); renderSettings(); }
             });
         };
         return r;
     }
 
     function settingsIntegrations(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Integrations'));
+        wrap.appendChild(U.el('h2', null, 'Entegrasyonlar'));
         if (typeof YTPlay !== 'undefined' && YTPlay.installMode && YTPlay.installMode() === 'tizenbrew') { wrap.appendChild(U.el('div', 'hint', TIZENBREW_NOTE)); }
-        wrap.appendChild(keyRow('OMDb API key', 'omdb', 'OMDb API key', Stremio.omdbValidate));
-        wrap.appendChild(keyRow('TMDB API key (v3)', 'tmdb', 'TMDB v3 API key', Stremio.tmdbValidate));
-        wrap.appendChild(keyRow('MDBList API key', 'mdblist', 'MDBList API key', Stremio.mdblistValidate));
+        wrap.appendChild(keyRow('OMDb API anahtarı', 'omdb', 'OMDb API anahtarı', Stremio.omdbValidate));
+        wrap.appendChild(keyRow('TMDB API anahtarı (v3)', 'tmdb', 'TMDB v3 API anahtarı', Stremio.tmdbValidate));
+        wrap.appendChild(keyRow('MDBList API anahtarı', 'mdblist', 'MDBList API anahtarı', Stremio.mdblistValidate));
         if (Stremio.autoWatchRegion) { wrap.appendChild(regionRow()); }
 
         // Trakt: your account (StremioK is the Trakt app: nothing to set up)
@@ -1283,12 +1284,12 @@
             wrap.appendChild(U.el('h2', null, 'Trakt'));
             wrap.appendChild(traktAccountRow());
             if (Trakt.connectStatus().connected) { wrap.appendChild(traktSyncRow()); }
-            wrap.appendChild(U.el('div', 'hint', 'Connect your Trakt account (a free one will do): the TV shows a code to enter on Trakt\'s site. ' +
-                'Your watched marks and Continue Watching then sync with Trakt.'));
+            wrap.appendChild(U.el('div', 'hint', 'Trakt hesabınızı bağlayın (ücretsiz hesap yeterlidir): TV, Trakt sitesinde girmeniz için bir kod gösterir. ' +
+                'İzlendi işaretleriniz ve İzlemeye devam listeniz Trakt ile eşitlenir.'));
         }
 
         wrap.appendChild(U.el('div', 'hint',
-            'Keys are stored on this TV only. OMDb gives real IMDb per-episode ratings (used first when set); TMDB adds episode images & ratings.'));
+            'Anahtarlar yalnızca bu TV’de saklanır. OMDb gerçek IMDb bölüm puanlarını sağlar; TMDB bölüm görselleri ve puanlarını ekler.'));
         focusSettings();
     }
 
@@ -1306,15 +1307,15 @@
         ['AE', 'United Arab Emirates'], ['GB', 'United Kingdom'], ['US', 'United States'], ['VE', 'Venezuela']];
     function regionRow() {
         var auto = Stremio.autoWatchRegion();
-        var list = [['', 'Automatic (' + (labelFor(WATCH_REGIONS, auto) || auto) + ', from the TV\'s language)']].concat(WATCH_REGIONS.map(function (c) { return [c[0], c[1] + '  (' + c[0] + ')']; }));
+        var list = [['', 'Otomatik (' + (labelFor(WATCH_REGIONS, auto) || auto) + ', TV dilinden)']].concat(WATCH_REGIONS.map(function (c) { return [c[0], c[1] + '  (' + c[0] + ')']; }));
         var row = U.el('div', 'addon-item focusable cfg-row');
         var name = U.el('div', 'a-name');
-        function render() { name.textContent = 'Where to watch: country:  ' + labelFor(list, Stremio.getPrefs().watchRegion); }
+        function render() { name.textContent = 'Nerede izlenir: ülke:  ' + labelFor(list, Stremio.getPrefs().watchRegion); }
         render();
         row.appendChild(name);
-        row.appendChild(U.el('div', 'a-url', 'The services TMDB lists on a title\'s page are for this country   ·   OK to choose'));
+        row.appendChild(U.el('div', 'a-url', 'TMDB’nin yapım sayfasında listelediği servisler bu ülke içindir   ·   seçmek için OK'));
         row.__onselect = function () {
-            pickList('Where to watch: country', list, Stremio.getPrefs().watchRegion, function (v) { Stremio.setPref('watchRegion', v); render(); });
+            pickList('Nerede izlenir: ülke', list, Stremio.getPrefs().watchRegion, function (v) { Stremio.setPref('watchRegion', v); render(); });
         };
         return row;
     }
@@ -1322,17 +1323,17 @@
     function traktAccountRow() {
         var st = Trakt.connectStatus();
         var r = U.el('div', 'addon-item focusable');
-        r.appendChild(U.el('div', 'a-name', 'Trakt account'));
+        r.appendChild(U.el('div', 'a-name', 'Trakt hesabı'));
         r.appendChild(U.el('div', 'a-url',
-            st.connected && st.reconnect ? ('Trakt needs reconnecting (' + (st.user || 'Trakt') + '): its sign-in no longer works — press OK to connect again')
-                : st.connected ? ('Connected as ' + (st.user || 'Trakt') + ' — press OK to disconnect')
-                : 'Not connected — press OK to connect'));
+            st.connected && st.reconnect ? ('Trakt yeniden bağlanmalı (' + (st.user || 'Trakt') + '): oturum geçersiz — yeniden bağlanmak için OK’a basın')
+                : st.connected ? ((st.user || 'Trakt') + ' olarak bağlı — bağlantıyı kesmek için OK’a basın')
+                : 'Bağlı değil — bağlanmak için OK’a basın'));
         r.__onselect = function () {
             if (st.connected && st.reconnect) { traktConnect(); return; }
             if (st.connected) {
-                confirm('Disconnect Trakt account?', 'Disconnect', function () {
+                confirm('Trakt hesabı bağlantısı kesilsin mi?', 'Bağlantıyı kes', function () {
                     Trakt.disconnect();
-                    U.toast('Trakt disconnected');
+                    U.toast('Trakt bağlantısı kesildi');
                     markHomeDirty();
                     renderSettings();
                 });
@@ -1349,22 +1350,22 @@
         var st = Trakt.connectStatus(), r = U.el('div', 'addon-item focusable cfg-row trakt-sync');
         function two(n) { return (n < 10 ? '0' : '') + n; }
         var d = st.lastSync ? new Date(st.lastSync) : null;
-        var last = d ? 'Last synced ' + (U.dayLabel ? U.dayLabel(st.lastSync) + ' ' : '') + two(d.getHours()) + ':' + two(d.getMinutes()) : 'Not synced yet';
+        var last = d ? 'Son eşitleme: ' + (U.dayLabel ? U.dayLabel(st.lastSync) + ' ' : '') + two(d.getHours()) + ':' + two(d.getMinutes()) : 'Henüz eşitlenmedi';
         var bits = [last];
-        if (st.pending) { bits.push(st.pending + ' change' + (st.pending === 1 ? '' : 's') + ' waiting to reach Trakt'); }
-        if (st.failed) { bits.push('⚠ ' + st.failed + ' change' + (st.failed === 1 ? '' : 's') + ' not sent'); }
-        r.appendChild(U.el('div', 'a-name', 'Trakt sync:  ' + (st.failed ? 'some changes not sent' : st.pending ? 'changes waiting' : 'up to date')));
-        r.appendChild(U.el('div', 'a-url', bits.join('   ·   ') + '   ·   OK for options'));
+        if (st.pending) { bits.push(st.pending + ' değişiklik Trakt’a gönderilmeyi bekliyor'); }
+        if (st.failed) { bits.push('⚠ ' + st.failed + ' değişiklik gönderilemedi'); }
+        r.appendChild(U.el('div', 'a-name', 'Trakt eşitleme:  ' + (st.failed ? 'bazı değişiklikler gönderilemedi' : st.pending ? 'değişiklikler bekliyor' : 'güncel')));
+        r.appendChild(U.el('div', 'a-url', bits.join('   ·   ') + '   ·   seçenekler için OK'));
         (st.failedItems || []).slice(0, 6).forEach(function (f) {
             r.appendChild(U.el('div', 'a-url', '⚠ ' + f.what.charAt(0).toUpperCase() + f.what.slice(1) + (f.title ? '  ·  ' + f.title : '') + (f.err ? '  ·  ' + f.err : '')));
         });
-        if ((st.failedItems || []).length > 6) { r.appendChild(U.el('div', 'a-url', 'and ' + (st.failedItems.length - 6) + ' more')); }
+        if ((st.failedItems || []).length > 6) { r.appendChild(U.el('div', 'a-url', 've ' + (st.failedItems.length - 6) + ' tane daha')); }
         r.__onselect = function () {
-            var opts = [['now', st.failed ? 'Sync now (the ' + st.failed + ' not sent too)' : 'Sync now']];
-            if (st.failed) { opts.push(['discard', 'Let them go (not sent to Trakt)']); }
-            pickList('Trakt sync', opts, null, function (v) {
-                if (v === 'now') { Trakt.sendNow(); Trakt.refreshCaches(); U.toast('Syncing with Trakt…'); }
-                else if (v === 'discard') { Trakt.discardFailed(); U.toast('Not sent: left out'); }
+            var opts = [['now', st.failed ? 'Şimdi eşitle (gönderilemeyen ' + st.failed + ' dahil)' : 'Şimdi eşitle']];
+            if (st.failed) { opts.push(['discard', 'Vazgeç (Trakt’a gönderilmesin)']); }
+            pickList('Trakt eşitleme', opts, null, function (v) {
+                if (v === 'now') { Trakt.sendNow(); Trakt.refreshCaches(); U.toast('Trakt ile eşitleniyor…'); }
+                else if (v === 'discard') { Trakt.discardFailed(); U.toast('Gönderilemeyenler bırakıldı'); }
                 setTimeout(renderSettings, 1500);
             });
         };
@@ -1377,12 +1378,12 @@
         if (existing) { existing.parentNode.removeChild(existing); }
         var overlay = U.el('div', 'modal-overlay');
         var box = U.el('div', 'modal-box');
-        box.appendChild(U.el('div', 'modal-msg', 'Connect Trakt'));
+        box.appendChild(U.el('div', 'modal-msg', 'Trakt’a bağlan'));
         var body = U.el('div', 'trakt-connect');
-        body.appendChild(U.el('div', 'tc-line', 'Starting…'));
+        body.appendChild(U.el('div', 'tc-line', 'Başlatılıyor…'));
         box.appendChild(body);
         var row = U.el('div', 'modal-row');
-        var cancel = U.el('div', 'pill focusable modal-btn', 'Cancel');
+        var cancel = U.el('div', 'pill focusable modal-btn', 'İptal');
         cancel.__onselect = function () { closeModal(); };
         row.appendChild(cancel);
         box.appendChild(row);
@@ -1399,56 +1400,56 @@
                 var qrText = /\/activate\/?$/.test(url) ? url.replace(/\/+$/, '') + '/' + encodeURIComponent(code) : url;
                 var qrSpot = U.el('div', 'tc-qr-spot');
                 body.appendChild(qrSpot);
-                var goTo = body.appendChild(U.el('div', 'tc-line', 'On your phone or computer, go to:'));
+                var goTo = body.appendChild(U.el('div', 'tc-line', 'Telefonunuzda veya bilgisayarınızda şu adrese gidin:'));
                 // (the QR library is loaded the first time this box opens: nothing else uses it)
                 (typeof qrcode !== 'undefined' ? Promise.resolve() : U.loadScript('js/qrcode.js')).then(function () {
                     var qr = U.qrCanvas(qrText, 8);
                     if (!qr || !qrSpot.parentNode) { return; }
                     qr.className = 'tc-qr';
-                    qrSpot.appendChild(U.el('div', 'tc-line', 'Scan with your phone:'));
+                    qrSpot.appendChild(U.el('div', 'tc-line', 'Telefonunuzla taratın:'));
                     qrSpot.appendChild(qr);
-                    goTo.textContent = 'or go to';
+                    goTo.textContent = 'veya şu adrese gidin:';
                 }, function () {});
                 body.appendChild(U.el('div', 'tc-url', url));
-                body.appendChild(U.el('div', 'tc-line', 'and enter this code:'));
+                body.appendChild(U.el('div', 'tc-line', 've şu kodu girin:'));
                 body.appendChild(U.el('div', 'tc-code', code));
-                body.appendChild(U.el('div', 'tc-line small', 'Waiting for you to authorize…'));
+                body.appendChild(U.el('div', 'tc-line small', 'Yetkilendirmeniz bekleniyor…'));
             },
             onSuccess: function (user) {
                 U.clear(body);
-                body.appendChild(U.el('div', 'tc-line', '✓ Connected as ' + user));
+                body.appendChild(U.el('div', 'tc-line', '✓ ' + user + ' olarak bağlandı'));
                 markHomeDirty();
                 setTimeout(function () { if (isModalOpen()) { onModalClose(null); closeModal(); renderSettings(); } }, 1500);
             },
             onError: function (msg) {
                 U.clear(body);
-                body.appendChild(U.el('div', 'tc-line', msg || 'Could not connect.'));
+                body.appendChild(U.el('div', 'tc-line', msg || 'Bağlanılamadı.'));
             }
         });
         onModalClose(cancelFlow);   // canceling the overlay stops polling
     }
 
     function settingsSubtitles(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Subtitles'));
-        wrap.appendChild(subPickRow('Default language', SUB_LANGS, 'lang'));
-        wrap.appendChild(subPickRow('Second choice', SUB_LANGS2, 'lang2'));
-        wrap.appendChild(subPickRow('Second subtitle (at the top)', SUB_LANGS, 'second'));
-        wrap.appendChild(subPickRow('Size', SUB_SIZES, 'size'));
+        wrap.appendChild(U.el('h2', null, 'Altyazılar'));
+        wrap.appendChild(subPickRow('Varsayılan dil', SUB_LANGS, 'lang'));
+        wrap.appendChild(subPickRow('İkinci tercih', SUB_LANGS2, 'lang2'));
+        wrap.appendChild(subPickRow('İkinci altyazı (üstte)', SUB_LANGS, 'second'));
+        wrap.appendChild(subPickRow('Boyut', SUB_SIZES, 'size'));
         // [id, label] for the picker (colors with a swatch)
         function plain(list) { return list.map(function (x) { return [x[0], x[1]]; }); }
-        wrap.appendChild(subPickRow('Color', Player.SUB_COLORS.map(function (x) { return [x[0], x[1], null, x[2]]; }), 'color'));
-        wrap.appendChild(subPickRow('Background', plain(Player.SUB_BGS), 'bg'));
-        wrap.appendChild(subPickRow('Edge', plain(Player.SUB_EDGES), 'edge'));
-        wrap.appendChild(subPickRow('Position', plain(Player.SUB_POSITIONS), 'pos'));
-        wrap.appendChild(subPickRow('Font', Player.SUB_FONTS, 'font'));
+        wrap.appendChild(subPickRow('Renk', Player.SUB_COLORS.map(function (x) { return [x[0], x[1], null, x[2]]; }), 'color'));
+        wrap.appendChild(subPickRow('Arka plan', plain(Player.SUB_BGS), 'bg'));
+        wrap.appendChild(subPickRow('Kenarlık', plain(Player.SUB_EDGES), 'edge'));
+        wrap.appendChild(subPickRow('Konum', plain(Player.SUB_POSITIONS), 'pos'));
+        wrap.appendChild(subPickRow('Yazı tipi', Player.SUB_FONTS, 'font'));
         // lines to leave out: those with one of your words (a subtitle site's ads, a file's name…)
         var skip = Player.getSubCfg().skip || [];
         var sk = U.el('div', 'addon-item focusable cfg-row');
-        sk.appendChild(U.el('div', 'a-name', 'Skip lines with:  ' + (skip.length ? skip.join(', ') : 'None')));
-        sk.appendChild(U.el('div', 'a-url', 'Press OK to change   ·   a subtitle line with one of these in it isn’t shown (capitals or not)'));
+        sk.appendChild(U.el('div', 'a-name', 'Şunları içeren satırları atla:  ' + (skip.length ? skip.join(', ') : 'Yok')));
+        sk.appendChild(U.el('div', 'a-url', 'Değiştirmek için OK’a basın   ·   bu kelimeleri içeren altyazı satırları gösterilmez'));
         sk.__onselect = function () {
-            App.openEntry({ title: 'Skip subtitle lines with', value: skip.join(', '), placeholder: 'OPENSUBTITLES, .SRT',
-                hint: 'Words (or bits of them) separated by commas, capitals or not: lines with one aren’t shown. For example OPENSUBTITLES (ads) and .SRT (file names). Leave it empty for none.',
+            App.openEntry({ title: 'Atlanacak altyazı kelimeleri', value: skip.join(', '), placeholder: 'OPENSUBTITLES, .SRT',
+                hint: 'Virgülle ayrılmış kelimeler (büyük/küçük harf fark etmez): bunları içeren satırlar gösterilmez. Boş bırakırsanız tümü gösterilir.',
                 validate: function () { return null; },
                 onConfirm: function (v) { var c = Player.getSubCfg(); c.skip = ('' + v).split(','); Player.setSubCfg(c); App.back(); renderSettings(); } });
         };
@@ -1457,47 +1458,47 @@
     }
 
     // Skipping: intros and recaps skipped on their own after a countdown (with Cancel), or asked.
-    var SKIP_CHOICES = [['0', 'Ask (a Skip button)'], ['5', 'After 5 seconds'], ['10', 'After 10 seconds'], ['15', 'After 15 seconds'], ['30', 'After 30 seconds']];
+    var SKIP_CHOICES = [['0', 'Sor (Atla düğmesi)'], ['5', '5 saniye sonra'], ['10', '10 saniye sonra'], ['15', '15 saniye sonra'], ['30', '30 saniye sonra']];
     // Settings › Addons: how long an addon's answer is waited for (an addon that sleeps when
     // unused fails the first time while it wakes up).
-    var ADDON_WAITS = [['0', 'Normal (12 s; sources 15, search 25)'], ['20', '20 seconds'], ['30', '30 seconds'], ['45', '45 seconds'], ['60', '60 seconds']];
-    var NEXT_CHOICES = [['0', 'Ask'], ['5', 'After 5 seconds'], ['10', 'After 10 seconds'], ['15', 'After 15 seconds'], ['30', 'After 30 seconds']];
+    var ADDON_WAITS = [['0', 'Normal (12 sn; kaynaklar 15, arama 25)'], ['20', '20 saniye'], ['30', '30 saniye'], ['45', '45 saniye'], ['60', '60 saniye']];
+    var NEXT_CHOICES = [['0', 'Sor'], ['5', '5 saniye sonra'], ['10', '10 saniye sonra'], ['15', '15 saniye sonra'], ['30', '30 saniye sonra']];
     // Seeking & buffering: how far LEFT / RIGHT jump; a bigger buffer for slow connections; how
     // often a live channel that drops is opened again.
-    var RECONNECTS = [['off', 'Off'], ['few', 'A few times (3 in 5 minutes)'], ['always', 'Keep trying']];
+    var RECONNECTS = [['off', 'Kapalı'], ['few', 'Birkaç kez (5 dakikada 3)'], ['always', 'Sürekli dene']];
     function settingsSeeking(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Seeking & buffering'));
+        wrap.appendChild(U.el('h2', null, 'İleri/geri sarma ve önbellek'));
         var store = { get: function () { var c = Player.playerCfg(); return { seek: '' + c.seek, buffer: c.buffer, reconnect: c.reconnect }; },
             set: function (cfg) { Player.setPlayerCfg({ seek: +cfg.seek || 10, buffer: cfg.buffer, reconnect: cfg.reconnect }); } };
-        wrap.appendChild(subPickRow('Seek step', [['5', '5 s'], ['10', '10 s'], ['15', '15 s'], ['30', '30 s']], 'seek', store));
-        wrap.appendChild(subPickRow('Buffer', [['normal', 'Normal (the TV’s own)'], ['more', 'More'], ['most', 'Most']], 'buffer', store));
-        wrap.appendChild(subPickRow('Reconnect live channels', RECONNECTS, 'reconnect', store));
-        wrap.appendChild(U.el('div', 'hint', 'Seek step: how far LEFT / RIGHT jump (FF / REW jump three steps). Buffer: More or Most starts a little slower but stops less on a slow connection, from the next video you play. Reconnect: a live channel that drops opens again; Keep trying waits a little longer each time (BACK stops it).'));
+        wrap.appendChild(subPickRow('Sarma adımı', [['5', '5 sn'], ['10', '10 sn'], ['15', '15 sn'], ['30', '30 sn']], 'seek', store));
+        wrap.appendChild(subPickRow('Önbellek', [['normal', 'Normal (TV varsayılanı)'], ['more', 'Daha fazla'], ['most', 'En fazla']], 'buffer', store));
+        wrap.appendChild(subPickRow('Canlı kanallara yeniden bağlan', RECONNECTS, 'reconnect', store));
+        wrap.appendChild(U.el('div', 'hint', 'Sarma adımı: SOL / SAĞ tuşlarının atlama süresi (FF / REW üç adım atlar). Önbellek: Daha fazla veya En fazla yavaş bağlantılarda takılmayı azaltır. Yeniden bağlan: kesilen canlı kanalı yeniden açar (GERİ durdurur).'));
         focusSettings();
     }
     function settingsSkipping(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Skipping'));
-        wrap.appendChild(subPickRow('Intros, recaps and previews', SKIP_CHOICES, 'autoSkip', {
+        wrap.appendChild(U.el('h2', null, 'Atlama'));
+        wrap.appendChild(subPickRow('İntro, özet ve önizlemeler', SKIP_CHOICES, 'autoSkip', {
             get: function () { return { autoSkip: '' + Stremio.getPrefs().autoSkip }; },
             set: function (cfg) { Stremio.setPref('autoSkip', +cfg.autoSkip || 0); }
         }));
-        wrap.appendChild(subPickRow('Next episode', NEXT_CHOICES, 'autoNext', {
+        wrap.appendChild(subPickRow('Sonraki bölüm', NEXT_CHOICES, 'autoNext', {
             get: function () { return { autoNext: '' + Stremio.getPrefs().autoNext }; },
             set: function (cfg) { Stremio.setPref('autoNext', +cfg.autoNext || 0); }
         }));
-        wrap.appendChild(U.el('div', 'hint', 'Ask shows a Skip button at an intro, recap or preview, and Skip Credits → Next at the credits. With a time, it counts down and skips (or plays the next episode) on its own; Cancel keeps watching.'));
+        wrap.appendChild(U.el('div', 'hint', 'Sor seçiliyse intro/özet/önizlemede Atla düğmesi, jenerikte Sonraki düğmesi görünür. Süre seçiliyse geri sayım sonunda otomatik atlanır; İptal ile izlemeye devam edersiniz.'));
         focusSettings();
     }
 
-    var POSTER_SHAPES = [['portrait', 'Portrait'], ['landscape', 'Landscape']];
+    var POSTER_SHAPES = [['portrait', 'Dikey'], ['landscape', 'Yatay']];
     // ----- Diagnostics › Logs: the recent problems U.log kept (in memory, URLs masked), and
     // how long launches took -----
     function settingsLogs(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Diagnostics  ›  Logs'));
+        wrap.appendChild(U.el('h2', null, 'Tanılama  ›  Günlükler'));
         var list = U.logEntries ? U.logEntries() : [];
         wrap.appendChild(U.el('div', 'hint', list.length
-            ? 'The last ' + list.length + ' problem' + (list.length === 1 ? '' : 's') + ' since StremioK started, newest first, with keys and passwords masked. After a crash, what came just before is here too. Nothing here leaves the TV.'
-            : 'No problems since StremioK started.'));
+            ? 'StremioK başladığından beri oluşan son ' + list.length + ' sorun (en yeni en üstte, anahtarlar ve şifreler gizli). TV dışına veri gönderilmez.'
+            : 'StremioK başladığından beri sorun yok.'));
         function two(n) { return (n < 10 ? '0' : '') + n; }
         list.forEach(function (e) {
             var d = new Date(e.t);
@@ -1508,7 +1509,7 @@
         });
         if (list.length) {
             var clear = U.el('div', 'addon-item focusable');
-            clear.appendChild(U.el('div', 'a-name', 'Clear log'));
+            clear.appendChild(U.el('div', 'a-name', 'Günlüğü temizle'));
             clear.__onselect = function () { U.clearLog(); renderSettings(); };
             wrap.appendChild(clear);
         }
@@ -1518,23 +1519,23 @@
     // ----- Diagnostics › Storage: the database on or off, what's using the storage, tidying the
     // database up, giving up the copies that can be made again -----
     function settingsStorage(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Diagnostics  ›  Storage'));
+        wrap.appendChild(U.el('h2', null, 'Tanılama  ›  Depolama'));
         var was = Focus.current(), wasName = was && was.querySelector && was.querySelector('.a-name');   // (drawn again: on the same row)
         var wasKey = wasName ? wasName.textContent.split(/:|   —/)[0] : '';
         var on = !!(U.bigStore && U.bigStore.enabled && U.bigStore.enabled());
         var db = U.el('div', 'addon-item focusable');
-        db.appendChild(U.el('div', 'a-name', 'Use the TV’s database: ' + (on ? 'On' : 'Off')));
-        db.appendChild(U.el('div', 'a-url', 'Holds StremioK’s big copies (saved Home rows, playlists, USB indexes, your Trakt history). Off: they go in the smaller settings storage, and the database is deleted'));
+        db.appendChild(U.el('div', 'a-name', 'TV veritabanını kullan: ' + (on ? 'Açık' : 'Kapalı')));
+        db.appendChild(U.el('div', 'a-url', 'Büyük kopyaları (Ana sayfa satırları, listeler, USB dizinleri, Trakt geçmişi) saklar. Kapalıysa daha küçük ayarlar alanında tutulur ve veritabanı silinir'));
         db.__onselect = function () {
             function apply(v) {
                 U.bigStore.setEnabled(v).then(function (r) {
                     _storageInfo = null;
-                    U.toast(!r ? 'Couldn’t change it (Diagnostics › Logs says why)' : v ? 'Using the TV’s database' : 'The TV’s database is off and deleted' + (r.total ? ': ' + r.moved + ' of ' + r.total + ' copies kept in the settings storage' : ''));
+                    U.toast(!r ? 'Değiştirilemedi (Tanılama › Günlükler’e bakın)' : v ? 'TV veritabanı kullanılıyor' : 'TV veritabanı kapatıldı ve silindi' + (r.total ? ': ' + r.total + ' kopyadan ' + r.moved + ' tanesi korundu' : ''));
                     if (_settingsSection === 'storage') { renderSettings(); }
                 });
             }
             if (!on) { apply(true); return; }
-            confirm('Stop using the TV’s database? It’s deleted, and StremioK’s copies are kept in the settings storage (what doesn’t fit is made again when needed).', 'Turn off', function () { apply(false); });
+            confirm('TV veritabanı kullanımı durdurulsun mu? Silinecek ve kopyalar ayarlar alanında tutulacaktır (sığmayanlar gerektiğinde yeniden oluşturulur).', 'Kapat', function () { apply(false); });
         };
         wrap.appendChild(db);
         storageLines(wrap, on);
@@ -1555,14 +1556,14 @@
 
     // ----- Private viewing (see player-store): on or off; also on the player's quick bar (UP). -----
     function settingsPrivate(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Private viewing'));
+        wrap.appendChild(U.el('h2', null, 'Gizli izleme'));
         var on = Player.isPrivate();
         var r = U.el('div', 'addon-item focusable');
-        r.appendChild(U.el('div', 'a-name', 'Private viewing: ' + (on ? 'On' : 'Off')));
-        r.appendChild(U.el('div', 'a-url', on ? 'What you play isn’t recorded (StremioK, at the top, drawn as an outline meanwhile)' : 'What you play is recorded as usual'));
+        r.appendChild(U.el('div', 'a-name', 'Gizli izleme: ' + (on ? 'Açık' : 'Kapalı')));
+        r.appendChild(U.el('div', 'a-url', on ? 'Oynattıklarınız kaydedilmiyor (üstteki StremioK logosu çerçeveli görünür)' : 'Oynattıklarınız her zamanki gibi kaydedilir'));
         r.__onselect = function () { Player.setPrivate(!on); markHomeDirty(); renderSettings(); };
         wrap.appendChild(r);
-        wrap.appendChild(U.el('div', 'hint', 'While it’s on, what you play isn’t recorded: no progress, Continue Watching, watched marks, Trakt or remembered choices. What you do by hand still counts. Addons and other services are contacted as usual. UP › ◐ Private switches it while something plays.'));
+        wrap.appendChild(U.el('div', 'hint', 'Açıkken oynattıklarınız kaydedilmez: ilerleme, İzlemeye devam, izlendi işaretleri, Trakt veya hatırlanan seçimler tutulmaz. Elle yaptığınız işlemler geçerli olmaya devam eder. İzlerken YUKARI › ◐ Gizli ile değiştirebilirsiniz.'));
         Focus.setScope(scr('settings'), r);
     }
 
@@ -1570,16 +1571,16 @@
     // hidden-files switch, and forgetting the matches. -----
     var _usbListening = false;
     function usbDriveLine(st) {
-        if (st.state === 'scanning') { return st.phase === 'matching' ? 'Indexing: matching ' + st.done + ' of ' + st.total + ' titles   ·   OK: stop' : 'Indexing: listing the drive…   ·   OK: stop'; }
-        if (st.state === 'failed') { return 'Indexing failed: ' + st.error; }
-        if (st.state === 'none') { return 'Not indexed yet'; }
-        return st.videos + ' video' + (st.videos === 1 ? '' : 's') + ', ' + st.matched + ' matched to titles' + (st.truncated ? ' (a very large drive: only part of it)' : '') +
-            (st.left ? ', ' + st.left + ' titles left to match' : '') + '   ·   indexed ' + U.dayLabel(st.at) + ' ' + new Date(st.at).toTimeString().slice(0, 5);
+        if (st.state === 'scanning') { return st.phase === 'matching' ? 'Dizinleniyor: ' + st.total + ' yapımdan ' + st.done + ' eşleştiriliyor   ·   OK: durdur' : 'Dizinleniyor: sürücü taranıyor…   ·   OK: durdur'; }
+        if (st.state === 'failed') { return 'Dizinleme başarısız: ' + st.error; }
+        if (st.state === 'none') { return 'Henüz dizinlenmedi'; }
+        return st.videos + ' video, ' + st.matched + ' yapımla eşleştirildi' + (st.truncated ? ' (çok büyük sürücü: yalnızca bir kısmı)' : '') +
+            (st.left ? ', eşleştirilecek ' + st.left + ' yapım kaldı' : '') + '   ·   dizinleme: ' + U.dayLabel(st.at) + ' ' + new Date(st.at).toTimeString().slice(0, 5);
     }
     function settingsUsb(wrap) {
-        wrap.appendChild(U.el('h2', null, 'USB drive'));
+        wrap.appendChild(U.el('h2', null, 'USB sürücü'));
         if (typeof LocalMedia === 'undefined' || !LocalMedia.available()) {
-            wrap.appendChild(U.el('div', 'hint', 'Only on the TV: this install can’t see USB drives.'));
+            wrap.appendChild(U.el('div', 'hint', 'Yalnızca TV’de: bu kurulum USB sürücüleri göremiyor.'));
             focusSettings();
             return;
         }
@@ -1596,25 +1597,25 @@
                 }
             });
         }
-        wrap.appendChild(U.el('div', 'hint', 'Home › Local shows your drive. Videos are matched to titles by their names, and a matched one plays as that title. Index a drive to have its videos and subtitle files offered on their title pages.'));
+        wrap.appendChild(U.el('div', 'hint', 'Ana sayfa › Yerel sürücünüzü gösterir. Videolar adlarına göre yapımlarla eşleştirilir. Yapım sayfalarında dosyalarını ve altyazılarını görmek için sürücüyü dizinleyin.'));
         if (!LocalMedia.isRead()) {   // (read when asked, not at launch)
-            wrap.appendChild(U.el('div', 'hint', 'Reading USB drives…'));
+            wrap.appendChild(U.el('div', 'hint', 'USB sürücüler okunuyor…'));
             LocalMedia.ensure().then(function () { if (_settingsSection === 'usb') { renderSettings(); } });
             focusSettings();
             return;
         }
         var ds = LocalMedia.knownDrives(), first = null;
-        if (!ds.length) { wrap.appendChild(U.el('div', 'hint', 'No USB drive plugged in.')); }
+        if (!ds.length) { wrap.appendChild(U.el('div', 'hint', 'Takılı USB sürücü yok.')); }
         ds.forEach(function (d) {
             var r = U.el('div', 'addon-item focusable');
             r.__usbDrive = d;
-            r.appendChild(U.el('div', 'a-name', '💾  ' + d.label.replace(/^removable_/, '') + '   —   Index'));
+            r.appendChild(U.el('div', 'a-name', '💾  ' + d.label.replace(/^removable_/, '') + '   —   Dizinle'));
             r.appendChild(U.el('div', 'a-url', usbDriveLine(LocalMedia.status(d))));
             r.__onselect = function () {
                 var st = LocalMedia.status(d);
                 if (st.state === 'scanning') { V.confirmStopIndexing(d, st, renderSettings); return; }
                 if (st.left) {
-                    pickList('Index this drive', [['more', 'Continue matching (' + st.left + ' titles left)'], ['again', 'Index again (list the drive afresh)']], 'more', function (k) {
+                    pickList('Bu sürücüyü dizinle', [['more', 'Eşleştirmeye devam et (' + st.left + ' yapım kaldı)'], ['again', 'Yeniden dizinle (sürücüyü baştan listele)']], 'more', function (k) {
                         if (k === 'more') { LocalMedia.continueMatching(d); } else { LocalMedia.scan(d); }
                         renderSettings();
                     });
@@ -1626,27 +1627,27 @@
             first = first || r;
         });
         var mt = U.el('div', 'addon-item focusable');
-        mt.appendChild(U.el('div', 'a-name', 'Match videos to titles: ' + (LocalMedia.matchingAllowed() ? 'On' : LocalMedia.matchingAsked() ? 'Off' : 'Off (not asked yet)')));
-        mt.appendChild(U.el('div', 'a-url', 'On: titles worked out from your videos’ names (not the files) are looked up with your search addons, which see them. Off: Local just browses'));
+        mt.appendChild(U.el('div', 'a-name', 'Videoları yapımlarla eşleştir: ' + (LocalMedia.matchingAllowed() ? 'Açık' : LocalMedia.matchingAsked() ? 'Kapalı' : 'Kapalı (henüz sorulmadı)')));
+        mt.appendChild(U.el('div', 'a-url', 'Açık: video adlarından çıkarılan başlıklar arama eklentilerinizde aranır. Kapalı: Yerel sekmesi yalnızca dosyaları gösterir'));
         mt.__onselect = function () { LocalMedia.setMatching(!LocalMedia.matchingAllowed()); markHomeDirty(); renderSettings(); Focus.setScope(scr('settings'), scr('settings').querySelectorAll('.settings-wrap .addon-item')[ds.length]); };
         wrap.appendChild(mt);
         var hid = U.el('div', 'addon-item focusable');
-        hid.appendChild(U.el('div', 'a-name', 'Show hidden files: ' + (LocalMedia.showHidden() ? 'On' : 'Off')));
-        hid.appendChild(U.el('div', 'a-url', 'Names starting with “.” (a Mac leaves ._… copies, .DS_Store, .Spotlight-V100…), $RECYCLE.BIN, System Volume Information'));
+        hid.appendChild(U.el('div', 'a-name', 'Gizli dosyaları göster: ' + (LocalMedia.showHidden() ? 'Açık' : 'Kapalı')));
+        hid.appendChild(U.el('div', 'a-url', '“.” ile başlayan adlar (._…, .DS_Store, .Spotlight-V100…), $RECYCLE.BIN, System Volume Information'));
         hid.__onselect = function () { LocalMedia.setShowHidden(!LocalMedia.showHidden()); markHomeDirty(); renderSettings(); Focus.setScope(scr('settings'), scr('settings').querySelectorAll('.settings-wrap .addon-item')[ds.length + 1]); };
         wrap.appendChild(hid);
         var clr = U.el('div', 'addon-item focusable');
-        clr.appendChild(U.el('div', 'a-name', 'Clear the USB index'));
-        clr.appendChild(U.el('div', 'a-url', 'What StremioK listed of your drives: title pages stop offering their files until a drive is indexed again (Local still browses them)'));
+        clr.appendChild(U.el('div', 'a-name', 'USB dizinini temizle'));
+        clr.appendChild(U.el('div', 'a-url', 'Sürücü dizini silinir; tekrar dizinlenene kadar yapım sayfalarında dosyalar görünmez (Yerel sekmesi çalışmaya devam eder)'));
         clr.__onselect = function () {
-            confirm('Clear the index of your USB drives?', 'Clear', function () { LocalMedia.clearIndex(); U.toast('USB index cleared'); renderSettings(); });
+            confirm('USB sürücülerinizin dizini temizlensin mi?', 'Temizle', function () { LocalMedia.clearIndex(); U.toast('USB dizini temizlendi'); renderSettings(); });
         };
         wrap.appendChild(clr);
         var forget = U.el('div', 'addon-item focusable');
-        forget.appendChild(U.el('div', 'a-name', 'Forget matches'));
-        forget.appendChild(U.el('div', 'a-url', 'Every video matched again from its name, as you browse or index (the ones you matched by hand too)'));
+        forget.appendChild(U.el('div', 'a-name', 'Eşleşmeleri unut'));
+        forget.appendChild(U.el('div', 'a-url', 'Tüm videolar (elle eşleştirdikleriniz dahil) yeniden adından eşleştirilir'));
         forget.__onselect = function () {
-            confirm('Forget which title each video is (yours too)? They’re matched again as you browse, or when a drive is indexed.', 'Forget', function () {
+            confirm('Her videonun hangi yapımla eşleştiği unutulsun mu? Göz atarken veya dizinlerken yeniden eşleştirilir.', 'Unut', function () {
                 LocalMedia.forgetMatches();
                 markHomeDirty();
                 renderSettings();
@@ -1680,8 +1681,8 @@
     function fmtBytes(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
     function storageLines(wrap, dbOn) {
         var r = U.el('div', 'addon-item focusable startup-row');
-        r.appendChild(U.el('div', 'a-name', 'TV storage' + (_storageInfo ? '' : '   —   check what’s using it')));
-        if (_storageInfo === 'busy') { r.appendChild(U.el('div', 'a-url', 'Checking…')); }
+        r.appendChild(U.el('div', 'a-name', 'TV depolama' + (_storageInfo ? '' : '   —   kullanımı kontrol et')));
+        if (_storageInfo === 'busy') { r.appendChild(U.el('div', 'a-url', 'Kontrol ediliyor…')); }
         else if (_storageInfo) {
             var inf = _storageInfo;
             var line = function (t) { r.appendChild(U.el('div', 'a-url', t)); };
@@ -1732,13 +1733,13 @@
         wrap.appendChild(r);
         if (dbOn) {   // (tidying up: only while it's used)
             var tidy = U.el('div', 'addon-item focusable');
-            tidy.appendChild(U.el('div', 'a-name', 'Tidy up the TV’s database'));
-            tidy.appendChild(U.el('div', 'a-url', 'Gives back the space of old versions of what StremioK saved, which the TV’s database keeps (StremioK’s data stays). Done on its own when they take over half of what the TV allows'));
+            tidy.appendChild(U.el('div', 'a-name', 'TV veritabanını düzenle'));
+            tidy.appendChild(U.el('div', 'a-url', 'Eski sürümlerin kapladığı alanı geri kazanır (StremioK verileriniz korunur)'));
             tidy.__onselect = function () {
                 if (!U.bigStore || !U.bigStore.tidy) { return; }
-                U.toast('Tidying up the TV’s database…');
+                U.toast('TV veritabanı düzenleniyor…');
                 U.bigStore.tidy().then(function (res) {
-                    U.toast(!res ? 'Couldn’t tidy it up (Diagnostics › Logs says why)' : res.before != null && res.after != null ? 'The TV’s database: ' + fmtBytes(res.before) + ' → ' + fmtBytes(res.after) : 'Tidied up');
+                    U.toast(!res ? 'Düzenlenemedi (Tanılama › Günlükler’e bakın)' : res.before != null && res.after != null ? 'TV veritabanı: ' + fmtBytes(res.before) + ' → ' + fmtBytes(res.after) : 'Düzenlendi');
                     _storageInfo = null;
                     if (_settingsSection === 'storage') { renderSettings(); }
                 });
@@ -1746,10 +1747,10 @@
             wrap.appendChild(tidy);
         }
         var clr = U.el('div', 'addon-item focusable');
-        clr.appendChild(U.el('div', 'a-name', 'Clear saved copies'));
-        clr.appendChild(U.el('div', 'a-url', 'Home’s saved rows, IPTV playlist copies, saved TV guides, the USB index: made again when needed (playlists and guides download again)'));
+        clr.appendChild(U.el('div', 'a-name', 'Kayıtlı kopyaları temizle'));
+        clr.appendChild(U.el('div', 'a-url', 'Ana sayfa satırları, IPTV liste kopyaları, TV rehberleri, USB dizini (gerektiğinde yeniden oluşturulur)'));
         clr.__onselect = function () {
-            confirm('Clear the copies StremioK can make again (Home rows, playlist copies, TV guides, USB index)?', 'Clear', function () {
+            confirm('Yeniden oluşturulabilen kayıtlı kopyalar temizlensin mi (Ana sayfa satırları, liste kopyaları, TV rehberleri, USB dizini)?', 'Temizle', function () {
                 U.bigStore.keys().then(function (ks) {
                     return Promise.all(ks.filter(function (k) { return /^stremiok\.(homecache|local\.index|iptv\.cache\.)/.test(k); }).map(function (k) { return U.bigStore.remove(k); }));
                 }).then(function () {
@@ -1758,7 +1759,7 @@
                     if (typeof EPG !== 'undefined' && EPG.reset) { EPG.reset(); }
                     if (typeof LocalMedia !== 'undefined') { LocalMedia.clearIndex(); }
                     _storageInfo = null;
-                    U.toast('Saved copies cleared');
+                    U.toast('Kayıtlı kopyalar temizlendi');
                     renderSettings();
                 });
             });
@@ -1768,10 +1769,10 @@
 
     // How long this launch (and the one before) took to get going, from when the TV
     // started loading the app.
-    var STARTUP_STEPS = [['css', 'stylesheet'], ['firstScreen', 'first screen'], ['addons', 'addons'], ['firstCard', 'first title']];
+    var STARTUP_STEPS = [['css', 'stil dosyası'], ['firstScreen', 'ilk ekran'], ['addons', 'eklentiler'], ['firstCard', 'ilk yapım']];
     function startupText(m) {
         var parts = [];
-        STARTUP_STEPS.forEach(function (st) { if (m && typeof m[st[0]] === 'number') { parts.push(st[1] + ' ' + (m[st[0]] / 1000).toFixed(1) + ' s'); } });
+        STARTUP_STEPS.forEach(function (st) { if (m && typeof m[st[0]] === 'number') { parts.push(st[1] + ' ' + (m[st[0]] / 1000).toFixed(1) + ' sn'); } });
         return parts.join('   ·   ');
     }
     function startupLines(wrap) {
@@ -1779,9 +1780,9 @@
         var now = startupText(U.startupMarks()), before = startupText(U.startupMarks(true));
         if (!now && !before) { return; }
         var r = U.el('div', 'addon-item focusable startup-row');
-        r.appendChild(U.el('div', 'a-name', 'Startup'));
-        if (now) { r.appendChild(U.el('div', 'a-url', 'This launch: ' + now)); }
-        if (before) { r.appendChild(U.el('div', 'a-url', 'Launch before: ' + before)); }
+        r.appendChild(U.el('div', 'a-name', 'Başlangıç'));
+        if (now) { r.appendChild(U.el('div', 'a-url', 'Bu açılış: ' + now)); }
+        if (before) { r.appendChild(U.el('div', 'a-url', 'Önceki açılış: ' + before)); }
         wrap.appendChild(r);
     }
 
@@ -1790,16 +1791,16 @@
     var _appsFocus = null;   // { id, ctl } to focus after a change
     var _appsAll = false;    // the add list includes hidden (system) apps
     function settingsAppShortcuts(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Streaming apps'));
+        wrap.appendChild(U.el('h2', null, 'Akış uygulamaları'));
         if (!canListApps()) {
-            wrap.appendChild(U.el('div', 'hint', 'Only on the TV: this install can\'t see or open the TV\'s apps.'));
+            wrap.appendChild(U.el('div', 'hint', 'Yalnızca TV’de: bu kurulum TV uygulamalarını göremiyor veya açamıyor.'));
             focusSettings();
             return;
         }
-        wrap.appendChild(U.el('div', 'hint feeds-hint', 'A title\'s "where to watch" sources open these apps. Most are found by name; list one only where the TV has several for a service (like Netflix). OK on one of yours removes it.'));
+        wrap.appendChild(U.el('div', 'hint feeds-hint', 'Bir yapımın “nerede izlenir” kaynakları bu uygulamaları açar. Kaldırmak için birine OK basın.'));
         function redo(id, ctl) { _appsFocus = { id: id, ctl: ctl }; renderSettings(); }
         var mine = TVApps.shortcuts(), nameOf = {};
-        if (!mine.length) { wrap.appendChild(U.el('div', 'hint', 'None listed yet: pick apps below.')); }
+        if (!mine.length) { wrap.appendChild(U.el('div', 'hint', 'Henüz eklenen yok: aşağıdan uygulama seçin.')); }
         mine.forEach(function (a, i) {
             var r = U.el('div', 'addon-item focusable app-mine');
             r.setAttribute('data-fk', a.id); r.setAttribute('data-ctl', 'name');
@@ -1808,14 +1809,14 @@
             r.appendChild(nameOf[a.id]);
             r.__onselect = function () {
                 TVApps.remove(a.id);
-                U.toast(a.name + ' removed', 1500);
+                U.toast(a.name + ' kaldırıldı', 1500);
                 var next = mine[i + 1] || mine[i - 1];   // focus stays in the list
                 redo(next ? next.id : null, next ? 'name' : 'add');
             };
             wrap.appendChild(r);
         });
-        wrap.appendChild(U.el('div', 'formats-group', 'Add an app'));
-        var status = U.el('div', 'hint', 'Reading this TV\'s apps…');
+        wrap.appendChild(U.el('div', 'formats-group', 'Uygulama ekle'));
+        var status = U.el('div', 'hint', 'TV’deki uygulamalar okunuyor…');
         wrap.appendChild(status);
         function focusNow() {
             var want = _appsFocus, pref = null;
@@ -1883,41 +1884,41 @@
         }, function (e) { done({ error: e.message }); });
     }
     function launchTvApp(a) {
-        TVApps.launch(a).then(null, function (e) { U.toast('Couldn\'t open ' + a.name + ': ' + e.message, 4000); });
+        TVApps.launch(a).then(null, function (e) { U.toast(a.name + ' açılamadı: ' + e.message, 4000); });
     }
     // Returns the first app row (to focus), if the list is showing.
     function tvAppsSection(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Diagnostics  ›  Installed apps'));
+        wrap.appendChild(U.el('h2', null, 'Tanılama  ›  Yüklü uygulamalar'));
         if (!canListApps()) {
-            wrap.appendChild(U.el('div', 'hint', 'Only on the TV: this install can\'t see the TV\'s apps.'));
+            wrap.appendChild(U.el('div', 'hint', 'Yalnızca TV’de: bu kurulum TV uygulamalarını göremiyor.'));
             return null;
         }
         if (!_tvApps) {
             var show = U.el('div', 'addon-item focusable');
-            show.appendChild(U.el('div', 'a-name', 'Show installed apps'));
-            show.appendChild(U.el('div', 'a-url', 'Their names and IDs, as the TV reports them'));
+            show.appendChild(U.el('div', 'a-name', 'Yüklü uygulamaları göster'));
+            show.appendChild(U.el('div', 'a-url', 'TV’nin bildirdiği adlar ve kimlikler'));
             show.__onselect = function () { readTvApps(false); };
             wrap.appendChild(show);
             return null;
         }
         if (_tvApps.error) {
-            wrap.appendChild(U.el('div', 'hint', 'The TV didn\'t list its apps: ' + _tvApps.error));
+            wrap.appendChild(U.el('div', 'hint', 'TV uygulamalarını listelemedi: ' + _tvApps.error));
             return null;
         }
-        wrap.appendChild(U.el('div', 'hint', _tvApps.list.length + ' app' + (_tvApps.list.length === 1 ? '' : 's') +
-            (_tvApps.all ? ', including hidden ones' : '') + '. OK on one opens it (to check StremioK can launch it).'));
+        wrap.appendChild(U.el('div', 'hint', _tvApps.list.length + ' uygulama' +
+            (_tvApps.all ? ' (gizli olanlar dahil)' : '') + '. Birine OK basarak açabilirsiniz.'));
         var first = null;
         _tvApps.list.forEach(function (a) {
             var r = U.el('div', 'addon-item focusable diag-row');
             r.appendChild(U.el('div', 'a-name', a.name));
-            r.appendChild(U.el('div', 'a-url', a.id + (a.version ? '   ·   version ' + a.version : '')));
+            r.appendChild(U.el('div', 'a-url', a.id + (a.version ? '   ·   sürüm ' + a.version : '')));
             r.__onselect = function () { launchTvApp(a); };
             wrap.appendChild(r);
             if (!first) { first = r; }
         });
         if (!_tvApps.all && _tvApps.hidden > 0) {
             var more = U.el('div', 'addon-item focusable');
-            more.appendChild(U.el('div', 'a-name', 'Also show ' + _tvApps.hidden + ' hidden (system) app' + (_tvApps.hidden === 1 ? '' : 's')));
+            more.appendChild(U.el('div', 'a-name', _tvApps.hidden + ' gizli (sistem) uygulamayı da göster'));
             more.__onselect = function () { readTvApps(true); };
             wrap.appendChild(more);
         }
@@ -1929,36 +1930,36 @@
     // that can search, IPTV as one per type). ▲/▼ moves one; OK on its name shows / hides it.
     // 'menu': the top menu between Watching and Settings (the tabs, Discover, Search: ViewParts'
     // menuOrder); OK on a tab shows / hides it, Discover and Search always show.
-    var MENU_FIXED = { discover: 'Discover', search: 'Search' };
+    var MENU_FIXED = { discover: 'Keşfet', search: 'Ara' };
     function menuHidden(k) { return !MENU_FIXED[k] && (Stremio.getPrefs().hiddenTabs || []).indexOf(k) !== -1; }
     var FEED_KINDS = {
-        menu: { section: 'menuorder', title: 'Appearance  ›  Menu', hint: 'Watching comes first and Settings last: ⇈ ▲ ▼ ⇊ put the rest in your order · OK on a tab shows/hides it.',
+        menu: { section: 'menuorder', title: 'Görünüm  ›  Menü', hint: 'İzleniyor ilk, Ayarlar son sıradadır: ⇈ ▲ ▼ ⇊ ile kalanları sıralayın · OK ile göster/gizle.',
             list: function () {
                 return Promise.resolve(V.menuOrder().map(function (k) {
                     var t = (V.HOME_TABS || []).filter(function (x) { return x.key === k; })[0];
-                    return { key: k, name: MENU_FIXED[k] || (t ? t.label : k) + (k === 'local' ? ' (with a USB drive in)' : k === 'guide' ? ' (once a TV guide is read)' : '') };
+                    return { key: k, name: MENU_FIXED[k] || (t ? t.label : k) + (k === 'local' ? ' (USB sürücü takılıysa)' : k === 'guide' ? ' (TV rehberi okunduğunda)' : '') };
                 }));
             },
             keyOf: function (x) { return x.key; },
             move: function (k, d) { V.moveMenuItem(k, d); markHomeDirty(); return Promise.resolve(); },
             toggle: function (k) {
-                if (MENU_FIXED[k]) { U.toast(MENU_FIXED[k] + ' is always in the menu'); return; }
+                if (MENU_FIXED[k]) { U.toast(MENU_FIXED[k] + ' her zaman menüdedir'); return; }
                 var now = (Stremio.getPrefs().hiddenTabs || []).filter(function (x) { return x !== k; });
                 if (!menuHidden(k)) { now.push(k); }
                 Stremio.setPref('hiddenTabs', now);
                 markHomeDirty();
             },
             hidden: menuHidden },
-        home: { section: 'feeds', title: 'Appearance  ›  Home feeds', hint: '▲/▼ reorder a feed · OK on the name shows/hides it on Home.',
+        home: { section: 'feeds', title: 'Görünüm  ›  Ana sayfa akışları', hint: '▲/▼ ile akışı sıralayın · OK ile Ana sayfada gösterin/gizleyin.',
             list: function () { return Stremio.listCatalogsOrdered(); }, keyOf: function (c) { return Stremio.catalogKey(c); },
             move: function (k, d) { return Stremio.moveFeed(k, d); }, toggle: function (k) { Stremio.toggleFeed(k); },
             hidden: function (k) { return Stremio.isFeedHidden(k); } },
-        search: { section: 'searchfeeds', title: 'Appearance  ›  Search results', hint: '▲/▼ reorder the Search rows · OK on the name shows/hides one in Search.',
+        search: { section: 'searchfeeds', title: 'Görünüm  ›  Arama sonuçları', hint: '▲/▼ ile arama satırlarını sıralayın · OK ile Aramada gösterin/gizleyin.',
             list: function () { return Stremio.searchSourcesOrdered(); }, keyOf: function (src) { return src.key; },
             move: function (k, d) { return Stremio.moveSearchFeed(k, d); }, toggle: function (k) { Stremio.toggleSearchFeed(k); },
             hidden: function (k) { return Stremio.isSearchFeedHidden(k); } },
-        ranking: { section: 'ranking', title: 'Playback  ›  Source ranking', off: 'off',
-            hint: 'Sources are ordered by these, top first: ▲/▼ moves one, OK turns it off or on. Resolution at the top groups the list by resolution. Your addons are below.',
+        ranking: { section: 'ranking', title: 'Oynatma  ›  Kaynak sıralaması', off: 'kapalı',
+            hint: 'Kaynaklar yukarıdan aşağıya bu sırayla düzenlenir: ▲/▼ ile taşıyın, OK ile açın/kapatın. Çözünürlük en üstteyse liste çözünürlüğe göre gruplanır.',
             list: function () { return Promise.resolve(Stremio.getRanking().criteria); }, keyOf: function (c) { return c.key; },
             move: function (k, d) { Stremio.moveRanking(k, d); return Promise.resolve(); }, toggle: function (k) { Stremio.toggleRanking(k); },
             hidden: function (k) { return !Stremio.getRanking().criteria.some(function (c) { return c.key === k && c.on; }); },
@@ -1966,91 +1967,91 @@
                 var played = Stremio.getRanking().played;
                 var r = U.el('div', 'addon-item focusable cfg-row feed-extra');
                 r.setAttribute('data-fk', 'played'); r.setAttribute('data-ctl', 'extra');
-                r.appendChild(U.el('div', 'a-name', 'Played before first:  ' + (played ? 'On' : 'Off')));
-                r.appendChild(U.el('div', 'a-url', (played ? 'Sources you played for a title (for a series, its release) come before the resolution groups'
-                    : 'Sources you played rank like any other') + '   ·   OK to turn ' + (played ? 'off' : 'on')));
+                r.appendChild(U.el('div', 'a-name', 'Daha önce oynatılanlar önce:  ' + (played ? 'Açık' : 'Kapalı')));
+                r.appendChild(U.el('div', 'a-url', (played ? 'Bir yapım için oynattığınız kaynaklar çözünürlük gruplarından önce gelir'
+                    : 'Oynattığınız kaynaklar diğerleri gibi sıralanır') + '   ·   ' + (played ? 'kapatmak' : 'açmak') + ' için OK'));
                 r.__onselect = function () { Stremio.setPlayedFirst(!played); refeed('ranking', 'played', 'extra'); };
                 wrap.appendChild(r);
                 // direct links only: the sources the TV can't play left out of the list
                 var hideUn = Stremio.getPrefs().hideUnplayable;
                 var un = U.el('div', 'addon-item focusable cfg-row feed-extra');
                 un.setAttribute('data-fk', 'unplayable'); un.setAttribute('data-ctl', 'extra');
-                un.appendChild(U.el('div', 'a-name', 'Sources the TV can’t play:  ' + (hideUn ? 'Hidden' : 'Shown')));
-                un.appendChild(U.el('div', 'a-url', (hideUn ? 'Left out (torrents, links it can’t open): direct links only; where-to-watch apps stay'
-                    : 'Listed, dimmed, at the bottom (torrents, links it can’t open)') + '   ·   OK to ' + (hideUn ? 'show them' : 'hide them')));
+                un.appendChild(U.el('div', 'a-name', 'TV’nin oynatamadığı kaynaklar:  ' + (hideUn ? 'Gizli' : 'Gösteriliyor')));
+                un.appendChild(U.el('div', 'a-url', (hideUn ? 'Hariç tutulur (torrentler, açılamayan bağlantılar): yalnızca doğrudan bağlantılar'
+                    : 'En altta soluk olarak listelenir') + '   ·   ' + (hideUn ? 'göstermek' : 'gizlemek') + ' için OK'));
                 un.__onselect = function () { Stremio.setPref('hideUnplayable', !hideUn); refeed('ranking', 'unplayable', 'extra'); };
                 wrap.appendChild(un);
                 // skip the source list: Play plays the top source at once
                 var skipList = Stremio.getPrefs().skipSourceList;
                 var sl = U.el('div', 'addon-item focusable cfg-row feed-extra');
                 sl.setAttribute('data-fk', 'skiplist'); sl.setAttribute('data-ctl', 'extra');
-                sl.appendChild(U.el('div', 'a-name', 'Skip the source list:  ' + (skipList ? 'On' : 'Off')));
-                sl.appendChild(U.el('div', 'a-url', (skipList ? '▶ Play, OK on an episode and ▶ Play SxEx play the top source at once (hold OK on an episode › Details for the list)'
-                    : '▶ Play and OK on an episode show the sources to pick from') + '   ·   OK to turn ' + (skipList ? 'off' : 'on')));
+                sl.appendChild(U.el('div', 'a-name', 'Kaynak listesini atla:  ' + (skipList ? 'Açık' : 'Kapalı')));
+                sl.appendChild(U.el('div', 'a-url', (skipList ? '▶ Oynat doğrudan en iyi kaynağı başlatır'
+                    : '▶ Oynat seçmeniz için kaynak listesini açar') + '   ·   ' + (skipList ? 'kapatmak' : 'açmak') + ' için OK'));
                 sl.__onselect = function () { Stremio.setPref('skipSourceList', !skipList); refeed('ranking', 'skiplist', 'extra'); };
                 wrap.appendChild(sl);
                 // a source that doesn't start: the next one
                 var nextOn = Stremio.getPrefs().nextOnFail;
                 var nx = U.el('div', 'addon-item focusable cfg-row feed-extra');
                 nx.setAttribute('data-fk', 'nextonfail'); nx.setAttribute('data-ctl', 'extra');
-                nx.appendChild(U.el('div', 'a-name', 'The next source if one doesn’t start:  ' + (nextOn ? 'On' : 'Off')));
-                nx.appendChild(U.el('div', 'a-url', (nextOn ? 'A source the TV refuses, or that hasn’t started after 45 s, gives way to the next best one (up to 3 more)'
-                    : 'A source that doesn’t start takes you back to the list') + '   ·   OK to turn ' + (nextOn ? 'off' : 'on')));
+                nx.appendChild(U.el('div', 'a-name', 'Biri başlamazsa sonraki kaynak:  ' + (nextOn ? 'Açık' : 'Kapalı')));
+                nx.appendChild(U.el('div', 'a-url', (nextOn ? 'Reddedilen veya 45 sn’de başlamayan kaynak yerine sıradaki en iyi denenir (en fazla 3)'
+                    : 'Başlamayan kaynakta listeye dönülür') + '   ·   ' + (nextOn ? 'kapatmak' : 'açmak') + ' için OK'));
                 nx.__onselect = function () { Stremio.setPref('nextOnFail', !nextOn); refeed('ranking', 'nextonfail', 'extra'); };
                 wrap.appendChild(nx);
                 // size limits: movies and series apart
-                [['movie', 'Movies’ sizes'], ['series', 'Series’ sizes (an episode)']].forEach(function (k) { wrap.appendChild(sizeRow(k[0], k[1])); });
+                [['movie', 'Film boyutları'], ['series', 'Dizi boyutları (bölüm)']].forEach(function (k) { wrap.appendChild(sizeRow(k[0], k[1])); });
                 // your words: sources with one of them at the bottom, for every title
                 var words = Stremio.getPrefs().hideWords;
                 var w = U.el('div', 'addon-item focusable cfg-row feed-extra');
                 w.setAttribute('data-fk', 'words'); w.setAttribute('data-ctl', 'extra');
-                w.appendChild(U.el('div', 'a-name', 'Hide sources with these words:  ' + (words.length ? words.join(', ') : 'None')));
-                w.appendChild(U.el('div', 'a-url', 'A source with one of them in its name, description or file name (a whole word: “CAM” isn’t in “CAMERA”) goes to the bottom, for every title   ·   OK to change'));
+                w.appendChild(U.el('div', 'a-name', 'Şu kelimeleri içeren kaynakları gizle:  ' + (words.length ? words.join(', ') : 'Yok')));
+                w.appendChild(U.el('div', 'a-url', 'Adında, açıklamasında veya dosya adında bu kelimelerden biri geçen kaynaklar en alta gider   ·   değiştirmek için OK'));
                 w.__onselect = function () {
-                    App.openEntry({ title: 'Hide sources with these words', value: words.join(', '), placeholder: 'CAM, HDTS, TELESYNC',
-                        hint: 'Words separated by commas, capitals or not. Sources with one go to the bottom and are never picked on their own. Leave it empty for none.',
+                    App.openEntry({ title: 'Kaynak gizleme kelimeleri', value: words.join(', '), placeholder: 'CAM, HDTS, TELESYNC',
+                        hint: 'Virgülle ayrılmış kelimeler (büyük/küçük harf fark etmez). Boş bırakırsanız hiçbiri gizlenmez.',
                         validate: function () { return null; },
                         onConfirm: function (v) { App.back(); Stremio.setHideWords(v); refeed('ranking', 'words', 'extra'); } });
                 };
                 wrap.appendChild(w);
-                wrap.appendChild(U.el('div', 'formats-group', 'Then, in this order'));
+                wrap.appendChild(U.el('div', 'formats-group', 'Sonra, bu sırayla'));
             },
             after: function (wrap) {
                 var r = U.el('div', 'addon-item focusable feed-extra');
                 r.setAttribute('data-fk', 'reset'); r.setAttribute('data-ctl', 'extra');
-                r.appendChild(U.el('div', 'a-name', 'Restore defaults'));
-                r.appendChild(U.el('div', 'a-url', 'Played before first; then resolution, not yet cached last, release type, HDR before SDR, Feed sources order, each addon\'s own order (your addons stay as they are)'));
-                r.__onselect = function () { Stremio.resetRanking(); refeed('ranking', 'reset', 'extra'); U.toast('Source ranking restored'); };
+                r.appendChild(U.el('div', 'a-name', 'Varsayılanları geri yükle'));
+                r.appendChild(U.el('div', 'a-url', 'Önce oynatılanlar; ardından çözünürlük, önbellekte olmayanlar sonda, sürüm türü, HDR, eklenti sırası'));
+                r.__onselect = function () { Stremio.resetRanking(); refeed('ranking', 'reset', 'extra'); U.toast('Kaynak sıralaması sıfırlandı'); };
                 wrap.appendChild(r);
                 // The addons that provide sources (Feed sources): their order, and on / off
-                wrap.appendChild(U.el('div', 'formats-group', 'Addons'));
-                wrap.appendChild(U.el('div', 'hint', 'The addons that give sources: ▲/▼ sets their order, OK turns one off (it isn\'t asked).'));
+                wrap.appendChild(U.el('div', 'formats-group', 'Eklentiler'));
+                wrap.appendChild(U.el('div', 'hint', 'Kaynak sağlayan eklentiler: ▲/▼ ile sıralayın, OK ile kapatın/açın.'));
                 return Stremio.feedSourcesOrdered().then(function (items) {
-                    if (!items.length) { wrap.appendChild(U.el('div', 'hint', 'None of your addons provide sources: add a stream addon in Settings › Content › Addons.')); }
+                    if (!items.length) { wrap.appendChild(U.el('div', 'hint', 'Kaynak sağlayan eklentiniz yok: Ayarlar › İçerik › Eklentiler’den akış eklentisi ekleyin.')); }
                     feedRows(wrap, 'ranking', items, SOURCE_ROWS);
-                }, function () { wrap.appendChild(U.el('div', 'hint', 'Your addons couldn\'t be read just now.')); });
+                }, function () { wrap.appendChild(U.el('div', 'hint', 'Eklentileriniz şu an okunamadı.')); });
             } }
     };
     // Size limits (Settings › Source ranking): smallest, largest and most per hour, for movies or
     // series; OK on the row: which one, then its value.
     var SIZE_CHOICES = {
-        min: { label: 'Smallest', none: 'None', values: [0.1, 0.3, 0.5, 1, 2] },
-        max: { label: 'Largest', none: 'None', values: [2, 4, 8, 15, 20, 30, 50, 80] },
-        perHour: { label: 'Most per hour', none: 'None', values: [1, 1.5, 2, 3, 4, 6, 10], unit: ' an hour' }
+        min: { label: 'En küçük', none: 'Yok', values: [0.1, 0.3, 0.5, 1, 2] },
+        max: { label: 'En büyük', none: 'Yok', values: [2, 4, 8, 15, 20, 30, 50, 80] },
+        perHour: { label: 'Saatlik en fazla', none: 'Yok', values: [1, 1.5, 2, 3, 4, 6, 10], unit: ' / saat' }
     };
     function sizeSummary(L) {
         var bits = [];
-        if (L.min) { bits.push('at least ' + Stremio.gbText(L.min)); }
-        if (L.max) { bits.push('up to ' + Stremio.gbText(L.max)); }
-        if (L.perHour) { bits.push('up to ' + Stremio.gbText(L.perHour) + ' an hour'); }
-        return bits.length ? bits.join(', ') : 'No limits';
+        if (L.min) { bits.push('en az ' + Stremio.gbText(L.min)); }
+        if (L.max) { bits.push('en fazla ' + Stremio.gbText(L.max)); }
+        if (L.perHour) { bits.push('saatte en fazla ' + Stremio.gbText(L.perHour)); }
+        return bits.length ? bits.join(', ') : 'Sınır yok';
     }
     function sizeRow(kind, title) {
         var L = Stremio.getPrefs().sizeLimits[kind];
         var r = U.el('div', 'addon-item focusable cfg-row feed-extra');
         r.setAttribute('data-fk', 'size-' + kind); r.setAttribute('data-ctl', 'extra');
         r.appendChild(U.el('div', 'a-name', title + ':  ' + sizeSummary(L)));
-        r.appendChild(U.el('div', 'a-url', 'Sources outside them go to the bottom (Outside your size limits) and are never picked on their own; a source without a size isn’t held to them   ·   OK to change'));
+        r.appendChild(U.el('div', 'a-url', 'Bu sınırların dışındaki kaynaklar listenin en altına gider   ·   değiştirmek için OK'));
         r.__onselect = function () {
             var which = ['min', 'max', 'perHour'].map(function (w) {
                 var C = SIZE_CHOICES[w];
@@ -2076,7 +2077,7 @@
 
     // The addons list at the bottom of Source ranking (Feed sources). Their keys are
     // prefixed, apart from the criteria's above them.
-    var SOURCE_ROWS = { prefix: 'src:', off: 'off', keyOf: function (x) { return x.key; },
+    var SOURCE_ROWS = { prefix: 'src:', off: 'kapalı', keyOf: function (x) { return x.key; },
         move: function (k, d) { return Stremio.moveFeedSource(k, d); }, toggle: function (k) { Stremio.toggleFeedSource(k); },
         hidden: function (k) { return Stremio.isFeedSourceOff(k); } };
     // ⇈ ▲ ▼ ⇊ for a row of a list you put in order: to the top, one place up, one down, to the
@@ -2103,7 +2104,7 @@
             var btns = orderButtons(function (dir, ctl) { L.move(key, dir).then(function () { refeed(kind, fk, ctl); }); },
                 function (n, ctl) { n.setAttribute('data-fk', fk); n.setAttribute('data-ctl', ctl); });
 
-            var name = U.el('div', 'feed-name focusable', item.name + (hidden ? '   (' + (L.off || 'hidden') + ')' : ''));
+            var name = U.el('div', 'feed-name focusable', item.name + (hidden ? '   (' + (L.off || 'gizli') + ')' : ''));
             name.setAttribute('data-fk', fk); name.setAttribute('data-ctl', 'name');
             name.__onselect = function () { L.toggle(key); refeed(kind, fk, 'name'); };
 
@@ -2119,7 +2120,7 @@
         wrap.appendChild(U.el('div', 'hint feeds-hint', K.hint));
         if (K.before) { K.before(wrap); }
         K.list().then(function (items) {
-            if (!items.length) { wrap.appendChild(U.el('div', 'hint', kind === 'search' ? 'None of your addons can search.' : 'No feeds yet: add catalog addons in Settings › Content › Addons.')); }
+            if (!items.length) { wrap.appendChild(U.el('div', 'hint', kind === 'search' ? 'Eklentilerinizden hiçbiri arama yapamıyor.' : 'Henüz akış yok: Ayarlar › İçerik › Eklentiler’den katalog eklentisi ekleyin.')); }
             feedRows(wrap, kind, items, K);
             return K.after ? K.after(wrap) : null;
         }).then(function () {

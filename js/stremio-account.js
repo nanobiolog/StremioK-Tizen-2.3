@@ -19,7 +19,7 @@ var StremioAccount = (function () {
     function start() {
         return U.getJSON(LINK + 'create?type=Create', 15000, 65536).then(function (r) {
             var x = (r && r.result) || r || {};
-            if (!/^[A-Za-z0-9]{2,16}$/.test(x.code || '') || !U.parseUrl(x.link)) { throw new Error('Stremio didn’t give a code'); }
+            if (!/^[A-Za-z0-9]{2,16}$/.test(x.code || '') || !U.parseUrl(x.link)) { throw new Error('Stremio bir kod vermedi'); }
             return { code: x.code, link: x.link };
         });
     }
@@ -30,7 +30,7 @@ var StremioAccount = (function () {
         return new Promise(function (resolve, reject) {
             function ask() {
                 if (stopped && stopped()) { reject(new Error('stopped')); return; }
-                if (Date.now() > until) { reject(new Error('The code expired: try again')); return; }
+                if (Date.now() > until) { reject(new Error('Kodun süresi doldu: tekrar deneyin')); return; }
                 U.getJSON(LINK + 'read?type=Read&code=' + encodeURIComponent(code), 15000, 65536).then(function (r) {
                     var key = r && r.result && r.result.authKey;
                     if (typeof key === 'string' && key && key.length < 200) { if (stopped && stopped()) { signOut(key); reject(new Error('stopped')); return; } resolve(key); return; }
@@ -48,29 +48,29 @@ var StremioAccount = (function () {
             return NativeBridge.getText(API + method, 20000, 8 * MAX_BYTES, null, { 'Content-Type': 'application/json' }, JSON.stringify(body)).then(function (text) {
                 var data = JSON.parse(text);
                 if (data && Object.prototype.hasOwnProperty.call(data, 'result')) { return data.result; }
-                throw new Error('Stremio rejected this session. Reconnect in Settings.');
+                throw new Error('Stremio bu oturumu reddetti. Ayarlar’dan yeniden bağlanın.');
             });
         }
         return new Promise(function (resolve, reject) {
             var xhr = new XMLHttpRequest(), done = false;
-            try { xhr.open('POST', API + method, true); } catch (e) { reject(new Error('couldn’t reach Stremio')); return; }
+            try { xhr.open('POST', API + method, true); } catch (e) { reject(new Error('Stremio’ya ulaşılamadı')); return; }
             xhr.timeout = 20000;
             xhr.setRequestHeader('Content-Type', 'application/json');
             xhr.onprogress = function (ev) {   // (an answer over MAX_BYTES: stopped as it arrives, as every other request is)
-                if (!done && ev && ev.loaded > MAX_BYTES) { done = true; try { xhr.abort(); } catch (e) {} reject(new Error('too large an answer')); }
+                if (!done && ev && ev.loaded > MAX_BYTES) { done = true; try { xhr.abort(); } catch (e) {} reject(new Error('Yanıt çok büyük')); }
             };
             xhr.onreadystatechange = function () {
                 if (xhr.readyState !== 4 || done) { return; }
                 done = true;
                 var text = '' + (xhr.responseText || ''), data = null;
-                if (text.length > MAX_BYTES) { reject(new Error('too large an answer')); return; }
+                if (text.length > MAX_BYTES) { reject(new Error('Yanıt çok büyük')); return; }
                 try { data = JSON.parse(text); } catch (e2) { data = null; }
                 if (xhr.status >= 200 && xhr.status < 300 && data && data.result) { resolve(data.result); return; }
                 reject(new Error((data && data.error && data.error.message) || ('HTTP ' + xhr.status)));
             };
-            xhr.ontimeout = function () { if (!done) { done = true; reject(new Error('Stremio didn’t answer')); } };
-            xhr.onerror = function () { if (!done) { done = true; reject(new Error('couldn’t reach Stremio')); } };
-            try { xhr.send(JSON.stringify(body)); } catch (e3) { reject(new Error('couldn’t reach Stremio')); }
+            xhr.ontimeout = function () { if (!done) { done = true; reject(new Error('Stremio yanıt vermedi')); } };
+            xhr.onerror = function () { if (!done) { done = true; reject(new Error('Stremio’ya ulaşılamadı')); } };
+            try { xhr.send(JSON.stringify(body)); } catch (e3) { reject(new Error('Stremio’ya ulaşılamadı')); }
         });
     }
     // The account's addons StremioK can use: [{ url, name, description }] (a link on the
@@ -134,7 +134,7 @@ var StremioAccount = (function () {
         var task = Promise.all([addons(key), call('datastoreGet', { authKey: key, collection: 'libraryItem', ids: [], all: true })]).then(function (answers) {
             if (generation !== revision || !session() || session().key !== key) { return; }
             var list = answers[0], items = answers[1];
-            if (!Array.isArray(items)) { throw new Error('Stremio library could not be read'); }
+            if (!Array.isArray(items)) { throw new Error('Stremio kitaplığı okunamadı'); }
             // A bounded local copy, filtered to fields used by this client.
             var clean = items.filter(function (x) { return x && typeof x._id === 'string' && typeof x.name === 'string' && (x.type === 'movie' || x.type === 'series'); }).slice(0, 1000).map(function (x) {
                 return { _id: x._id.slice(0, 200), name: x.name.slice(0, 200), type: x.type, poster: U.cardImage(x.poster, 'poster'), posterShape: x.posterShape, removed: !!x.removed, temp: !!x.temp, _mtime: x._mtime, state: StremioHistory.cleanState(x.state) };
@@ -143,7 +143,7 @@ var StremioAccount = (function () {
             var watchedBudget = 1000000;
             clean.forEach(function (x) { if (x.state.watched.length > watchedBudget) { x.state.watched = ''; } watchedBudget -= x.state.watched.length; });
             var libraryChanged = JSON.stringify(clean) !== JSON.stringify(U.store.get(LIBRARY_KEY, []));
-            if (libraryChanged && U.store.set(LIBRARY_KEY, clean) === false) { throw new Error('The TV could not save your library'); }
+            if (libraryChanged && U.store.set(LIBRARY_KEY, clean) === false) { throw new Error('TV kitaplığınızı kaydedemedi'); }
             var changed = false, installed = Stremio.getAddonUrls();
             list.forEach(function (a) { if (installed.indexOf(a.url) !== -1) { return; } var added = Stremio.addAddon(a.url); if (added) { Stremio.setAddonOrigin(added, 'stremio'); changed = true; } });
             saved.syncedAt = Date.now(); U.store.set(SESSION_KEY, saved); syncError = false;
@@ -152,25 +152,25 @@ var StremioAccount = (function () {
             notify({ addonsChanged: changed, libraryChanged: libraryChanged });
             return (changed ? Stremio.refreshAddons() : Promise.resolve()).then(function () { return { addonsChanged: changed, libraryChanged: libraryChanged }; });
         });
-        syncing = task.then(function (r) { if (syncing === wrapped) { syncing = null; } return r; }, function () { if (generation === revision) { syncError = true; notify(); } if (syncing === wrapped) { syncing = null; } throw new Error('Sync failed. Your saved TV library is still available.'); });
+        syncing = task.then(function (r) { if (syncing === wrapped) { syncing = null; } return r; }, function () { if (generation === revision) { syncError = true; notify(); } if (syncing === wrapped) { syncing = null; } throw new Error('Eşitleme başarısız oldu. Kayıtlı TV kitaplığınız kullanılabilir durumda.'); });
         var wrapped = syncing;
         return syncing;
     }
     function connect(key, stopped) {
-        if (typeof key !== 'string' || !key || key.length >= 200) { return Promise.reject(new Error('Invalid Stremio session')); }
+        if (typeof key !== 'string' || !key || key.length >= 200) { return Promise.reject(new Error('Geçersiz Stremio oturumu')); }
         var generation = revision;
         return call('getUser', { type: 'GetUser', authKey: key }).then(function (user) {
-            if (generation !== revision || (stopped && stopped())) { signOut(key); throw new Error('Sign-in cancelled'); }
+            if (generation !== revision || (stopped && stopped())) { signOut(key); throw new Error('Giriş iptal edildi'); }
             var old = session(), label = user && (user.email || user.fullname || user.name);
-            if (!user || typeof user !== 'object') { signOut(key); throw new Error('Stremio did not confirm your account'); }
-            if (U.store.set(SESSION_KEY, { key: key, label: typeof label === 'string' ? label.slice(0, 120) : 'Stremio account', syncedAt: 0 }) === false) { signOut(key); throw new Error('The TV could not save your session'); }
+            if (!user || typeof user !== 'object') { signOut(key); throw new Error('Stremio hesabınızı doğrulamadı'); }
+            if (U.store.set(SESSION_KEY, { key: key, label: typeof label === 'string' ? label.slice(0, 120) : 'Stremio hesabı', syncedAt: 0 }) === false) { signOut(key); throw new Error('TV oturumunuzu kaydedemedi'); }
             revision++; syncing = null; U.store.remove(LIBRARY_KEY); syncError = false;
             if (old && old.key !== key) { signOut(old.key); }
             notify();
             return sync().then(function (changes) {
                 if ((stopped && stopped()) || !session() || session().key !== key) {
                     if (session() && session().key === key) { disconnect(); }
-                    throw new Error('Sign-in cancelled');
+                    throw new Error('Giriş iptal edildi');
                 }
                 return changes;
             });

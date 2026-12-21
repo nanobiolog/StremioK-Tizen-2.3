@@ -68,7 +68,7 @@
         setAudioTrack(tracks[pos].index);
         _audioIdx = tracks[pos].index;
         U.log('player', 'Audio picked before playback (Quick): ' + audioLabel(tracks[pos], pos));
-        U.toast('Audio: ' + audioLabel(tracks[pos], pos));
+        U.toast('Ses: ' + audioLabel(tracks[pos], pos));
         return true;
     }
 
@@ -135,7 +135,7 @@
         var tracks = getAudioTracks();
         _audioIdx = playingAudioIndex(tracks);
         var pos = preferredPos(tracks);
-        if (pos >= 0 && tracks[pos].index !== _audioIdx) { selectAudio(tracks[pos].index, 'Audio: ' + audioLabel(tracks[pos], pos)); }
+        if (pos >= 0 && tracks[pos].index !== _audioIdx) { selectAudio(tracks[pos].index, 'Ses: ' + audioLabel(tracks[pos], pos)); }
     }
     // The track to play (its position in tracks), or -1: leave the one playing.
     function preferredPos(tracks) {
@@ -183,8 +183,8 @@
         var lang = info && infoLang(info);
         var ch = info && (info.channels || info.channel);
         var parts = [];
-        parts.push((lang && lang !== 'und' && lang !== '') ? lang : ('Audio ' + (n + 1)));
-        if (ch) { parts.push(ch + 'ch'); }
+        parts.push((lang && lang !== 'und' && lang !== '') ? lang : ('Ses ' + (n + 1)));
+        if (ch) { parts.push(ch + ' kanal'); }
         return parts.join('  ·  ');
     }
     // Menu wording: "English  ·  6ch  ·  EAC3  (eng)"; the raw tag keeps regional
@@ -192,8 +192,8 @@
     function audioMenuLabel(tr, n) {
         var info = trackInfo(tr), lang = infoLang(info);
         var ch = info.channels || info.channel, codec = info.fourCC || info.codec || '';
-        var parts = [lang && lang !== 'und' ? langName(lang) : 'Audio ' + (n + 1)];
-        if (ch) { parts.push(ch + 'ch'); }
+        var parts = [lang && lang !== 'und' ? langName(lang) : 'Ses ' + (n + 1)];
+        if (ch) { parts.push(ch + ' kanal'); }
         if (codec) { parts.push(('' + codec).toUpperCase()); }
         var label = parts.join('  ·  ');
         return (lang && lang !== 'und' && langName(lang).toLowerCase() !== ('' + lang).toLowerCase()) ? label + '  (' + lang + ')' : label;
@@ -224,7 +224,7 @@
             try { var at = S.videoEl.audioTracks; for (var i = 0; i < at.length; i++) { at[i].enabled = (i === index); } } catch (e3) {}
         }
         _audioIdx = index;
-        U.toast(message || 'Audio track changed');
+        U.toast(message || 'Ses izi değiştirildi');
     }
 
     // A series' episode: the series it's in (its choice of audio carries to the next episodes).
@@ -264,7 +264,7 @@
             return { label: audioMenuLabel(tr, x.n), sel: (tr.index === _audioIdx),
                 run: function () {
                     // re-picking the checked track re-applies it (see selectAudio)
-                    selectAudio(tr.index, 'Audio: ' + audioLabel(tr, x.n), tr.index === _audioIdx);
+                    selectAudio(tr.index, 'Ses: ' + audioLabel(tr, x.n), tr.index === _audioIdx);
                     var info = trackInfo(tr);
                     var sel = { url: S.ctx.url, index: tr.index, lang: infoLang(info), ch: info.channels || info.channel || '' };
                     rememberAudio(S.ctx.id, sel);
@@ -272,7 +272,7 @@
                     closeMenu();
                 } };
         });
-        return { title: 'Audio track', items: items, idx: idx };
+        return { title: 'Ses İzi', items: items, idx: idx };
     }
 
     // ----- for the other parts (and js/player.js) -----

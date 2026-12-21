@@ -148,7 +148,7 @@ var PlayerParts = {};
                 applyAspect(true);
             } catch (e) {
                 U.log('player', 'The TV\'s player couldn\'t be restored after the background: opening the stream again');
-                reopen('Opening the stream again…');
+                reopen('Yayın yeniden açılıyor…');
                 return;
             }
         }
@@ -216,7 +216,7 @@ var PlayerParts = {};
     }
     function chapterLabel(i) {
         var list = chapters(), c = list[i];
-        return c ? (i + 1) + '/' + list.length + '  ·  ' + (c.title || 'Chapter ' + (i + 1)) : '';
+        return c ? (i + 1) + '/' + list.length + '  ·  ' + (c.title || 'Bölüm ' + (i + 1)) : '';
     }
     // A gap in the bar where each chapter starts (but the first), as on YouTube; redrawn
     // only when the chapters or the length change.
@@ -318,12 +318,12 @@ var PlayerParts = {};
                 var t = Date.now() / 1000;
                 U.byId('osd-bar').style.display = '';
                 U.byId('osd-progress').style.width = Math.max(0, Math.min(100, Math.round((t - g.now.start) / (g.now.stop - g.now.start) * 100))) + '%';
-                cur.textContent = '● LIVE   ' + clock(g.now.start) + '–' + clock(g.now.stop) + '   ' + g.now.title;
-                U.byId('osd-dur').textContent = g.next ? 'Next  ' + clock(g.next.start) + '   ' + g.next.title : '';
+                cur.textContent = '● CANLI   ' + clock(g.now.start) + '–' + clock(g.now.stop) + '   ' + g.now.title;
+                U.byId('osd-dur').textContent = g.next ? 'Sonraki  ' + clock(g.next.start) + '   ' + g.next.title : '';
                 return;
             }
             U.byId('osd-bar').style.display = 'none';
-            cur.textContent = '● LIVE';
+            cur.textContent = '● CANLI';
             U.byId('osd-dur').textContent = '';
             return;
         }
@@ -377,7 +377,7 @@ var PlayerParts = {};
         Object.keys(old).forEach(function (k) { if (!/^_(relay|relayFor|relayCc|ccOffer|liveChecked)$/.test(k)) { ctx[k] = old[k]; } });
         ctx.switching = true;
         play(ctx, _onExit);
-        U.spinner(true, 'Opening it as ' + (fmt === 'hls' ? 'HLS' : 'MPEG-TS') + '…');
+        U.spinner(true, (fmt === 'hls' ? 'HLS' : 'MPEG-TS') + ' olarak açılıyor…');
     }
     P.liveFormat = function () { return S.active && S.ctx && S.isLive && S.ctx._ownUrl ? liveFormat(S.ctx.url) : ''; };
     P.setLiveFormat = setLiveFormat;
@@ -432,7 +432,7 @@ var PlayerParts = {};
         // (private viewing, a link played as it is, or one started from a private playback —
         // a video followed from it, another source: nothing recorded, see player-store)
         ctx.private = !ctx.trailer && (ctx.private === true || !!ctx.link || isPrivate());
-        if (ctx.private && !ctx.switching) { U.toast('Private viewing: not tracked', 2500); }
+        if (ctx.private && !ctx.switching) { U.toast('Gizli izleme: kaydedilmiyor', 2500); }
         if (_exitTimer) { clearTimeout(_exitTimer); _exitTimer = null; }
         if (U.crumb) { U.crumb('play ' + (ctx.type || '') + ' ' + (ctx.private ? '(private)' : /^file:/i.test(ctx.url || '') ? 'file .' + ('' + ctx.url).split('.').pop() : ('' + (ctx.url || '')).replace(/^https?:\/\/([^\/?#]+).*$/i, '$1'))); }   // (Diagnostics, after an unexpected close)
         S.active = true; S.cur = 0; S.dur = 0; _bg = null; S.actual = null;
@@ -457,28 +457,28 @@ var PlayerParts = {};
         document.body.style.background = 'transparent';
         showOSD(true);
         renderOSD();   // show the NEW title immediately (not the previous item's)
-        U.spinner(true, ctx.switching ? 'Switching source…' : ctx.initialQualityHeight ? 'Opening stream at ' + ctx.initialQualityHeight + 'p…' : 'Opening stream…');
+        U.spinner(true, ctx.switching ? 'Kaynak değiştiriliyor…' : ctx.initialQualityHeight ? ctx.initialQualityHeight + 'p olarak açılıyor…' : 'Yayın açılıyor…');
 
         if (!ctx.url && ctx.stream && /^[a-f0-9]{40}$/i.test(ctx.stream.infoHash || '') && typeof NativeBridge !== 'undefined') {
             var torrentCancel = _torrentCancel = U.cancelToken();
             var stopTorrentProgress = watchTorrentStartup(torrentCancel);
             S.torrentPreparing = true;
-            U.spinner(true, 'Connecting to torrent peers…');
+            U.spinner(true, 'Torrent eşlerine bağlanılıyor…');
             NativeBridge.prepareTorrent(ctx.stream, torrentCancel).then(function (result) {
                 if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
                 stopTorrentProgress();
                 _torrentCancel = null; S.torrentPreparing = false;
                 ctx.url = result.url; ctx._nativeTorrent = true;
-                U.spinner(true, 'Opening video…');
+                U.spinner(true, 'Video açılıyor…');
                 if (useAV) { startLive(ctx, settle); } else { startHTML5(ctx.url); }
             }).catch(function (error) {
                 if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
                 stopTorrentProgress();
                 _torrentCancel = null; S.torrentPreparing = false;
                 if (!ctx.private && Stremio.sourceHealth) { Stremio.sourceHealth.record(ctx.stream, 'failure'); }
-                var reason = 'Torrent setup did not finish';
+                var reason = 'Torrent hazırlığı tamamlanamadı';
                 if (nextSourceOnFail({ text: reason })) { return; }
-                U.toast(reason + '. Try another source.', 6000);
+                U.toast(reason + '. Başka bir kaynak deneyin.', 6000);
                 exit();
             });
         } else {
@@ -514,7 +514,7 @@ var PlayerParts = {};
                     .filter(function (g) { return g.mode !== 'off'; });
                 S.sponsor = segs;
                 var whole = segs.filter(function (g) { return g.action === 'full'; })[0];
-                if (whole) { U.toast('SponsorBlock: this whole video is marked “' + YouTube.SB_NAMES[whole.cat] + '”', 5000); }
+                if (whole) { U.toast('SponsorBlock: bu videonun tamamı “' + YouTube.SB_NAMES[whole.cat] + '” olarak işaretlenmiş', 5000); }
                 if (!osdHidden()) { renderOSD(); }
             }, function () {});
         }
@@ -581,8 +581,8 @@ var PlayerParts = {};
     }
 
     function updateHint() {
-        var base = S.isLive ? 'OK: Play/Pause' : 'OK: Play/Pause   ←/→: Seek';
-        base += '   UP: Controls   DOWN: Menu   RETURN: Back';
+        var base = S.isLive ? 'OK: Oynat/Duraklat' : 'OK: Oynat/Duraklat   ←/→: Sar';
+        base += '   YUKARI: Kontroller   AŞAĞI: Menü   GERİ: Çıkış';
         var h = U.byId('osd-hint');
         if (h) { h.textContent = base; }
     }
@@ -648,7 +648,7 @@ var PlayerParts = {};
             avplay.setListener({
                 onbufferingstart: function () {
                     if (!S.active || token !== _playToken) { return; }
-                    S.buffering = true; U.spinner(true, S.playStarted ? 'Buffering…' : undefined);
+                    S.buffering = true; U.spinner(true, S.playStarted ? 'Arabelleğe alınıyor…' : undefined);
                 },
                 onbufferingcomplete: function () {
                     if (!S.active || token !== _playToken) { return; }
@@ -690,15 +690,15 @@ var PlayerParts = {};
                         return;
                     }
                     // A live channel that played: its connection dropped → opened again (liveDropped).
-                    if (S.playing && liveReconnects()) { U.log('player', 'Playback error: ' + err + ' (' + where(S.ctx.url) + ')'); liveDropped('Connection lost'); return; }
+                    if (S.playing && liveReconnects()) { U.log('player', 'Playback error: ' + err + ' (' + where(S.ctx.url) + ')'); liveDropped('Bağlantı kesildi'); return; }
                     // A reconnect's try that didn't play → the next try.
-                    if (!S.playing && _reco.tries) { if (!relayFailed()) { liveDropped('Couldn’t reconnect'); } return; }
+                    if (!S.playing && _reco.tries) { if (!relayFailed()) { liveDropped('Yeniden bağlanılamadı'); } return; }
                     // Failed before it ever played (opened, maybe, but nothing shown) → retry / step down / Auto.
                     if (!S.playing && (relayFailed() || tryFallback())) { return; }
                     reportStart(false, err);   // (unless it had already played)
                     U.log('player', 'Playback error: ' + err + ' (' + where(S.ctx && S.ctx.url) + ')');
-                    if (!S.playing) { failedStart('Playback error: ' + err, err); return; }
-                    U.toast('Playback error: ' + err);
+                    if (!S.playing) { failedStart('Oynatma hatası: ' + err, err); return; }
+                    U.toast('Oynatma hatası: ' + err);
                     exitLater();
                 }
             });
@@ -732,17 +732,17 @@ var PlayerParts = {};
                 if (!S.active || token !== _playToken) { return; }
                 U.spinner(false);
                 if (relayFailed()) { return; }
-                if (_reco.tries) { liveDropped('Couldn’t reconnect'); return; }   // (a reconnect's try: the next one)
+                if (_reco.tries) { liveDropped('Yeniden bağlanılamadı'); return; }   // (a reconnect's try: the next one)
                 // Prepare failed → retry / step down / Auto.
                 if (tryFallback()) { return; }
                 U.log('player', 'Could not open: ' + (err && (err.name || err.message || err)) + ' (' + where(url) + ')');
                 reportStart(false, err && (err.name || err.message || err));
-                failedStart('Could not open stream', err && (err.name || err.message || err));
+                failedStart('Yayın açılamadı', err && (err.name || err.message || err));
             });
         } catch (e) {
             U.log('player', 'AVPlay failed: ' + (e && e.message));
             reportStart(false, e && e.message);
-            U.spinner(false); U.toast('AVPlay failed: ' + e.message); exitLater();
+            U.spinner(false); U.toast('AVPlay hatası: ' + e.message); exitLater();
         }
     }
     // What a log entry names: the link, or, playing privately, nothing that says what.
@@ -782,7 +782,7 @@ var PlayerParts = {};
             if (loaded || !S.active || token !== _playToken) { return; }
             reportStart(false, 'TIMEOUT');
             U.spinner(false);
-            U.toast('This stream didn\'t start'); exitLater();
+            U.toast('Bu yayın başlatılamadı'); exitLater();
         }, HTML5_START_MS);
         S.videoEl.onloadedmetadata = function () {
             if (!S.active || token !== _playToken) { return; }
@@ -806,7 +806,7 @@ var PlayerParts = {};
         S.videoEl.onerror = function () {
             if (!S.active || token !== _playToken) { return; }
             reportStart(false, S.videoEl.error && S.videoEl.error.code === 2 ? 'NETWORK' : 'MEDIA_ERR');
-            U.toast('Playback error'); exitLater();
+            U.toast('Oynatma hatası'); exitLater();
         };
         var p = S.videoEl.play();
         if (p && p['catch']) { p['catch'](function () {}); }
@@ -833,9 +833,9 @@ var PlayerParts = {};
     }
     function onEnded() {
         // a live channel whose stream ended (its server stopped it): opened again (liveDropped)
-        if (liveReconnects()) { liveDropped('The stream ended'); return; }
+        if (liveReconnects()) { liveDropped('Yayın sona erdi'); return; }
         if (isNotice()) {   // (back to its sources: another one, or this one later)
-            U.toast('That source isn\'t ready yet (the debrid service is still getting it): try another, or this one later', 6000);
+            U.toast('Bu kaynak henüz hazır değil (debrid servisi hâlâ indiriyor): başka bir kaynak deneyin veya daha sonra tekrar deneyin', 6000);
             exit();
             return;
         }
@@ -913,12 +913,12 @@ var PlayerParts = {};
             var g = S.sponsor[i];
             if (g.action !== 'skip' || _sbDone[i] || g.mode === 'show' || !(t >= g.start && t < g.end - 1)) { continue; }
             _sbDone[i] = true;
-            var name = YouTube.SB_NAMES[g.cat] || 'section';
+            var name = YouTube.SB_NAMES[g.cat] || 'bölüm';
             if (g.mode === 'skip') {
                 seekTo(g.end);
-                U.toast('Skipped: ' + name + '  (' + U.fmtTime(g.end - g.start) + ')', 3000);
+                U.toast('Atlandı: ' + name + '  (' + U.fmtTime(g.end - g.start) + ')', 3000);
             } else {
-                showSkip('sb', { end: g.end, label: 'Skip ' + name });
+                showSkip('sb', { end: g.end, label: name + ' Atla' });
             }
             return;
         }
@@ -988,7 +988,7 @@ var PlayerParts = {};
     }
 
     function seekTo(sec) {
-        if (S.isLive) { showOSD(false); U.toast('Live — seeking unavailable', 1500); return; }
+        if (S.isLive) { showOSD(false); U.toast('Canlı — sarma kullanılamıyor', 1500); return; }
         // keep a small margin from the very end (seeking to EOF can error)
         var maxT = S.dur ? Math.max(0, S.dur - 2) : 1e9;
         var target = Math.max(0, Math.min(maxT, sec));
@@ -1047,16 +1047,27 @@ var PlayerParts = {};
 
     // One outstanding status request per attempt. Cancel it with the torrent on exit or switch.
     function watchTorrentStartup(cancel) {
-        var statusCancel = U.cancelToken(), timer = null;
+        var statusCancel = U.cancelToken(), timer = null, peakPeers = 0, startedAt = Date.now();
         var off = cancel.onCancel(function () { statusCancel.cancel(); clearTimeout(timer); });
-        function schedule() { if (!statusCancel.cancelled) { timer = setTimeout(poll, 5000); } }
+        function schedule() { if (!statusCancel.cancelled) { timer = setTimeout(poll, 1500); } }
         function poll() {
             if (statusCancel.cancelled) { return; }
             NativeBridge.torrentStatus(statusCancel).then(function (status) {
                 if (statusCancel.cancelled) { return; }
                 if (status && status.active) {
-                    U.spinner(true, status.metadata ? 'Preparing torrent file…' : 'Waiting for torrent metadata… ' +
-                        status.peers + (status.peers === 1 ? ' peer connected' : ' peers connected'));
+                    var peers = status.peers || 0;
+                    if (peers > peakPeers) { peakPeers = peers; }
+                    var msg;
+                    if (status.metadata) {
+                        msg = 'Torrent dosyası hazırlanıyor… ' + peers + ' eş bağlı';
+                    } else {
+                        msg = 'Torrent verisi bekleniyor… ' + peers + ' eş bağlı' +
+                            (peakPeers > peers ? ' (en yüksek: ' + peakPeers + ')' : '');
+                        if (peers === 0 && (Date.now() - startedAt) > 20000) {
+                            msg += ' · trackerlardan eş aranıyor';
+                        }
+                    }
+                    U.spinner(true, msg);
                 }
                 schedule();
             }, schedule);
@@ -1082,7 +1093,7 @@ var PlayerParts = {};
         try { n = c.nextSource(tried, c._avoid || []); } catch (e) { n = null; }
         if (!n || !n.source || (!n.source.url && !(n.source.stream && n.source.stream.infoHash))) { return false; }
         c._tried = tried;   // (kept by the next one: not a source's own field)
-        var msg = (notice ? notice.text + '  ·  trying' : 'Didn’t start: trying') + ' the next source (' + (tried.length + 1) + ' of ' + Math.min(n.total, NEXT_TRIES + 1) + ')…';
+        var msg = (notice ? notice.text + '  ·  sonraki kaynak deneniyor' : 'Başlamadı: sonraki kaynak deneniyor') + ' (' + (tried.length + 1) + '/' + Math.min(n.total, NEXT_TRIES + 1) + ')…';
         U.log('player', 'Source didn’t start: trying the next one (' + (tried.length + 1) + ')');
         replaceSource(n.source, true);
         U.spinner(true, msg); U.toast(msg, notice ? 7000 : 4000);
@@ -1093,8 +1104,8 @@ var PlayerParts = {};
     // skips the addon's links through that service; then the next source, or what's to say.
     function failedStart(why, error) {
         var c = S.ctx, token = _playToken, st = c && c.stream;
-        var fallback = Stremio.isFormatError(error) ? { text: 'TV player rejected this format' }
-            : c && c._nativeTorrent ? { text: 'Video did not open after torrent setup' } : null;
+        var fallback = Stremio.isFormatError(error) ? { text: 'TV oynatıcısı bu formatı desteklemiyor' }
+            : c && c._nativeTorrent ? { text: 'Torrent hazırlandı ancak video açılamadı' } : null;
         function finish(notice) {
             if (!S.active || S.ctx !== c || token !== _playToken) { return; }   // (something else playing meanwhile)
             if (notice) {
@@ -1131,13 +1142,13 @@ var PlayerParts = {};
     }
     function describeNotice(kind, st) {
         var d = (typeof Stremio !== 'undefined' && Stremio.debridOf) ? Stremio.debridOf(st) : null;
-        var svc = d ? d.name : 'The debrid service', addon = st._addon || 'the addon', key = d ? d.name + ' key' : 'debrid key';
+        var svc = d ? d.name : 'Debrid servisi', addon = st._addon || 'eklenti', key = d ? d.name + ' anahtarını' : 'debrid anahtarını';
         var n = { kind: kind, service: d ? d.name : '', tag: d ? d.tag : '', account: false, text: '' };
-        if (/access|auth|unauthorized|forbidden|premium/.test(kind)) { n.account = true; n.text = svc + ' refused access (' + addon + '): check its ' + key + ' in the addon’s settings'; }
-        else if (/limit|too_many|exceeded/.test(kind)) { n.account = true; n.text = svc + ': your limit is reached for now (' + addon + ')'; }
-        else if (/infring|blocked|dmca|removed/.test(kind)) { n.text = svc + ' won’t give this file (' + addon + '): try another source'; }
-        else if (/download|caching|queued/.test(kind)) { n.text = 'Still downloading on ' + svc + ' (' + addon + '): try again later'; }
-        else { n.text = svc + ' couldn’t give this file (' + addon + ': “' + kind.replace(/_/g, ' ') + '”)'; }
+        if (/access|auth|unauthorized|forbidden|premium/.test(kind)) { n.account = true; n.text = svc + ' erişimi reddetti (' + addon + '): eklenti ayarlarından ' + key + ' kontrol edin'; }
+        else if (/limit|too_many|exceeded/.test(kind)) { n.account = true; n.text = svc + ': şimdilik kullanım limitiniz doldu (' + addon + ')'; }
+        else if (/infring|blocked|dmca|removed/.test(kind)) { n.text = svc + ' bu dosyayı sunmuyor (' + addon + '): başka bir kaynak deneyin'; }
+        else if (/download|caching|queued/.test(kind)) { n.text = svc + ' üzerinde hâlâ indiriliyor (' + addon + '): daha sonra tekrar deneyin'; }
+        else { n.text = svc + ' bu dosyayı veremedi (' + addon + ': “' + kind.replace(/_/g, ' ') + '”)'; }
         return n;
     }
     // Not playing after AV_START_MS (no answer from the server, or opened and nothing shown): the
@@ -1147,12 +1158,12 @@ var PlayerParts = {};
         var budget = startBudget();
         if (!S.active || S.torrentPreparing || S.playing || !useAV || !_openedAt || Date.now() - _openedAt < budget) { return; }
         if (S.playStarted && isPaused()) { return; }
-        if (_reco.tries) { liveDropped('Couldn’t reconnect'); return; }   // (a reconnect's try: the next one)
+        if (_reco.tries) { liveDropped('Yeniden bağlanılamadı'); return; }   // (a reconnect's try: the next one)
         if (S.ctx && !S.ctx.private && !S.ctx._healthTimedOut && Stremio.sourceHealth) { S.ctx._healthTimedOut = true; Stremio.sourceHealth.record(S.ctx.stream, 'failure'); }
-        if (nextSourceOnFail(S.ctx && S.ctx._nativeTorrent ? { text: 'Torrent connected, but playback timed out' } : null)) { return; }
+        if (nextSourceOnFail(S.ctx && S.ctx._nativeTorrent ? { text: 'Torrent bağlandı ancak oynatma zaman aşımına uğradı' } : null)) { return; }
         U.log('player', 'Didn’t start: nothing played in ' + (budget / 1000) + ' s (' + where(S.ctx && S.ctx.url) + ')');
         U.spinner(false);
-        U.toast('Didn’t start: nothing played in ' + (budget / 1000) + ' seconds. Try another source.', 6000);
+        U.toast('Başlamadı: ' + (budget / 1000) + ' saniyede görüntü gelmedi. Başka bir kaynak deneyin.', 6000);
         exitLater();
     }
     P.startCheck = startCheck;
@@ -1232,10 +1243,10 @@ var PlayerParts = {};
             liveKeep(url, fix, cc);
             if (S.ctx !== ctx || !S.active || ctx.url !== url) { return; }
             if (cc && cc.length && !ctx._relayCc) { ctx._ccOffer = cc; }
-            if (cc && cc.length && ccWanted(ctx, cc)) { ccOn(ctx, 'Adding this channel’s captions…'); return; }
+            if (cc && cc.length && ccWanted(ctx, cc)) { ccOn(ctx, 'Kanalın altyazıları ekleniyor…'); return; }
             if (known || !fix || ctx._relay || !relayed(ctx, r, null)) { return; }   // (the sound: restarted for on its first look only)
             U.log('player', 'Live sound repacked by StremioK\'s service (' + (r.why || '') + ')');
-            reopen('Fixing this channel’s sound…');
+            reopen('Kanalın sesi düzeltiliyor…');
         }, function () {});
     }
     // The channel again through the relay with its closed captions as subtitle tracks (the sound
@@ -1253,7 +1264,7 @@ var PlayerParts = {};
             return true;
         }, function () { return false; });
     }
-    P.ccOn = function (want) { return S.ctx ? ccOn(S.ctx, 'Adding this channel’s captions…', want) : Promise.resolve(false); };
+    P.ccOn = function (want) { return S.ctx ? ccOn(S.ctx, 'Kanalın altyazıları ekleniyor…', want) : Promise.resolve(false); };
     // The relay didn't start (StremioK's service gone): the channel as it is.
     function relayFailed() {
         if (S.playStarted || !S.ctx || !S.ctx._relay) { return false; }
@@ -1274,12 +1285,12 @@ var PlayerParts = {};
         var now = Date.now();
         if (S.buffering) {
             if (!_stall.bufSince) { _stall.bufSince = now; }
-            else if (now - _stall.bufSince > BUFFER_STALL_SECS * 1000) { recoverStall('Stream stopped loading'); }
+            else if (now - _stall.bufSince > BUFFER_STALL_SECS * 1000) { recoverStall('Yayın yüklenmiyor'); }
             return;
         }
         _stall.bufSince = 0;
         if (isPaused() || S.cur !== _stall.t) { _stall.t = S.cur; _stall.since = now; return; }
-        if (_stall.since && now - _stall.since > STALL_SECS * 1000) { recoverStall('Playback stalled'); }
+        if (_stall.since && now - _stall.since > STALL_SECS * 1000) { recoverStall('Oynatma dondu'); }
     }
     function recoverStall(why) {
         if (liveReconnects()) { liveDropped(why); return; }
@@ -1287,12 +1298,12 @@ var PlayerParts = {};
         _stall.recoveries = _stall.recoveries.filter(function (t) { return now - t < STALL_WINDOW_MS; });
         if (_stall.recoveries.length >= STALL_MAX) {
             U.spinner(false);
-            U.toast('This source keeps stalling — try another one', 4000);
+            U.toast('Bu kaynak sürekli donuyor — başka bir kaynak deneyin', 4000);
             exit();
             return;
         }
         _stall.recoveries.push(now);
-        reopen(why + ' — reloading…');
+        reopen(why + ' — yeniden yükleniyor…');
     }
 
     // ---------- a live channel that drops ----------
@@ -1313,20 +1324,20 @@ var PlayerParts = {};
         var mode = P.playerCfg().reconnect, now = Date.now();
         if (mode === 'off') {
             U.log('player', 'Live channel: ' + why + '; reconnecting is off');
-            U.spinner(false); U.toast(why + ': the channel stopped (reconnecting is off)', 5000);
+            U.spinner(false); U.toast(why + ': kanal durdu (yeniden bağlanma kapalı)', 5000);
             exitLater();
             return;
         }
         _stall.recoveries = _stall.recoveries.filter(function (t) { return now - t < STALL_WINDOW_MS; });
         if (mode !== 'always' && _stall.recoveries.length >= STALL_MAX) {
             U.log('player', 'Live channel: ' + why + '; dropped ' + STALL_MAX + ' times in ' + (STALL_WINDOW_MS / 60000) + ' minutes, given up');
-            U.spinner(false); U.toast('This channel keeps dropping — try it again later', 5000);
+            U.spinner(false); U.toast('Bu kanal sürekli kesiliyor — daha sonra tekrar deneyin', 5000);
             exit();
             return;
         }
         _stall.recoveries.push(now);
         var n = ++_reco.tries, wait = RECO_WAIT_S[Math.min(n - 1, RECO_WAIT_S.length - 1)] * 1000, ctx = S.ctx;
-        var msg = why + ' — reconnecting' + (n > 1 ? ' (try ' + n + ')' : '') + '…';
+        var msg = why + ' — yeniden bağlanılıyor' + (n > 1 ? ' (deneme ' + n + ')' : '') + '…';
         U.log('player', 'Live channel: ' + why + ', reconnecting (try ' + n + (wait ? ', in ' + (wait / 1000) + ' s' : '') + ')');
         if (!wait) { reopen(msg); return; }
         U.spinner(true, msg);
@@ -1402,5 +1413,5 @@ var PlayerParts = {};
     P.sponsorHighlight = sponsorHighlight;
     P.chapters = chapters; P.chapterAt = chapterAt; P.chapterLabel = chapterLabel;
     P.seekTo = seekTo; P.doAVSeek = doAVSeek; P.seekBy = seekBy; P.exit = exit;
-    P.reload = function () { if (S.active && S.ctx) { reopen(S.isLive ? 'Reloading the channel…' : 'Reloading…'); } };   // (the menu's Reload)
+    P.reload = function () { if (S.active && S.ctx) { reopen(S.isLive ? 'Kanal yeniden yükleniyor…' : 'Yeniden yükleniyor…'); } };   // (the menu's Reload)
 })(PlayerParts);

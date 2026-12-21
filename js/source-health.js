@@ -80,7 +80,7 @@
         }
         function label(stream) {
             var state = get(stream);
-            return state === 'ok' ? 'Recently worked' : state === 'bad' ? 'Recent failure' : '';
+            return state === 'ok' ? 'Son zamanlarda çalıştı' : state === 'bad' ? 'Son denemede başarısız' : '';
         }
         function record(stream, outcome) {
             var k = sourceKey(stream), time = now(), list, i;

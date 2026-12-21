@@ -3,12 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=1920, height=1080, user-scalable=no">
-    <title>StremioK TV23</title>
+    <title>Stremio</title>
     <script src="js/tv23-boot.js"></script>
     <script src="js/promise-polyfill.js"></script>
     <script src="$WEBAPIS/webapis/webapis.js"></script>
-    <link rel="stylesheet" href="css/style.css?v=2.5.6">
-    <link rel="stylesheet" href="css/tv23-cinema.css?v=2.5.6">
+    <link rel="stylesheet" href="css/style.css?v=2.5.6-tr2">
+    <link rel="stylesheet" href="css/tv23-cinema.css?v=2.5.6-tr2">
 </head>
 <body>
     <!-- CSS-applied sentinel (kept off-screen); app.js waits for its width before rendering -->
@@ -37,7 +37,7 @@
         <div id="osd-bar"><div id="osd-progress"></div><div id="osd-sponsor"></div><div id="osd-chapters"></div><div id="osd-buffer"></div><div id="osd-scrub-range" class="hidden"></div><div id="osd-scrub" class="hidden"><div id="osd-scrub-time"></div></div></div>
         <div id="osd-times"><span id="osd-cur">00:00</span><span class="osd-right"><span id="osd-tags"></span><span id="osd-dur">00:00</span></span></div>
         <div id="osd-clock"></div>
-        <div id="osd-hint">OK: Play/Pause &nbsp; &larr;/&rarr;: Seek &nbsp; RETURN: Back</div>
+        <div id="osd-hint">OK: Oynat/Duraklat &nbsp; &larr;/&rarr;: İleri/Geri &nbsp; GERİ: Çıkış</div>
     </div>
 
     <!-- In-player menu (opened with DOWN during playback) -->
@@ -57,37 +57,37 @@
 
     <!-- Load order matters: polyfills -> util -> data -> input -> tvapps -> player parts -> player -> view parts -> views -> app -->
     <!-- ?v= busts the TV webview cache on every release (keep in sync with package.json) -->
-    <script src="js/polyfills.js?v=2.5.6"></script>
-    <script src="js/native-bridge.js?v=2.5.6"></script>
-    <script src="js/tv23-images.js?v=2.5.6"></script>
-    <script src="js/tv23-maintenance.js?v=2.5.6"></script>
-    <script src="js/util.js?v=2.5.6"></script>
-    <script src="js/source-health.js?v=2.5.6"></script>
-    <script src="js/stremio.js?v=2.5.6"></script>
-    <script src="js/trakt.js?v=2.5.6"></script>
-    <script src="js/keys.js?v=2.5.6"></script>
-    <script src="js/focus.js?v=2.5.6"></script>
-    <script src="js/tvapps.js?v=2.5.6"></script>
-    <script src="js/player-core.js?v=2.5.6"></script>
-    <script src="js/player-store.js?v=2.5.6"></script>
-    <script src="js/player-lang.js?v=2.5.6"></script>
-    <script src="js/player-quality.js?v=2.5.6"></script>
-    <script src="js/player-subs.js?v=2.5.6"></script>
-    <script src="js/player-audio.js?v=2.5.6"></script>
-    <script src="js/player-controls.js?v=2.5.6"></script>
-    <script src="js/player.js?v=2.5.6"></script>
-    <script src="js/local.js?v=2.5.6"></script>
-    <script src="js/downloads.js?v=2.5.6"></script>
-    <script src="js/pako-inflate.js?v=2.5.6"></script>
-    <script src="js/account-history.js?v=2.5.6"></script>
-    <script src="js/stremio-account.js?v=2.5.6"></script>
-    <script src="js/view-core.js?v=2.5.6"></script>
-    <script src="js/view-home.js?v=2.5.6"></script>
-    <script src="js/view-detail.js?v=2.5.6"></script>
-    <script src="js/view-search.js?v=2.5.6"></script>
-    <script src="js/view-settings.js?v=2.5.6"></script>
-    <script src="js/view-discover.js?v=2.5.6"></script>
-    <script src="js/views.js?v=2.5.6"></script>
-    <script src="js/app.js?v=2.5.6"></script>
+    <script src="js/polyfills.js?v=2.5.6-tr2"></script>
+    <script src="js/native-bridge.js?v=2.5.6-tr2"></script>
+    <script src="js/tv23-images.js?v=2.5.6-tr2"></script>
+    <script src="js/tv23-maintenance.js?v=2.5.6-tr2"></script>
+    <script src="js/util.js?v=2.5.6-tr2"></script>
+    <script src="js/source-health.js?v=2.5.6-tr2"></script>
+    <script src="js/stremio.js?v=2.5.6-tr2"></script>
+    <script src="js/trakt.js?v=2.5.6-tr2"></script>
+    <script src="js/keys.js?v=2.5.6-tr2"></script>
+    <script src="js/focus.js?v=2.5.6-tr2"></script>
+    <script src="js/tvapps.js?v=2.5.6-tr2"></script>
+    <script src="js/player-core.js?v=2.5.6-tr2"></script>
+    <script src="js/player-store.js?v=2.5.6-tr2"></script>
+    <script src="js/player-lang.js?v=2.5.6-tr2"></script>
+    <script src="js/player-quality.js?v=2.5.6-tr2"></script>
+    <script src="js/player-subs.js?v=2.5.6-tr2"></script>
+    <script src="js/player-audio.js?v=2.5.6-tr2"></script>
+    <script src="js/player-controls.js?v=2.5.6-tr2"></script>
+    <script src="js/player.js?v=2.5.6-tr2"></script>
+    <script src="js/local.js?v=2.5.6-tr2"></script>
+    <script src="js/downloads.js?v=2.5.6-tr2"></script>
+    <script src="js/pako-inflate.js?v=2.5.6-tr2"></script>
+    <script src="js/account-history.js?v=2.5.6-tr2"></script>
+    <script src="js/stremio-account.js?v=2.5.6-tr2"></script>
+    <script src="js/view-core.js?v=2.5.6-tr2"></script>
+    <script src="js/view-home.js?v=2.5.6-tr2"></script>
+    <script src="js/view-detail.js?v=2.5.6-tr2"></script>
+    <script src="js/view-search.js?v=2.5.6-tr2"></script>
+    <script src="js/view-settings.js?v=2.5.6-tr2"></script>
+    <script src="js/view-discover.js?v=2.5.6-tr2"></script>
+    <script src="js/views.js?v=2.5.6-tr2"></script>
+    <script src="js/app.js?v=2.5.6-tr2"></script>
 </body>
 </html>

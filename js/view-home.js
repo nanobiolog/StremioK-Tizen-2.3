@@ -21,10 +21,10 @@
     // other three are the catalog rows of that Stremio type, in the user's
     // Home-Feeds order/visibility. A tab only appears when it has content.
     var HOME_TABS = [
-        { key: 'home', icon: '', label: 'Home' },
-        { key: 'library', icon: '', label: 'Library' },
-        { key: 'calendar', icon: '📅', label: 'Calendar' },   // (coming up, and what you watched: see calendarRows)
-        { key: 'local', icon: '💾', label: 'Local' }   // (a USB drive plugged in: see LocalMedia)
+        { key: 'home', icon: '', label: 'Ana Sayfa' },
+        { key: 'library', icon: '', label: 'Kitaplık' },
+        { key: 'calendar', icon: '📅', label: 'Takvim' },   // (coming up, and what you watched: see calendarRows)
+        { key: 'local', icon: '💾', label: 'Yerel' }   // (a USB drive plugged in: see LocalMedia)
     ];
     function hasLocal() { return typeof LocalMedia !== 'undefined' && LocalMedia.present(); }
     // The top menu's order (Settings › Appearance › Menu): Watching first and Settings last, the
@@ -294,22 +294,22 @@
         return null;
     }
     function localTitle(d) {
-        var name = LocalMedia.knownDrives().length > 1 ? 'USB · ' + d.label.replace(/^removable_/, '') : 'USB drive';
+        var name = LocalMedia.knownDrives().length > 1 ? 'USB · ' + d.label.replace(/^removable_/, '') : 'USB sürücü';
         return [name].concat(_local.rel ? _local.rel.split('/') : []).join('  ›  ');
     }
     function localRows(rows) {
         if (!LocalMedia.isRead()) {   // (read when the tab opens, not at launch)
-            rows.appendChild(U.el('div', 'row-empty', 'Reading USB drives…'));
+            rows.appendChild(U.el('div', 'row-empty', 'USB sürücüler okunuyor…'));
             LocalMedia.ensure().then(redrawLocal);
             return;
         }
         var ds = LocalMedia.knownDrives();
-        if (!ds.length) { rows.appendChild(U.el('div', 'row-empty', 'No USB drive. Plug one into the TV.')); return; }
+        if (!ds.length) { rows.appendChild(U.el('div', 'row-empty', 'USB sürücü yok. TV’ye bir USB sürücü takın.')); return; }
         downloadsList(rows);
         if (!localDrive()) { _local.root = ds.length === 1 ? ds[0].root : null; _local.rel = ''; _local.listing = null; _local.key = ''; }
         var d = localDrive();
         if (!d) {   // several drives: one card each
-            rows.appendChild(buildGrid('USB drives', ds.map(function (x) {
+            rows.appendChild(buildGrid('USB sürücüler', ds.map(function (x) {
                 var c = posterCard({ id: 'drive:' + x.root, name: '💾  ' + x.label.replace(/^removable_/, '') }, 'local');
                 c.className += ' local-folder';
                 c.__onselect = function () { _local.root = x.root; _local.rel = ''; _local.listing = null; _local.key = ''; _local.focusRel = '__first'; renderHome(); };
@@ -337,7 +337,7 @@
                     redrawLocal();
                 });
             }
-            rows.appendChild(U.el('div', 'row-empty', 'Reading ' + localTitle(d) + '…'));
+            rows.appendChild(U.el('div', 'row-empty', localTitle(d) + ' okunuyor…'));
             return;
         }
         var all = _local.listing.entries;
@@ -350,7 +350,7 @@
         if (up) { cards.unshift(up); }   // (a card for BACK: easier with the arrows alone)
         if (cards.length) { rows.appendChild(buildGrid(localTitle(d), cards)); }
         if (!entries.length) {
-            rows.appendChild(U.el('div', 'row-empty', (cards.length ? '' : localTitle(d) + ':  ') + (_local.error ? 'Couldn’t read this folder (' + _local.error + ').' : 'No videos or folders here.')));
+            rows.appendChild(U.el('div', 'row-empty', (cards.length ? '' : localTitle(d) + ':  ') + (_local.error ? 'Bu klasör okunamadı (' + _local.error + ').' : 'Burada video veya klasör yok.')));
         }
         if (_local.focusRel) { setTimeout(localFocus, 0); }   // (after Home's own focusing)
     }
@@ -372,26 +372,26 @@
     // drive stays as it was indexed before, if it was); while matching, the listing and the
     // matches so far stay.
     function confirmStopIndexing(d, st, after) {
-        confirm(st.phase === 'matching' ? 'Stop matching this drive’s videos? The listing and what’s been matched so far are kept; the rest can be matched later (Continue matching).'
-            : 'Stop indexing this drive? It hasn’t been listed yet, so nothing new is kept: it stays as it was indexed before (if it was).',
-            'Stop', function () { LocalMedia.stopScan(d); after(); }, { noLabel: 'Keep going', plain: true });
+        confirm(st.phase === 'matching' ? 'Bu sürücüdeki videoları eşleştirme durdurulsun mu? Liste ve şimdiye kadar eşleştirilenler korunur; kalanlar daha sonra eşleştirilebilir (Eşleştirmeye devam et).'
+            : 'Bu sürücüyü dizinleme durdurulsun mu? Henüz listelenmediği için yeni bir şey kaydedilmeyecek; varsa önceki dizin korunur.',
+            'Durdur', function () { LocalMedia.stopScan(d); after(); }, { noLabel: 'Devam et', plain: true });
     }
     V.confirmStopIndexing = confirmStopIndexing;
     // The drive's index (so title pages know what's on it): read only when asked.
     function indexCard(d) {
         var st = LocalMedia.status(d), busy = st.state === 'scanning';
-        var busyName = st.phase === 'matching' ? '⏳  Matching ' + st.done + ' / ' + st.total : '⏳  Listing the drive…';
-        var c = posterCard({ id: 'index:' + d.root, name: busy ? busyName : st.state === 'none' ? '🔍  Index this drive' : st.left ? '🔍  Continue matching (' + st.left + ' left)' : '🔍  Index again' }, 'local');
+        var busyName = st.phase === 'matching' ? '⏳  Eşleştiriliyor ' + st.done + ' / ' + st.total : '⏳  Sürücü listeleniyor…';
+        var c = posterCard({ id: 'index:' + d.root, name: busy ? busyName : st.state === 'none' ? '🔍  Bu sürücüyü dizinle' : st.left ? '🔍  Eşleştirmeye devam et (' + st.left + ' kaldı)' : '🔍  Yeniden dizinle' }, 'local');
         c.className += ' local-folder';
         c.__onlongpress = null;
-        c.__meta = { name: 'Index this drive', description: (st.state === 'none' ? 'Not indexed yet. ' : st.state === 'failed' ? 'Indexing failed: ' + st.error + '. ' :
-            busy ? 'Indexing… (OK: stop) ' : st.videos + ' videos, ' + st.matched + ' matched to titles, indexed ' + U.dayLabel(st.at) + '. ') +
-            (LocalMedia.matchingAllowed() ? 'Indexing lists the drive’s videos and matches them to titles, so their title pages offer them (“On your USB drive”).'
-                : 'Indexing lists the drive’s videos (matching them to titles is off: Settings › Content › USB drive).') };
+        c.__meta = { name: 'Bu sürücüyü dizinle', description: (st.state === 'none' ? 'Henüz dizinlenmedi. ' : st.state === 'failed' ? 'Dizinleme başarısız: ' + st.error + '. ' :
+            busy ? 'Dizinleniyor… (Tamam: durdur) ' : st.videos + ' video, ' + st.matched + ' içerik eşleştirildi, dizinlenme: ' + U.dayLabel(st.at) + '. ') +
+            (LocalMedia.matchingAllowed() ? 'Dizinleme, sürücüdeki videoları listeler ve içeriklerle eşleştirir; böylece içerik sayfalarında görünürler (“USB sürücünüzde”).'
+                : 'Dizinleme, sürücüdeki videoları listeler (içeriklerle eşleştirme kapalı: Ayarlar › İçerik › USB sürücü).') };
         c.__onselect = function () {
             if (busy) { confirmStopIndexing(d, st, function () { renderHome(); }); return; }
             if (st.left) {
-                pickList('Index this drive', [['more', 'Continue matching (' + st.left + ' titles left)'], ['again', 'Index again (list the drive afresh)']], 'more', function (k) {
+                pickList('Bu sürücüyü dizinle', [['more', 'Eşleştirmeye devam et (' + st.left + ' içerik kaldı)'], ['again', 'Yeniden dizinle (sürücüyü baştan listele)']], 'more', function (k) {
                     _local.focusRel = 'index:' + d.root;
                     if (k === 'more') { LocalMedia.continueMatching(d); } else { LocalMedia.scan(d); }
                     renderHome();
@@ -399,7 +399,7 @@
                 return;
             }
             _local.focusRel = 'index:' + d.root;
-            LocalMedia.scan(d).then(function () { var s2 = LocalMedia.status(d); U.toast(s2.state === 'failed' ? 'Indexing failed' : 'Indexed: ' + s2.videos + ' videos, ' + s2.matched + ' matched', 4000); });
+            LocalMedia.scan(d).then(function () { var s2 = LocalMedia.status(d); U.toast(s2.state === 'failed' ? 'Dizinleme başarısız' : 'Dizinlendi: ' + s2.videos + ' video, ' + s2.matched + ' eşleşti', 4000); });
             renderHome();
         };
         return c;
@@ -410,11 +410,11 @@
     function askMatching(d, entries) {
         if (_askedMatching || _homeTab !== 'local' || _current() !== scr('home') || isModalOpen() || Player.isActive()) { return; }
         _askedMatching = true;
-        confirm('Match your videos to movies and series? Each one’s title is worked out from its name and looked up with your search addons, so they see those titles. Matched videos get posters and play as that title; without it, Local just browses. Settings › Content › USB drive changes this.',
-            'Match', function () {
+        confirm('Videolarınız film ve dizilerle eşleştirilsin mi? Her birinin adı dosya adından çıkarılır ve arama eklentilerinizde aranır; eklentiler bu adları görür. Eşleşen videolar afiş alır ve o içerik olarak oynatılır; kapalıyken Yerel yalnızca dosyaları gösterir. Ayarlar › İçerik › USB sürücü bölümünden değiştirebilirsiniz.',
+            'Eşleştir', function () {
                 LocalMedia.setMatching(true);
                 LocalMedia.matchFolder(d, entries).then(function (n) { if (n) { redrawLocal(); } });
-            }, { noLabel: 'Don’t match', plain: true, onNo: function () { LocalMedia.setMatching(false); } });
+            }, { noLabel: 'Eşleştirme', plain: true, onNo: function () { LocalMedia.setMatching(false); } });
     }
     // ----- Downloads (js/downloads.js): at the top of the Local tab while it has any -----
     // Each: what it is, how far it's got, its speed and time left (or done, or what went wrong);
@@ -423,13 +423,13 @@
     var _dlWatching = null, _dlShown = '', _dlRows = {};   // (key -> its status line, updated in place)
     function dlLine(x) {
         var pct = x.size ? Math.min(100, Math.floor(x.got / x.size * 100)) : 0;
-        if (x.state === 'done') { return 'Done   ·   ' + (LocalMedia.humanSize(x.size || x.got) || '') + '   ·   in ' + x.dir.replace(/^\/opt\/media\//, ''); }
-        if (x.state === 'failed') { return 'Didn’t finish: ' + (x.err || 'unknown') + '   ·   OK to retry'; }
-        if (x.state === 'queued') { return 'Waiting for the one before it'; }
-        if (x.state === 'waiting') { return 'Paused (' + (x.err || 'connection') + '), picked up again shortly   ·   ' + (pct ? pct + '%' : LocalMedia.humanSize(x.got)); }
+        if (x.state === 'done') { return 'Tamamlandı   ·   ' + (LocalMedia.humanSize(x.size || x.got) || '') + '   ·   konum: ' + x.dir.replace(/^\/opt\/media\//, ''); }
+        if (x.state === 'failed') { return 'Tamamlanamadı: ' + (x.err || 'bilinmiyor') + '   ·   Tekrar denemek için Tamam'; }
+        if (x.state === 'queued') { return 'Önceki indirme bekleniyor'; }
+        if (x.state === 'waiting') { return 'Duraklatıldı (' + (x.err || 'bağlantı') + '), birazdan devam edecek   ·   ' + (pct ? '%' + pct : LocalMedia.humanSize(x.got)); }
         var left = x.speed > 0 && x.size ? Math.round((x.size - x.got) / x.speed / 60) : null;
-        return (x.size ? pct + '%  of  ' + LocalMedia.humanSize(x.size) : LocalMedia.humanSize(x.got) + ' so far') +
-            (x.speed > 0 ? '   ·   ' + (x.speed / 1048576).toFixed(1) + ' MB/s' : '') + (left != null ? '   ·   about ' + (left < 1 ? 'a minute' : left + ' min') + ' left' : '');
+        return (x.size ? '%' + pct + '  /  ' + LocalMedia.humanSize(x.size) : 'Şimdiye kadar ' + LocalMedia.humanSize(x.got)) +
+            (x.speed > 0 ? '   ·   ' + (x.speed / 1048576).toFixed(1) + ' MB/sn' : '') + (left != null ? '   ·   yaklaşık ' + (left < 1 ? '1 dakika' : left + ' dk') + ' kaldı' : '');
     }
     function dlSig(list) { return list.map(function (x) { return x.key + ':' + (x.state === 'done' || x.state === 'failed' ? x.state : 'on'); }).join('|'); }
     function downloadsList(rows) {
@@ -454,7 +454,7 @@
         _dlShown = dlSig(list); _dlRows = {};
         if (!list.length) { return; }
         var box = U.el('div', 'dl-list');
-        box.appendChild(U.el('div', 'row-title', 'Downloads   ·   OK on one: cancel, retry or remove it'));
+        box.appendChild(U.el('div', 'row-title', 'İndirilenler   ·   Tamam: iptal et, tekrar dene veya kaldır'));
         list.slice().reverse().forEach(function (x) {
             var r = U.el('div', 'addon-item focusable dl-item ' + x.state);
             r.setAttribute('data-dl', x.key.replace(/"/g, ''));
@@ -467,12 +467,12 @@
                 description: x.name + '   ·   ' + x.dir.replace(/^\/opt\/media\//, '') + '   ·   ' + dlLine(x) };
             r.__onselect = function () {
                 var now = Downloads.items().filter(function (y) { return y.key === x.key; })[0] || x, opts = [];
-                if (now.state === 'failed') { opts.push(['retry', 'Retry']); }
-                if (now.state === 'queued' || now.state === 'downloading' || now.state === 'waiting') { opts.push(['cancel', 'Cancel (its partial file deleted)']); }
-                opts.push(['clear', now.state === 'done' ? 'Remove from the list (the file stays)' : 'Remove from the list']);
+                if (now.state === 'failed') { opts.push(['retry', 'Tekrar dene']); }
+                if (now.state === 'queued' || now.state === 'downloading' || now.state === 'waiting') { opts.push(['cancel', 'İptal et (yarım kalan dosya silinir)']); }
+                opts.push(['clear', now.state === 'done' ? 'Listeden kaldır (dosya korunur)' : 'Listeden kaldır']);
                 pickList(now.title || now.name, opts, null, function (k) {
                     if (k === 'retry') { Downloads.retry(now); }
-                    else if (k === 'cancel') { confirm('Cancel “' + (now.title || now.name) + '”? What’s been downloaded is deleted.', 'Cancel it', function () { Downloads.cancel(now); }, { noLabel: 'Keep going' }); }
+                    else if (k === 'cancel') { confirm('“' + (now.title || now.name) + '” iptal edilsin mi? İndirilen kısım silinir.', 'İptal et', function () { Downloads.cancel(now); }, { noLabel: 'Devam et' }); }
                     else { Downloads.clear(now); }
                 });
             };
@@ -487,17 +487,17 @@
         var c = posterCard({ id: x.rel, name: '📁  ' + x.name }, 'local');
         c.className += ' local-folder';
         c.__onlongpress = null;
-        c.__meta = { name: x.name, description: 'Folder' + (x.bad ? '   ·   the TV can’t read its details' : '') };
+        c.__meta = { name: x.name, description: 'Klasör' + (x.bad ? '   ·   TV klasör ayrıntılarını okuyamıyor' : '') };
         c.__onselect = function () { _local.rel = x.rel; _local.listing = null; _local.key = ''; _local.focusRel = '__first'; renderHome(); };
         return c;
     }
     // ⬆ Back: up a folder (from a drive's top, to the drives), as BACK does.
     function localBackCard(d) {
-        var parent = _local.rel ? (_local.rel.indexOf('/') === -1 ? 'the drive’s top' : '“' + _local.rel.split('/').slice(-2, -1)[0] + '”') : 'your USB drives';
-        var c = posterCard({ id: '..', name: '⬆  Back' }, 'local');
+        var parent = _local.rel ? (_local.rel.indexOf('/') === -1 ? 'sürücünün üst klasörüne' : '“' + _local.rel.split('/').slice(-2, -1)[0] + '” klasörüne') : 'USB sürücülerinize';
+        var c = posterCard({ id: '..', name: '⬆  Geri' }, 'local');
         c.className += ' local-folder';
         c.__onlongpress = null;
-        c.__meta = { name: 'Back', description: 'Up to ' + parent + ' (or press BACK)' };
+        c.__meta = { name: 'Geri', description: 'Yukarı: ' + parent + ' (veya GERİ tuşuna basın)' };
         c.__onselect = function () { backInLocal(); };
         return c;
     }
@@ -511,7 +511,7 @@
         if (prog && prog.duration) { var bar = U.el('div', 'prog'); bar.style.width = Math.min(100, prog.position / prog.duration * 100) + '%'; c.appendChild(bar); }
         if (Player.isWatched(pType, pId)) { c.appendChild(U.el('div', 'card-watched', '✓')); }
         c.__meta = { name: label, description: x.name + (x.size ? '   ·   ' + LocalMedia.humanSize(x.size) : '') + '   ·   ' +
-            (m ? 'Matched' + (m.fixed ? ' by you' : '') + ': ' + m.name : 'Not matched to a title  ·  long-press to match it') };
+            (m ? 'Eşleştirildi' + (m.fixed ? ' (elle)' : '') + ': ' + m.name : 'İçerikle eşleştirilmedi  ·  eşleştirmek için basılı tutun') };
         c.__onselect = function () {
             _local.focusRel = x.rel;
             LocalMedia.play(d, x, _local.listing.entries, function () { renderHome(); });
@@ -526,19 +526,19 @@
         var label = m ? (m.type === 'series' ? m.name + '  ·  S' + m.parsed.season + 'E' + m.parsed.episode : m.name) : x.name.replace(/\.[^.]+$/, '');
         var c = posterCard({ id: x.rel, name: label, poster: m ? m.poster : '' }, 'local');
         c.className += ' local-sub';
-        c.appendChild(U.el('div', 'card-new card-code', 'Subtitles'));
-        c.__meta = { name: label, description: x.name + '   ·   subtitles   ·   ' +
-            (m ? 'Matched' + (m.fixed ? ' by you' : '') + ': ' + m.name + ' (offered for its sources)' : 'Not matched to a title  ·  OK to match it') };
+        c.appendChild(U.el('div', 'card-new card-code', 'Altyazı'));
+        c.__meta = { name: label, description: x.name + '   ·   altyazı   ·   ' +
+            (m ? 'Eşleştirildi' + (m.fixed ? ' (elle)' : '') + ': ' + m.name + ' (kaynaklarda sunulur)' : 'İçerikle eşleştirilmedi  ·  eşleştirmek için Tamam') };
         function actions() {
             var opts = [];
-            if (m) { opts.push(['page', 'Title page: ' + m.name]); }
-            opts.push(['match', m ? 'Match to another title…' : 'Match to a title…']);
-            if (m) { opts.push(['none', 'Not a movie or episode']); }
-            if (m && m.fixed) { opts.push(['auto', 'Back to the automatic match']); }
+            if (m) { opts.push(['page', 'İçerik sayfası: ' + m.name]); }
+            opts.push(['match', m ? 'Başka bir içerikle eşleştir…' : 'Bir içerikle eşleştir…']);
+            if (m) { opts.push(['none', 'Film veya dizi bölümü değil']); }
+            if (m && m.fixed) { opts.push(['auto', 'Otomatik eşleştirmeye dön']); }
             pickList(x.name, opts, null, function (k) {
                 _local.focusRel = x.rel;
                 if (k === 'page') { App.openDetail(m.type, m.id, { id: m.id, type: m.type, name: m.name, poster: m.poster }, m.type === 'series' ? m.vid : null); }
-                else if (k === 'none') { LocalMedia.setMatch(x.rel, 0, { none: true }); U.toast('“' + x.name + '”: no title’s'); renderHome(); }
+                else if (k === 'none') { LocalMedia.setMatch(x.rel, 0, { none: true }); U.toast('“' + x.name + '”: içerik atanmadı'); renderHome(); }
                 else if (k === 'auto') { LocalMedia.setMatch(x.rel, 0, null); LocalMedia.matchFolder(d, [sx]).then(function () { renderHome(); }); }
                 else if (k === 'match') { matchByHand(d, sx); }
             });
@@ -548,18 +548,18 @@
         return c;
     }
     function localActions(d, x, m, pType, pId) {
-        var watched = Player.isWatched(pType, pId), opts = [['play', '▶  Play']];
-        if (m) { opts.push(['page', 'Title page: ' + m.name]); }
-        opts.push(['watched', watched ? 'Mark not watched' : 'Mark watched']);
-        opts.push(['match', m ? 'Match to another title…' : 'Match to a title…']);
-        if (m) { opts.push(['none', 'Not a movie or episode (a plain file)']); }
-        if (m && m.fixed) { opts.push(['auto', 'Back to the automatic match']); }
+        var watched = Player.isWatched(pType, pId), opts = [['play', '▶  Oynat']];
+        if (m) { opts.push(['page', 'İçerik sayfası: ' + m.name]); }
+        opts.push(['watched', watched ? 'İzlenmedi olarak işaretle' : 'İzlendi olarak işaretle']);
+        opts.push(['match', m ? 'Başka bir içerikle eşleştir…' : 'Bir içerikle eşleştir…']);
+        if (m) { opts.push(['none', 'Film veya dizi bölümü değil (düz dosya)']); }
+        if (m && m.fixed) { opts.push(['auto', 'Otomatik eşleştirmeye dön']); }
         pickList(x.name, opts, null, function (k) {
             _local.focusRel = x.rel;
             if (k === 'play') { LocalMedia.play(d, x, _local.listing.entries, function () { renderHome(); }); }
             else if (k === 'page') { App.openDetail(m.type, m.id, { id: m.id, type: m.type, name: m.name, poster: m.poster }, m.type === 'series' ? m.vid : null); }
             else if (k === 'watched') { Player.setWatched(pType, pId, !watched); renderHome(); }
-            else if (k === 'none') { LocalMedia.setMatch(x.rel, x.size, { none: true }); U.toast('“' + x.name + '”: a plain file'); renderHome(); }
+            else if (k === 'none') { LocalMedia.setMatch(x.rel, x.size, { none: true }); U.toast('“' + x.name + '”: düz dosya'); renderHome(); }
             else if (k === 'auto') { LocalMedia.setMatch(x.rel, x.size, null); LocalMedia.matchFolder(d, [x]).then(function () { renderHome(); }); }
             else if (k === 'match') { matchByHand(d, x); }
         });
@@ -569,29 +569,29 @@
         var p = LocalMedia.parsedOf(x.rel);
         function ask(type) {
             App.openEntry({
-                title: 'Search for ' + (type === 'series' ? 'a series' : 'a movie'), value: p ? p.title : x.name.replace(/\.[^.]+$/, ''),
-                hint: '“' + x.name + '”' + (type === 'series' && p && p.kind === 'series' ? ': every episode of the show follows.' : ''),
-                validate: function (v) { return v ? null : 'Type a name'; },
+                title: (type === 'series' ? 'Dizi' : 'Film') + ' ara', value: p ? p.title : x.name.replace(/\.[^.]+$/, ''),
+                hint: '“' + x.name + '”' + (type === 'series' && p && p.kind === 'series' ? ': dizinin tüm bölümleri bunu izler.' : ''),
+                validate: function (v) { return v ? null : 'Bir ad yazın'; },
                 onConfirm: function (q) {
                     App.back();
-                    U.spinner(true, 'Searching…');
+                    U.spinner(true, 'Aranıyor…');
                     LocalMedia.searchTitles(type, q).then(function (metas) {
                         U.spinner(false);
-                        if (!metas.length) { U.toast('Nothing found for “' + q + '”'); return; }
-                        pickList('Which one is “' + x.name + '”?', metas.slice(0, 20).map(function (mm) {
+                        if (!metas.length) { U.toast('“' + q + '” için sonuç bulunamadı'); return; }
+                        pickList('“' + x.name + '” hangisi?', metas.slice(0, 20).map(function (mm) {
                             return [mm.id, (mm.name || mm.id) + (mm.releaseInfo ? '  (' + mm.releaseInfo + ')' : '')];
                         }), null, function (id) {
                             var mm = metas.filter(function (y) { return y.id === id; })[0];
                             LocalMedia.setMatch(x.rel, x.size, { id: mm.id, type: type, name: mm.name, poster: mm.poster, releaseInfo: mm.releaseInfo });
-                            U.toast('Matched: ' + mm.name);
+                            U.toast('Eşleştirildi: ' + mm.name);
                             renderHome();
                         });
-                    }, function () { U.spinner(false); U.toast('Search failed'); });
+                    }, function () { U.spinner(false); U.toast('Arama başarısız oldu'); });
                 }
             });
         }
         if (p && p.kind === 'series') { ask('series'); return; }
-        pickList('“' + x.name + '” is…', [['movie', 'A movie'], ['series', 'An episode of a series']], p ? p.kind : 'movie', ask);
+        pickList('“' + x.name + '” şu türde:', [['movie', 'Film'], ['series', 'Dizi bölümü']], p ? p.kind : 'movie', ask);
     }
     // BACK on the Local tab: up a folder (then to the drives, with several), wherever focus is —
     // an empty folder has nothing to focus but the top menu — and only then the top menu.
@@ -635,18 +635,18 @@
         c.__onlongpress = function () { continueActions(e, base, preview, target, c); };
         c.__cwKey = showKey(e);
         c.__meta = { name: e.name, description: e.position
-            ? 'Resume at ' + U.fmtTime(e.position) + (e.duration ? '  of  ' + U.fmtTime(e.duration) : '')
-            : e.upNext !== undefined ? 'Next episode' + (e.upNext ? ': “' + e.upNext + '”' : '') + '   ·   from Trakt'
-            : 'Added, not started yet' };
+            ? U.fmtTime(e.position) + (e.duration ? '  /  ' + U.fmtTime(e.duration) : '') + ' konumundan devam et'
+            : e.upNext !== undefined ? 'Sonraki bölüm' + (e.upNext ? ': “' + e.upNext + '”' : '') + '   ·   Trakt’tan'
+            : 'Eklendi, henüz başlanmadı' };
         var fresh = e.type === 'series' ? newEpisodeFor(e) : null, soon = notOutYet(e);
         if (soon) {   // (a next episode that hasn't aired: when it does)
-            c.appendChild(U.el('div', 'card-new card-code', soon === true ? 'Not out yet' : 'Airs ' + U.dayLabel(soon)));
-            c.__meta.description = 'Next episode' + (e.upNext ? ': “' + e.upNext + '”' : '') + '   ·   ' + (soon === true ? 'not out yet' : 'airs ' + U.dayLabel(soon)) + (e._trakt ? '   ·   from Trakt' : '');
+            c.appendChild(U.el('div', 'card-new card-code', soon === true ? 'Henüz çıkmadı' : 'Yayın: ' + U.dayLabel(soon)));
+            c.__meta.description = 'Sonraki bölüm' + (e.upNext ? ': “' + e.upNext + '”' : '') + '   ·   ' + (soon === true ? 'henüz çıkmadı' : 'yayın: ' + U.dayLabel(soon)) + (e._trakt ? '   ·   Trakt’tan' : '');
         }
         if (fresh) {   // an episode came out since you last watched
-            c.appendChild(U.el('div', 'card-new', 'NEW'));
-            c.__meta.description = 'New episode: ' + fresh.code + (fresh.title ? '  “' + fresh.title + '”' : '') +
-                '  ·  out ' + U.dayLabel(fresh.r) + '.   ' + c.__meta.description;
+            c.appendChild(U.el('div', 'card-new', 'YENİ'));
+            c.__meta.description = 'Yeni bölüm: ' + fresh.code + (fresh.title ? '  “' + fresh.title + '”' : '') +
+                '  ·  çıkış: ' + U.dayLabel(fresh.r) + '.   ' + c.__meta.description;
         }
         if (e.duration) {
             var p = U.el('div', 'prog');
@@ -661,7 +661,7 @@
         var c = posterCard({ id: e.id, name: e.name || ('' + e.id).split('/').pop() }, 'local');
         c.className += ' local-video';
         c.__cwKey = showKey(e);
-        c.__meta = { name: e.name, description: (e.position ? 'Resume at ' + U.fmtTime(e.position) + (e.duration ? '  of  ' + U.fmtTime(e.duration) : '') : 'Added, not started yet') + '   ·   on your USB drive' };
+        c.__meta = { name: e.name, description: (e.position ? U.fmtTime(e.position) + (e.duration ? '  /  ' + U.fmtTime(e.duration) : '') + ' konumundan devam et' : 'Eklendi, henüz başlanmadı') + '   ·   USB sürücünüzde' };
         c.__onselect = function () { LocalMedia.resumePlain(e, function () { renderHome(); }); };
         c.__onlongpress = function () { continueActions(e, null, null, null, c); };
         if (e.duration) { var p = U.el('div', 'prog'); p.style.width = Math.min(100, (e.position / e.duration * 100)) + '%'; c.appendChild(p); }
@@ -759,18 +759,18 @@
         var by = upcomingByDay(now), days = Object.keys(by).map(Number).sort(function (a, b) { return a - b; });
         if (!days.length) {
             var any = continueEntries().some(function (e) { return e.type === 'series'; });
-            rows.appendChild(U.el('div', 'row-empty', any ? 'Coming up: nothing in the next ' + CAL_AHEAD + ' days for the shows you’re watching.'
-                : 'Coming up: the new episodes of the shows in Watching show here, by day.'));
+            rows.appendChild(U.el('div', 'row-empty', any ? 'Yakında: izlediğiniz diziler için önümüzdeki ' + CAL_AHEAD + ' günde yeni bölüm yok.'
+                : 'Yakında: İzlenenler’deki dizilerin yeni bölümleri gününe göre burada görünür.'));
             return;
         }
         days.forEach(function (d) {
             // (the same day: by time, then by show, a show's episodes in their order)
             var list = by[d].sort(function (a, b) { return a.ep.r - b.ep.r || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) || a.ep.s - b.ep.s || a.ep.e - b.ep.e; });
-            rows.appendChild(buildRow('Coming up   ·   ' + dayTitle(d), list.map(function (u) {
+            rows.appendChild(buildRow('Yakında   ·   ' + dayTitle(d), list.map(function (u) {
                 var c = posterCard({ id: u.show, type: 'series', name: u.name, poster: u.poster || calPoster(u.show) }, 'series');
                 var code = epCodeOf(u.ep);
                 c.appendChild(U.el('div', 'card-new card-code', code));
-                c.__meta = { name: u.name, description: code + (u.ep.t ? '  “' + u.ep.t + '”' : '') + '   ·   ' + (u.ep.r > now ? 'out ' : 'came out ') + U.dayLabel(u.ep.r) };
+                c.__meta = { name: u.name, description: code + (u.ep.t ? '  “' + u.ep.t + '”' : '') + '   ·   ' + (u.ep.r > now ? 'yayın: ' : 'çıktı: ') + U.dayLabel(u.ep.r) };
                 c.__onselect = function () { App.openDetail('series', u.show, { name: u.name, poster: u.poster, type: 'series' }, u.ep.id); };
                 return c;
             })));
@@ -817,8 +817,8 @@
     function appendWatchedToggle(rows, now) {
         var t = U.el('div', 'addon-item focusable cal-watched' + (_calWatched ? ' open' : ''));
         t.setAttribute('data-id', 'cal-watched');
-        t.appendChild(U.el('div', 'a-name', (_calWatched ? '▾' : '▸') + '  Watched: the last ' + CAL_BACK + ' days'));
-        t.appendChild(U.el('div', 'a-url', _calWatched ? 'OK to hide them' : 'OK to show what you watched, here' + (typeof Trakt !== 'undefined' && Trakt.isConnected() ? ' and on Trakt' : '')));
+        t.appendChild(U.el('div', 'a-name', (_calWatched ? '▾' : '▸') + '  İzlenenler: son ' + CAL_BACK + ' gün'));
+        t.appendChild(U.el('div', 'a-url', _calWatched ? 'Gizlemek için Tamam' : 'Burada' + (typeof Trakt !== 'undefined' && Trakt.isConnected() ? ' ve Trakt’ta' : '') + ' izlediklerinizi görmek için Tamam'));
         t.__onselect = function () {
             _calWatched = !_calWatched;
             renderHome();
@@ -838,22 +838,22 @@
         });
         var days = Object.keys(byDay).map(Number).sort(function (a, b) { return b - a; });
         if (!days.length) {
-            rows.appendChild(U.el('div', 'row-empty', 'Watched: nothing in the last ' + CAL_BACK + ' days' + (typeof Trakt !== 'undefined' && Trakt.isConnected() ? ', here or on Trakt.' : '.')));
+            rows.appendChild(U.el('div', 'row-empty', 'İzlenenler: son ' + CAL_BACK + ' günde burada' + (typeof Trakt !== 'undefined' && Trakt.isConnected() ? ' veya Trakt’ta' : '') + ' bir şey yok.'));
             return;
         }
         var unnamed = [];
         days.forEach(function (d) {
             var titles = Object.keys(byDay[d]).map(function (k) { return byDay[d][k]; }).sort(function (a, b) { return b.at - a.at; });
-            rows.appendChild(buildRow('Watched   ·   ' + dayTitle(d), titles.map(function (t) {
+            rows.appendChild(buildRow('İzlenenler   ·   ' + dayTitle(d), titles.map(function (t) {
                 t.eps.sort(function (a, b) { return b.at - a.at; });
                 var c = posterCard({ id: t.base, type: t.type, name: t.name, poster: t.poster }, t.type);
                 var latest = t.eps[0], codes = t.eps.map(function (x) { return codeOfId(x.id); }).filter(Boolean);
                 var partial = t.eps.length === 1 && latest.how === 'partial';
-                var tag = partial ? (latest.pct ? latest.pct + '%' : '…') : codes.length ? codes[0] + (codes.length > 1 ? ' +' + (codes.length - 1) : '') : '';   // (the latest, and how many more)
+                var tag = partial ? (latest.pct ? '%' + latest.pct : '…') : codes.length ? codes[0] + (codes.length > 1 ? ' +' + (codes.length - 1) : '') : '';   // (the latest, and how many more)
                 if (tag) { c.appendChild(U.el('div', 'card-new card-code', tag)); }
-                var what = partial ? 'Stopped part-way' + (latest.pct ? ' (' + latest.pct + '%)' : '') + (codes.length ? ': ' + codes[0] : '')
-                    : 'Watched' + (codes.length ? ' ' + codes.slice().reverse().join(', ') : '');
-                var where = t.eps.every(function (x) { return x.how === 'trakt'; }) ? '   ·   on Trakt' : t.eps.every(function (x) { return x.how === 'stremio'; }) ? '   ·   on Stremio' : '';
+                var what = partial ? 'Yarıda bırakıldı' + (latest.pct ? ' (%' + latest.pct + ')' : '') + (codes.length ? ': ' + codes[0] : '')
+                    : 'İzlendi' + (codes.length ? ' ' + codes.slice().reverse().join(', ') : '');
+                var where = t.eps.every(function (x) { return x.how === 'trakt'; }) ? '   ·   Trakt’ta' : t.eps.every(function (x) { return x.how === 'stremio'; }) ? '   ·   Stremio’da' : '';
                 c.__meta = { name: t.name, description: what + where };
                 c.__onselect = function () { App.openDetail(t.type, t.base, { name: c.__meta.name, poster: t.poster, type: t.type }, t.type === 'series' && latest.id !== t.base ? latest.id : null); };
                 if (!t.name) { unnamed.push({ t: t, c: c }); }
@@ -921,9 +921,9 @@
         continueEntries(recent).forEach(function (e) {   // (the latest first: what you're bingeing leads; or Watching's order)
             if (out.length >= PREVIEW_MAX || !playableNow(e)) { return; }
             var base = e.parent || e.id.split(':')[0], code = e.type === 'series' ? codeOfId(e.id) : '';
-            var name = ('' + (e.name || (showInfoAll()[base] || {}).name || '')).replace(/\s+S\d+E\d+$/, '') || 'StremioK';
+            var name = ('' + (e.name || (showInfoAll()[base] || {}).name || '')).replace(/\s+S\d+E\d+$/, '') || 'Stremio';
             out.push({ title: name.slice(0, 60),
-                subtitle: (code ? code + '   ·   ' : '') + (e.position > 0 ? 'Resume at ' + (e._trakt ? Math.round(e.position) + '%' : U.fmtTime(e.position)) : e.type === 'series' ? 'Next episode' : 'Start watching'),
+                subtitle: (code ? code + '   ·   ' : '') + (e.position > 0 ? (e._trakt ? '%' + Math.round(e.position) : U.fmtTime(e.position)) + ' konumundan devam et' : e.type === 'series' ? 'Sonraki bölüm' : 'İzlemeye başla'),
                 image_ratio: '16by9', image_url: 'https://images.metahub.space/background/small/' + base + '/img',
                 action_data: JSON.stringify({ type: e.type, id: e.id, parent: base }), is_playable: false });
         });
@@ -956,8 +956,8 @@
             });
             if (!news.length) { return; }
             U.store.set(ALERTS_KEY, a);
-            var shown = news.slice(0, 3).join('  ·  ') + (news.length > 3 ? '  ·  and ' + (news.length - 3) + ' more' : '');
-            U.toast((news.length === 1 ? 'New episode: ' : 'New episodes: ') + shown, 8000);
+            var shown = news.slice(0, 3).join('  ·  ') + (news.length > 3 ? '  ·  ve ' + (news.length - 3) + ' tane daha' : '');
+            U.toast((news.length === 1 ? 'Yeni bölüm: ' : 'Yeni bölümler: ') + shown, 8000);
         });
     }
     function epCodeOf(x) { return 'S' + x.s + 'E' + x.e; }
@@ -986,26 +986,26 @@
         if (existing) { existing.parentNode.removeChild(existing); }
         var overlay = U.el('div', 'modal-overlay');
         var box = U.el('div', 'modal-box actions-box');   // (as wide as its buttons)
-        box.appendChild(U.el('div', 'modal-msg', e.name || 'Continue Watching'));
+        box.appendChild(U.el('div', 'modal-msg', e.name || 'İzlemeye Devam Et'));
         var row = U.el('div', 'modal-row');
-        var cancel = U.el('div', 'pill focusable modal-btn', 'Cancel');
-        var details = U.el('div', 'pill focusable modal-btn', 'Details');
-        var remove = U.el('div', 'pill focusable modal-btn danger', 'Remove');
-        var move = U.el('div', 'pill focusable modal-btn', 'Move');
+        var cancel = U.el('div', 'pill focusable modal-btn', 'İptal');
+        var details = U.el('div', 'pill focusable modal-btn', 'Detaylar');
+        var remove = U.el('div', 'pill focusable modal-btn danger', 'Kaldır');
+        var move = U.el('div', 'pill focusable modal-btn', 'Taşı');
         // a show: its new-episode alerts off (or on again)
         var showId = e.type === 'series' && base ? showIdOf(e) : '', alerts = null;
         if (showId) {
             var on = alertsOn(showId), showName = ((showInfoAll()[showId] || {}).name) || ('' + (e.name || '')).replace(/\s+S\d+E\d+$/, '');
-            alerts = U.el('div', 'pill focusable modal-btn', on ? 'Alerts off' : 'Alerts on');
+            alerts = U.el('div', 'pill focusable modal-btn', on ? 'Uyarıları kapat' : 'Uyarıları aç');
             alerts.__onselect = function () {
                 closeModal();
                 setAlerts(showId, !on);
-                U.toast(on ? 'No new-episode alerts for ' + showName : 'New-episode alerts for ' + showName + ' again');
+                U.toast(on ? showName + ' için yeni bölüm uyarıları kapatıldı' : showName + ' için yeni bölüm uyarıları açıldı');
             };
         }
-        var watched = U.el('div', 'pill focusable modal-btn', 'Mark watched');
+        var watched = U.el('div', 'pill focusable modal-btn', 'İzlendi işaretle');
         // Play from start: the same source, from 0:00 (a card with a source saved and a place to resume)
-        var restart = (e.url && e.position > 0) ? U.el('div', 'pill focusable modal-btn', 'Play from start') : null;
+        var restart = (e.url && e.position > 0) ? U.el('div', 'pill focusable modal-btn', 'Baştan oynat') : null;
         if (restart) {
             restart.__onselect = function () {
                 closeModal();
@@ -1013,9 +1013,9 @@
                 App.openDetail(e.type, base, preview, target, { resume: Object.assign({}, e, { fromStart: true }) });
             };
         }
-        var recent = cwOrder() ? U.el('div', 'pill focusable modal-btn', 'Recent first') : null;
+        var recent = cwOrder() ? U.el('div', 'pill focusable modal-btn', 'En yeniler önde') : null;
         move.__onselect = function () { closeModal(); startMove(card); };
-        if (recent) { recent.__onselect = function () { closeModal(); U.store.remove(CW_ORDER_KEY); U.toast('Continue Watching: most recent first'); renderHome(); }; }
+        if (recent) { recent.__onselect = function () { closeModal(); U.store.remove(CW_ORDER_KEY); U.toast('İzlemeye Devam Et: en yeniler önde'); renderHome(); }; }
         cancel.__onselect = function () { closeModal(); };
         details.__onselect = function () { closeModal(); App.openDetail(e.type, base, preview, target); };
         if (!base) { details = null; }   // (a plain file from a USB drive: no title page)
@@ -1029,7 +1029,7 @@
         remove.__onselect = function () {
             closeModal();
             dropCard();
-            U.toast('Removed from Continue Watching');
+            U.toast('İzlemeye Devam Et listesinden çıkarıldı');
             renderHome();
         };
         // Watched (not just off the row): marked watched (Trakt too, when connected), then off
@@ -1037,7 +1037,7 @@
             closeModal();
             Player.setWatched(e.type, e.id, true);
             dropCard();
-            U.toast('Marked watched' + (e.type === 'series' && /:\d+:\d+$/.test(e.id) ? ': ' + e.id.replace(/^.*:(\d+):(\d+)$/, 'S$1E$2') : ''));
+            U.toast('İzlendi olarak işaretlendi' + (e.type === 'series' && /:\d+:\d+$/.test(e.id) ? ': ' + e.id.replace(/^.*:(\d+):(\d+)$/, 'S$1E$2') : ''));
             renderHome();
         };
         row.appendChild(cancel);
@@ -1099,7 +1099,7 @@
     function cardsOf(grid) { return Array.prototype.slice.call(grid.children); }
     function moveTitle(on) {
         var t = _moving && _moving.grid.parentNode && _moving.grid.parentNode.querySelector('.row-title');
-        if (t) { t.textContent = on ? 'Continue Watching   ·   arrows: move it   ·   OK: leave it there   ·   BACK: cancel' : CW_TITLE; }
+        if (t) { t.textContent = on ? 'İzlemeye Devam Et   ·   ok tuşları: taşı   ·   Tamam: bırak   ·   GERİ: iptal' : CW_TITLE; }
     }
     function startMove(card) {
         if (!card || !card.parentNode) { return; }
@@ -1196,8 +1196,8 @@
     // prevFocus: a Home card to put focus back on after the rebuild (the card a title
     // was opened from). Otherwise the card currently focused on Home is kept, so rows
     // refreshed in the background don't move focus.
-    var CW_TITLE = 'Continue Watching';   // (holding OK: the corner's "Hold OK for more" says so)
-    var UPCOMING_TITLE = 'Upcoming';
+    var CW_TITLE = 'İzlemeye Devam Et';   // (holding OK: the corner's "Hold OK for more" says so)
+    var UPCOMING_TITLE = 'Yakında';
     function renderHome(prevFocus) {
         _moving = null;   // (a move not left yet: as it was)
         var s = scr('home');
@@ -1250,7 +1250,7 @@
                 calendarRows(rows);
             } else {
                 var cats = catsForTab(_homeTab);
-                if (!cats.length) { rows.appendChild(U.el('div', 'row-empty', _homeLoading ? 'Loading…' : 'Nothing here yet.')); }
+                if (!cats.length) { rows.appendChild(U.el('div', 'row-empty', _homeLoading ? 'Yükleniyor…' : 'Burada henüz bir şey yok.')); }
                 else {
                     // render at least down to the row focus is going back to
                     var need = 0;
@@ -1360,7 +1360,7 @@
         (_homeCatalogs || []).forEach(function (c) { old[c.type + '|' + c.name] = c.metas; });
         function oldFor(cat) {
             return cat.type === 'other'
-                ? (old['movie|' + otherRowName('Movies', cat.name)] || []).concat(old['series|' + otherRowName('Series', cat.name)] || [])
+                ? (old['movie|' + otherRowName('Filmler', cat.name)] || []).concat(old['series|' + otherRowName('Diziler', cat.name)] || [])
                 : (old[cat.type + '|' + cat.name] || []);
         }
         var before = first ? null : shownSig();
@@ -1434,7 +1434,7 @@
         }, function () {
             if (generation !== _homeGeneration) { return; }
             done();
-            if (first) { U.toast('Failed to load addons. Check network / Settings.'); }
+            if (first) { U.toast('Eklentiler yüklenemedi. Ağ bağlantısını / Ayarlar bölümünü kontrol edin.'); }
         });
     }
 
@@ -1451,8 +1451,8 @@
             if (c.type !== 'other' || c.yt) { out.push(copyCat(c, c.metas.slice(0, ROW_CARDS))); return; }   // (a YouTube one as it is, whatever its type)
             var movies = [], series = [];
             c.metas.forEach(function (m) { (SERIES_NAME.test(m.name || '') ? series : movies).push(m); });
-            out.push({ name: otherRowName('Movies', c.name), type: 'movie', metas: movies.slice(0, ROW_CARDS) });
-            out.push({ name: otherRowName('Series', c.name), type: 'series', metas: series.slice(0, ROW_CARDS) });
+            out.push({ name: otherRowName('Filmler', c.name), type: 'movie', metas: movies.slice(0, ROW_CARDS) });
+            out.push({ name: otherRowName('Diziler', c.name), type: 'series', metas: series.slice(0, ROW_CARDS) });
         });
         return out;
     }
@@ -1469,7 +1469,7 @@
         for (var i = from; i < to; i++) {
             var c = cats[i];
             var row = buildRow(c.name, c.metas.map(function (m) { return posterCard(m, c.type); }));
-            if (c.loading) { row.className += ' row-loading'; row.appendChild(U.el('div', 'row-empty', 'Loading…')); }   // (its place kept: nothing to focus)
+            if (c.loading) { row.className += ' row-loading'; row.appendChild(U.el('div', 'row-empty', 'Yükleniyor…')); }   // (its place kept: nothing to focus)
             rows.appendChild(row);
             built.push(row);
         }
@@ -1513,7 +1513,7 @@
         var library = StremioAccount.library(), cats = [];
         ['movie', 'series'].forEach(function (kind) {
             var titles = library.filter(function (m) { return m.type === kind; });
-            for (var at = 0; at < titles.length; at += 18) { cats.push({ name: 'My library · ' + (kind === 'movie' ? 'Movies' : 'Series') + ' · ' + (at + 1) + '–' + Math.min(at + 18, titles.length), type: kind, metas: titles.slice(at, at + 18) }); }
+            for (var at = 0; at < titles.length; at += 18) { cats.push({ name: 'Kitaplığım · ' + (kind === 'movie' ? 'Filmler' : 'Diziler') + ' · ' + (at + 1) + '–' + Math.min(at + 18, titles.length), type: kind, metas: titles.slice(at, at + 18) }); }
         });
         return cats;
     }
@@ -1532,22 +1532,22 @@
             }
             refreshShowInfo(entries);
         } else {
-            rows.appendChild(U.el('div', 'row-empty', 'Nothing in Continue Watching yet.'));
+            rows.appendChild(U.el('div', 'row-empty', 'İzlemeye Devam Et listesinde henüz bir şey yok.'));
         }
         var cats = libraryCatalogs(), need = 0;
         for (var i = 0; keep && i < cats.length; i++) { if (cats[i].name === keep.row) { need = i + 1; break; } }
         if (cats.length) { appendRows(rows, cats, 0, need); }
-        else if (!StremioAccount.isConnected()) { rows.appendChild(U.el('div', 'row-empty', 'Connect your Stremio account in Settings to see your saved titles.')); }
+        else if (!StremioAccount.isConnected()) { rows.appendChild(U.el('div', 'row-empty', 'Kayıtlı içeriklerinizi görmek için Ayarlar bölümünden Stremio hesabınızı bağlayın.')); }
     }
     function dashboardRows(rows) {
         var watching = continueEntries().filter(function (e) { return !notOutYet(e); }).slice(0, 12);
         if (watching.length) { var art = homeArt(); rows.appendChild(buildRow(CW_TITLE, watching.map(function (e) { return continueCard(e, art); }))); }
         if (typeof StremioAccount !== 'undefined' && StremioAccount.library) {
             var library = StremioAccount.library().slice(0, 24);
-            if (library.length) { rows.appendChild(buildRow('My Stremio library', library.map(function (m) { return posterCard(m, m.type); }))); }
+            if (library.length) { rows.appendChild(buildRow('Stremio kitaplığım', library.map(function (m) { return posterCard(m, m.type); }))); }
         }
         dashboardCatalogs().forEach(function (c) { rows.appendChild(buildRow(c.name, c.metas.slice(0, 18).map(function (m) { return posterCard(m, c.type); }))); });
-        if (!rows.firstChild) { rows.appendChild(U.el('div', 'row-empty', _homeLoading ? 'Loading your movies and series…' : 'Your movies and series will appear here. Add a catalog in Settings → Content → Addons.')); }
+        if (!rows.firstChild) { rows.appendChild(U.el('div', 'row-empty', _homeLoading ? 'Film ve dizileriniz yükleniyor…' : 'Film ve dizileriniz burada görünecek. Ayarlar → İçerik → Eklentiler bölümünden bir katalog ekleyin.')); }
     }
 
     // ----- published for the other parts (and js/views.js) -----
