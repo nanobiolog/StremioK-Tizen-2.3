@@ -645,6 +645,9 @@
                     _syncPairExp = Date.now() + 4.5 * 60 * 1000;
                     qrCard.style.display = 'block';
                     renderSyncQrCard(qrCard, _syncPairCode);
+                    if (VeloomSync.isHttpFallback && VeloomSync.isHttpFallback()) {
+                        statusHint.textContent = 'Ready · Tizen 2.3 HTTP compatibility mode (2015 TV lacks modern TLS)';
+                    }
                     U.toast('Pair code ready: ' + _syncPairCode, 3000);
                 }
             }, function (e) {

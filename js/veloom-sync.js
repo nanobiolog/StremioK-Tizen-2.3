@@ -7,6 +7,8 @@ var VeloomSync = (function () {
 
     var STORE_KEY = 'veloom.sync';
     var DEFAULT_API = 'https://veloom-sync-api.nano-carbay.workers.dev';
+    var HTTP_FALLBACK_API = 'http://veloom-sync-api.nano-carbay.workers.dev';
+    var _usedHttpFallback = false;
 
     function loadCfg() {
         var raw = (typeof U !== 'undefined' && U.store) ? U.store.get(STORE_KEY, null) : null;
@@ -30,8 +32,13 @@ var VeloomSync = (function () {
         return !!(c.deviceToken && c.householdId);
     }
 
+    function isHttpFallback() {
+        return _usedHttpFallback;
+    }
+
     function disconnect() {
         var c = loadCfg();
+        _usedHttpFallback = false;
         saveCfg({ apiBase: c.apiBase, householdId: '', deviceId: '', deviceToken: '', deviceName: c.deviceName, lastSyncAt: 0 });
     }
 
@@ -39,26 +46,29 @@ var VeloomSync = (function () {
         var c = loadCfg();
         if (typeof url === 'string' && /^https:\/\//i.test(url)) {
             c.apiBase = url.replace(/\/+$/, '');
+            _usedHttpFallback = false;
             saveCfg(c);
         }
     }
 
-    function request(method, path, body, useAuth) {
-        var c = loadCfg();
+    function parseJsonSafe(text) {
+        try { return text ? JSON.parse(text) : null; } catch (e) { return null; }
+    }
+
+    function xhrRequest(method, url, bodyStr, headers) {
         return new Promise(function (resolve, reject) {
             var xhr = new XMLHttpRequest();
-            xhr.open(method, c.apiBase + path, true);
+            xhr.open(method, url, true);
             xhr.timeout = 12000;
-            if (body !== undefined && body !== null) {
-                xhr.setRequestHeader('Content-Type', 'application/json');
-            }
-            if (useAuth && c.deviceToken) {
-                xhr.setRequestHeader('Authorization', 'Bearer ' + c.deviceToken);
+            if (headers) {
+                var keys = Object.keys(headers);
+                for (var i = 0; i < keys.length; i++) {
+                    xhr.setRequestHeader(keys[i], headers[keys[i]]);
+                }
             }
             xhr.onreadystatechange = function () {
                 if (xhr.readyState !== 4) { return; }
-                var data = null;
-                try { data = xhr.responseText ? JSON.parse(xhr.responseText) : null; } catch (e) {}
+                var data = parseJsonSafe(xhr.responseText);
                 if (xhr.status >= 200 && xhr.status < 300) {
                     resolve(data);
                 } else {
@@ -67,10 +77,83 @@ var VeloomSync = (function () {
                     reject(err);
                 }
             };
-            xhr.onerror = function () { reject(new Error('network_error')); };
-            xhr.ontimeout = function () { reject(new Error('timeout')); };
-            xhr.send(body !== undefined && body !== null ? JSON.stringify(body) : null);
+            xhr.onerror = function () {
+                var e = new Error('network_error');
+                e.status = 0;
+                reject(e);
+            };
+            xhr.ontimeout = function () {
+                var e = new Error('timeout');
+                e.status = -1;
+                reject(e);
+            };
+            xhr.send(bodyStr !== null ? bodyStr : null);
         });
+    }
+
+    function nativeRequest(url, bodyStr, headers) {
+        return NativeBridge.getText(url, 12000, 512 * 1024, null, headers, bodyStr, false, false).then(function (txt) {
+            return parseJsonSafe(txt);
+        });
+    }
+
+    function isHttpApiError(err) {
+        if (!err) { return false; }
+        if (typeof err.status === 'number' && err.status >= 400) { return true; }
+        var msg = '' + (err.message || '');
+        return /^HTTP [45]\d\d/.test(msg);
+    }
+
+    function request(method, path, body, useAuth) {
+        var c = loadCfg();
+        var bodyStr = (body !== undefined && body !== null) ? JSON.stringify(body) : null;
+        var headers = {};
+        if (bodyStr !== null) { headers['Content-Type'] = 'application/json'; }
+        if (useAuth && c.deviceToken) { headers['Authorization'] = 'Bearer ' + c.deviceToken; }
+
+        var isDefaultHost = (c.apiBase === DEFAULT_API);
+        var nativeCanRun = (typeof NativeBridge !== 'undefined' && NativeBridge.available && NativeBridge.available());
+        var nativeMethod = method;
+        var nativePath = path;
+        var nativeBody = bodyStr;
+        if (method === 'PUT' && path.indexOf('/v1/state/') === 0) {
+            nativeMethod = 'POST';
+        } else if (method === 'DELETE' && path.indexOf('/v1/devices/') === 0) {
+            nativeMethod = 'POST';
+            nativePath = path + '/revoke';
+            nativeBody = '{}';
+            headers['Content-Type'] = 'application/json';
+        }
+
+        function tryXhrWithFallback() {
+            return xhrRequest(method, c.apiBase + path, bodyStr, headers).then(function (data) {
+                _usedHttpFallback = false;
+                return data;
+            }, function (err) {
+                // Tizen 2.3 WebKit lacks Google Trust Services / ECDSA TLS ciphers for workers.dev,
+                // causing XMLHttpRequest to abort with status 0. Retry once over HTTP for the default host.
+                if (isDefaultHost && err && err.status === 0) {
+                    return xhrRequest(method, HTTP_FALLBACK_API + path, bodyStr, headers).then(function (data) {
+                        _usedHttpFallback = true;
+                        return data;
+                    });
+                }
+                throw err;
+            });
+        }
+
+        // Prefer Tizen 2.3's bundled NaCl BearSSL TLS stack for encrypted HTTPS first.
+        if (nativeCanRun && (nativeMethod === 'GET' || nativeMethod === 'POST')) {
+            return nativeRequest(c.apiBase + nativePath, nativeBody, headers).then(function (data) {
+                _usedHttpFallback = false;
+                return data;
+            }, function (err) {
+                if (isHttpApiError(err)) { throw err; }
+                return tryXhrWithFallback();
+            });
+        }
+
+        return tryXhrWithFallback();
     }
 
     function createHousehold(deviceName) {
@@ -160,6 +243,7 @@ var VeloomSync = (function () {
         getConfig: loadCfg,
         setApiBase: setApiBase,
         isPaired: isPaired,
+        isHttpFallback: isHttpFallback,
         disconnect: disconnect,
         createHousehold: createHousehold,
         createPairCode: createPairCode,
