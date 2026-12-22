@@ -1,5 +1,5 @@
 /* Small TV-local cache. Binary HTTPS is fetched natively, decoded by the browser. */
-var TV23Images=(function(){'use strict';var entries={},order=[],bytes=0,MAX_BYTES=6*1024*1024,MAX_COUNT=64;
+var TV23Images=(function(){'use strict';var entries={},order=[],bytes=0,MAX_BYTES=10*1024*1024,MAX_COUNT=96;
  function applies(url){return /^https:\/\//i.test(url)&&typeof NativeBridge!=='undefined'&&NativeBridge.available()&&window.URL&&window.URL.createObjectURL;}
  function touch(url){var i=order.indexOf(url);if(i>=0)order.splice(i,1);order.push(url);}
  function peek(url){var e=entries[url];if(!e)return null;touch(url);return e.url;}

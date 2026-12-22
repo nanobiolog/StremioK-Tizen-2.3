@@ -94,6 +94,7 @@ class ActiveStreamSession(
     @Volatile var lastWindowUpdateMs: Long = 0L
     @Volatile var lastDeadlinePiece: Int = -1
     val activeReaders = AtomicLong(0L)
+    @Volatile var lastActivityMs: Long = System.currentTimeMillis()
     val tvBytesSent = AtomicLong(0L)
     @Volatile var tvRateWindowStartMs: Long = System.currentTimeMillis()
     @Volatile var tvRateLastBytes: Long = 0L
@@ -103,6 +104,7 @@ class ActiveStreamSession(
     fun recordTvBytesSent(bytes: Long) {
         val total = tvBytesSent.addAndGet(bytes)
         val now = System.currentTimeMillis()
+        lastActivityMs = now
         val dt = now - tvRateWindowStartMs
         if (dt >= 1000L) {
             tvSendBps = (((total - tvRateLastBytes) * 1000L) / dt).coerceAtLeast(0L)
@@ -480,6 +482,22 @@ class TorrentEngine(
         if (deleteFiles) {
             deleteQuietly(sess.saveDir)
         }
+    }
+
+    fun cleanupStaleIfIdle(maxIdleMs: Long = 10L * 60L * 1000L): Boolean {
+        val now = System.currentTimeMillis()
+        val cur = active
+        if (cur != null && !cur.cancelled && cur.activeReaders.get() == 0L && now - cur.lastActivityMs > maxIdleMs) {
+            stopActiveSession(cur.sessionId, deleteFiles = settings.autoCleanCache)
+            return true
+        }
+        val sb = standby
+        if (sb != null && !sb.cancelled && sb.activeReaders.get() == 0L && now - sb.lastActivityMs > maxIdleMs) {
+            cancelAndRemoveSession(sb, deleteFiles = settings.autoCleanCache, pauseIfIdle = (active == null))
+            standby = null
+            return true
+        }
+        return false
     }
 
     fun clearAllCache(): Long {

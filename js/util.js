@@ -1115,7 +1115,9 @@ var U = (function () {
     // for that download (it isn't started twice). A URL that failed isn't tried again for
     // a while: its cards show their fallback (their onerror) at once. The failures kept are
     // bounded (the oldest forgotten), for sessions that run for days.
-    var FAIL_TTL = 10 * 60 * 1000, FAILED_MAX = 300;
+    // Retry transient poster failures automatically before showing the fallback.
+    var FAIL_TTL = 45 * 1000, FAILED_MAX = 300, IMAGE_MAX_RETRIES = 2;
+    var IMAGE_RETRY_DELAYS = [900, 2600];
     var _inflight = {};   // src -> [queued items waiting on that download]
     var _failedAt = lru(FAILED_MAX);   // src -> when it failed
     function failedRecently(src) {
@@ -1209,10 +1211,31 @@ var U = (function () {
                 function done(ok) {
                     if (finished) { return; }
                     stop();
-                    if (ok) { markLoaded(it.src); if (it.bg) { showOn(it); } } else { _failedAt.set(it.src, Date.now()); }
                     var waiting = _inflight[it.src] || [];
                     delete _inflight[it.src];
-                    waiting.forEach(function (w) { if (ok) { showOn(w); } else { failOn(w); } });
+                    if (ok) {
+                        markLoaded(it.src);
+                        if (it.bg) { showOn(it); }
+                        waiting.forEach(function (w) { showOn(w); });
+                    } else {
+                        var tries = it.retries || 0;
+                        var stillNeeded = visiblePage(it.img) || waiting.some(function (w) { return visiblePage(w.img); });
+                        if (stillNeeded && tries < IMAGE_MAX_RETRIES) {
+                            abort();
+                            var delay = IMAGE_RETRY_DELAYS[tries] || 2000;
+                            var retryTargets = [it].concat(waiting);
+                            retryTargets.forEach(function (w) { w.retries = tries + 1; w.img.__queuedImage = w; });
+                            setTimeout(function () {
+                                retryTargets.forEach(function (w) { queueCancelledItem(w); });
+                                scheduleImagePump(0);
+                            }, delay);
+                            scheduleImagePump(50);
+                            return;
+                        }
+                        _failedAt.set(it.src, Date.now());
+                        failOn(it);
+                        waiting.forEach(function (w) { failOn(w); });
+                    }
                     // Yield after each decode so pending remote-control input gets a turn.
                     scheduleImagePump(35);
                 }
@@ -1231,16 +1254,15 @@ var U = (function () {
                     if (finished) { return; }
                     timer = null;
                     log('images', 'Timed out after ' + (IMAGE_TIMEOUT_MS / 1000) + ' s: ' + it.src);
-                    done(false);
                     abort();
-                    if (!it.bg) { failOn(it); }   // (a stalled <img> never fires its own error)
+                    done(false);
                 }, IMAGE_TIMEOUT_MS);
                 _loading.push(entry);
                 node.addEventListener('load', onLoad, false);
                 node.addEventListener('error', onError, false);
                 if (typeof TV23Images !== 'undefined' && TV23Images.applies(it.src)) {
                     nativeCancel = cancelToken();
-                    TV23Images.load(it.src, nativeCancel, _localOk()).then(function (src) { if (!finished) { node.src = src; } }, function () { if (!finished) { done(false); failOn(it); } });
+                    TV23Images.load(it.src, nativeCancel, _localOk()).then(function (src) { if (!finished) { node.src = src; } }, function () { if (!finished) { done(false); } });
                 } else { node.src = it.src; }
             })(item);
         }
@@ -1332,7 +1354,16 @@ var U = (function () {
         if (!root || !root.querySelectorAll) { return; }
         var imgs = root.querySelectorAll('img.poster');
         for (var i = 0; i < imgs.length; i++) {
-            if (imgs[i].__queuedImage) { _imageQueue.push(imgs[i].__queuedImage); }
+            var im = imgs[i];
+            if (im.__queuedImage) { _imageQueue.push(im.__queuedImage); }
+            else if (im.__failedPosterSrc && !failedRecently(im.__failedPosterSrc)) {
+                var retrySrc = im.__failedPosterSrc;
+                im.__failedPosterSrc = '';
+                im.style.display = '';
+                var fb = im.parentNode && im.parentNode.querySelector('.fallback');
+                if (fb && fb.parentNode) { fb.parentNode.removeChild(fb); }
+                queueImage(im, retrySrc, false, false);
+            }
         }
         scheduleImagePump(0);
     }

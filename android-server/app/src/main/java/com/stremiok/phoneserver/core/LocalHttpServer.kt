@@ -98,7 +98,7 @@ class LocalHttpServer(
         val localIp = NetUtils.getLocalIpv4Addresses().firstOrNull() ?: ""
         return JSONObject()
             .put("app", "stremio-phone-server")
-            .put("version", "1.2.0")
+            .put("version", "1.2.1")
             .put("serverId", serverId)
             .put("name", deviceName)
             .put("model", Build.MODEL ?: "Android")

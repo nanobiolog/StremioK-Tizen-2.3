@@ -483,7 +483,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:gravity="center"
-            android:text="Stremio Sunucu v1.2.0 · Otomatik optimize"
+            android:text="Stremio Sunucu v1.2.1 · Otomatik optimize"
             android:textColor="@color/text_muted"
             android:textSize="11sp" />
     </LinearLayout>

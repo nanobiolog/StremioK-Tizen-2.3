@@ -1609,9 +1609,16 @@ var PlayerParts = {};
             objEl.className = '';
         } else {
             try { S.videoEl.pause(); } catch (e3) {}
-            S.videoEl.removeAttribute('src');
+            try { S.videoEl.removeAttribute('src'); S.videoEl.load(); } catch (e4) {}
             S.videoEl.className = '';
         }
+        // Release transient playback buffers & references (keeping Home screen DOM/posters intact).
+        _bufEvents = []; _bufStartedAt = 0; _phoneLowPeerDismissed = false;
+        _segments = null; _creditsSec = null; _segmentsFor = null; _sbDone = {};
+        S.ytInfo = null; S.ytInfoP = null; S.sponsor = null; S.actual = null;
+        _stall = { t: -1, since: 0, bufSince: 0, recoveries: [] };
+        if (typeof Stremio !== 'undefined' && Stremio.trimRuntimeCaches) { Stremio.trimRuntimeCaches(); }
+        if (typeof ViewParts !== 'undefined' && ViewParts.pruneMemory) { ViewParts.pruneMemory(); }
         document.body.style.background = '';
         document.documentElement.className = document.documentElement.className.replace(/(^|\s)tv23-video(?=\s|$)/g, '');
         U.byId('app').className = '';

@@ -71,6 +71,7 @@ class TorrentServerService : Service() {
     private val uiTicker = object : Runnable {
         override fun run() {
             if (!running) return
+            torrentEngine.cleanupStaleIfIdle()
             updateLocksForActivity()
             notifyListeners()
             updateNotification(force = false)

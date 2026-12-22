@@ -2478,8 +2478,21 @@ var Stremio = (function () {
         });
     }
 
+    function trimRuntimeCaches() {
+        var now = Date.now();
+        // Prune expired or excess stream lists while preserving Home catalogs & loaded poster cache.
+        _streamOrder = _streamOrder.filter(function (k) {
+            var e = _streamCache[k];
+            if (!e || (e.at && now - e.at > STREAM_TTL)) { delete _streamCache[k]; return false; }
+            return true;
+        });
+        while (_streamOrder.length > 10) { delete _streamCache[_streamOrder.shift()]; }
+        while (_metaOrder.length > 12) { delete _metaCache[_metaOrder.shift()]; }
+    }
+
     return {
         sourceHealth: sourceHealth,
+        trimRuntimeCaches: trimRuntimeCaches,
         DEFAULT_ADDONS: DEFAULT_ADDONS, prettyType: prettyType,
         addonUrlProblem: function (v) { return U.urlProblem(v); },
         getAddonUrls: getAddonUrls, manifestProblem: function (url) { return _manifestProblem[url] || ''; }, manifestDetail: function (url) { return _manifestDetail[url] || ''; }, addAddon: addAddon, removeAddon: removeAddon, moveAddon: moveAddon, streamNotes: streamNotes, keepSource: keepSource, forgetSource: forgetSource, sourceId: sourceId, hasStreamAddons: hasStreamAddons, thirdPartyNote: thirdPartyNote, refreshAddons: refreshAddons, refreshAddon: refreshAddon,

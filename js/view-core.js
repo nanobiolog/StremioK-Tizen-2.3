@@ -580,9 +580,26 @@ var ViewParts = {};
         src = U.cardImage(src, landscape ? 'landscape' : 'poster');   // card-sized, not full-screen artwork
         if (src) {
             var img = U.el('img', 'poster');
+            img.onload = function () {
+                img.__failedPosterSrc = '';
+                img.style.display = '';
+                var fb = c.querySelector('.fallback');
+                if (fb && fb.parentNode) { fb.parentNode.removeChild(fb); }
+            };
             img.onerror = function () {
-                if (meta._posterAlt && !img.__alt) { img.__alt = true; U.deferImage(img, U.cardImage(meta._posterAlt, landscape ? 'landscape' : 'poster')); return; }   // (a second picture to try)
-                img.style.display = 'none'; c.appendChild(U.el('div', 'fallback', meta.name || meta.title || ''));
+                if (meta._posterAlt && !img.__alt) {
+                    img.__alt = true;
+                    U.deferImage(img, U.cardImage(meta._posterAlt, landscape ? 'landscape' : 'poster'));
+                    return;
+                }
+                if (!img.__mhAlt && /^https?:\/\/images\.metahub\.space\/poster\/small\//i.test(src)) {
+                    img.__mhAlt = true;
+                    U.deferImage(img, src.replace(/\/poster\/small\//i, '/poster/medium/'));
+                    return;
+                }
+                img.__failedPosterSrc = src;
+                img.style.display = 'none';
+                if (!c.querySelector('.fallback')) { c.appendChild(U.el('div', 'fallback', meta.name || meta.title || '')); }
             };
             c.appendChild(img);
             U.deferImage(img, src);
@@ -650,7 +667,12 @@ var ViewParts = {};
     // ---- TV guide (js/epg.js) on IPTV channel cards ----
     // What's on now, under the channel's name, with how far along it is; drawn again when the
     // guide brings more (the cards still on a page; the most recent GUIDE_CARDS).
-    var _guideCards = [], GUIDE_CARDS = 3000;
+    var _guideCards = [], GUIDE_CARDS = 300;
+    function pruneMemory() {
+        _guideCards = _guideCards.filter(function (c) { return document.documentElement.contains(c); });
+        if (_guideCards.length > GUIDE_CARDS) { _guideCards = _guideCards.slice(-GUIDE_CARDS); }
+    }
+    V.pruneMemory = pruneMemory;
     function guideOnCard(card, id) {
         drawGuide(card, id);
         _guideCards.push(card);

@@ -56,10 +56,15 @@
         S.subsEl.className = 'hidden'; U.clear(S.subsEl);
         secondOff();
     }
-    // Playback stopped.
+    // Playback stopped — release cue arrays, timers, and track references.
     function closeSubs() {
+        _subGen++;
+        if (_embTimer) { clearTimeout(_embTimer); _embTimer = null; }
         S.subsEl.className = 'hidden'; U.clear(S.subsEl);
-        _subOn = false; _cues = null; _subTracks = [];
+        _subOn = false; _cues = null; _cueIdx = 0; _cueT = 0; _subTracks = [];
+        _subLabel = ''; _subTrackUrl = ''; _subTrackId = null; _subDelay = 0;
+        _embSub = null; _embLang = ''; _embWant = null; _embDelay = 0; _embQueue = []; _embNudge = null;
+        _skipRe = { key: null, re: null };
         secondOff();
     }
 
