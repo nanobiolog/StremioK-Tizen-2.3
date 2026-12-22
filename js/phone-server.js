@@ -314,6 +314,36 @@ var PhoneServer = (function () {
             Player.exit();
         } else if (cmd.type === 'switch_lower_quality') {
             emitThermalSwitch({ tempC: cmd.tempC || 0, message: cmd.message || '' });
+        } else if (cmd.type === 'remote_key' && cmd.key) {
+            var rk = ('' + cmd.key).toUpperCase();
+            if (typeof Player !== 'undefined' && Player.isActive && Player.isActive() && Player.handleKey) {
+                Player.handleKey(rk);
+            } else if (rk === 'BACK' && typeof App !== 'undefined' && App.back) {
+                App.back();
+            } else if (rk === 'HOME' && typeof App !== 'undefined' && App.goHome) {
+                App.goHome('home');
+            } else if (rk === 'OK' && typeof Focus !== 'undefined' && Focus.select) {
+                Focus.select();
+            } else if ((rk === 'UP' || rk === 'DOWN' || rk === 'LEFT' || rk === 'RIGHT') && typeof Focus !== 'undefined' && Focus.move) {
+                Focus.move(rk.toLowerCase());
+            }
+        } else if (cmd.type === 'add_playlist' && cmd.url) {
+            var pUrl = ('' + cmd.url).replace(/^\s+|\s+$/g, '');
+            if (/^https?:\/\//i.test(pUrl) && typeof Stremio !== 'undefined' && Stremio.iptvAddPlaylist) {
+                var addedId = Stremio.iptvAddPlaylist(pUrl);
+                if (typeof ViewParts !== 'undefined' && ViewParts.refreshAddonRows) { ViewParts.refreshAddonRows('local:iptv'); }
+                if (typeof U !== 'undefined' && U.toast) { U.toast(addedId ? 'IPTV playlist added from phone' : 'Invalid IPTV URL', 3500); }
+            }
+        } else if (cmd.type === 'add_addon' && cmd.url) {
+            var aUrl = ('' + cmd.url).replace(/^\s+|\s+$/g, '');
+            if (/^https?:\/\//i.test(aUrl) && typeof Stremio !== 'undefined' && Stremio.addAddon) {
+                Stremio.addAddon(aUrl).then(function () {
+                    if (typeof ViewParts !== 'undefined' && ViewParts.refreshAddonRows) { ViewParts.refreshAddonRows(); }
+                    if (typeof U !== 'undefined' && U.toast) { U.toast('Addon added from phone', 3500); }
+                }, function (e) {
+                    if (typeof U !== 'undefined' && U.toast) { U.toast('Addon failed: ' + ((e && e.message) || 'error'), 4000); }
+                });
+            }
         } else if (cmd.type === 'set_keys') {
             if (typeof Stremio !== 'undefined' && Stremio.setIntegration) {
                 var applied = [];
