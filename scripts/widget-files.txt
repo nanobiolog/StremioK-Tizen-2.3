@@ -93,6 +93,7 @@ js/tv23-images.js
 js/tv23-maintenance.js
 js/tvapps.js
 js/util.js
+js/veloom-sync.js
 js/view-core.js
 js/view-detail.js
 js/view-discover.js

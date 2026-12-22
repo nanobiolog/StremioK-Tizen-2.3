@@ -1780,7 +1780,7 @@
         });
         if (_iptvState.cat !== '__all__' && !catCounts[_iptvState.cat]) { _iptvState.cat = '__all__'; }
 
-        var split = U.el('div', 'iptv-split');
+        var split = U.el('div', 'iptv-split' + (usefulPrefixes.length >= 2 ? '' : ' no-prefix'));
         var sidebar = U.el('div', 'iptv-sidebar');
         var firstGridCard = null;
         function makeCatItem(label, count, active, onSelect) {
