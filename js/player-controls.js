@@ -16,6 +16,8 @@
     function seekBy() { return P.seekBy.apply(null, arguments); }   // core
     function seekTo() { return P.seekTo.apply(null, arguments); }   // core
     function showOSD() { return P.showOSD.apply(null, arguments); }   // core
+    function hideOSD() { return P.hideOSD.apply(null, arguments); }   // core
+    function osdHidden() { return P.osdHidden ? P.osdHidden() : true; }   // core
     function aspectDef() { return P.aspectDef.apply(null, arguments); }   // store
     function playerCfg() { return P.playerCfg.apply(null, arguments); }   // store
     function setPlayerCfg() { return P.setPlayerCfg.apply(null, arguments); }   // store
@@ -51,6 +53,8 @@
     var _menuOpen = false;
     var _barOpen = false;
     var _barIdx = 0;
+    var _returnToBar = false;
+    var _barReturnIdx = 0;
     var _skip = null;        // active skip prompt {type, buttons, idx, timer}
     var _peer = null;        // active low-peer prompt {title, detail, buttons, idx, timer}
     var _segShown = {};      // which segment prompts already shown this playback
@@ -59,10 +63,11 @@
     function scrubbing() { return !!_scrub; }
     function skipShown(type) { return !!_segShown[type]; }
     function peerPromptShown() { return !!_peer; }
+    function barPreviewShown() { return !!(S.barEl && S.barEl.className.indexOf('hidden') === -1); }
 
     // A new playback: nothing open, no skip prompt shown yet.
     function resetControls() {
-        _menuOpen = false; _barOpen = false; _segShown = {};
+        _menuOpen = false; _barOpen = false; _returnToBar = false; _barReturnIdx = 0; _segShown = {};
         if (_barTimer) { clearTimeout(_barTimer); _barTimer = null; }
         closeCast(true);
         resetYtLinks();
@@ -74,6 +79,7 @@
     }
     // Playback stopped: everything closed (without bringing the progress bar back up).
     function closeControls() {
+        _returnToBar = false; _barReturnIdx = 0;
         closeCast(true);
         resetYtLinks();
         endScrub();
@@ -305,7 +311,8 @@
 
     function topMenu() { return _menuStack[_menuStack.length - 1]; }
 
-    function openMenu(first) {   // (the menu, or one of its lists on its own: Chapters, from the bar)
+    function openMenu(first, fromBar) {   // (the menu, or one of its lists on its own: Chapters, from the bar)
+        if (!fromBar) { _returnToBar = false; }
         _menuOpen = true;
         _menuStack = [first || rootMenu()];
         syncBarPreview(false);
@@ -313,10 +320,25 @@
         S.subMenuEl.className = '';
         showOSD(true, true);
     }
-    function closeMenu() {
+    function openMenuFromBar(first) {
+        _barReturnIdx = _barIdx;
+        _returnToBar = true;
+        if (_barTimer) { clearTimeout(_barTimer); _barTimer = null; }
+        _barOpen = false;
+        S.barEl.className = 'hidden';
+        openMenu(first, true);
+    }
+    function closeMenu(skipReturn) {
         _menuOpen = false; _menuStack = [];
         S.subMenuEl.className = 'hidden';
-        showOSD(false);
+        if (!skipReturn && _returnToBar && S.active && !_cast) {
+            _returnToBar = false;
+            openBar(_barReturnIdx);
+            return;
+        }
+        if (skipReturn) { _returnToBar = false; }
+        if (_cast) { showOSD(true, true); return; }
+        hideOSD();
     }
     function pushMenu(desc) { _menuStack.push(desc); renderMenu(); }
     // Backing out to a level that depends on state (e.g. Subtitles, after picking a
@@ -368,31 +390,31 @@
         ];
         if (!S.isLive) {
             var sTag = subBarTag();
-            b.push({ icon: 'subtitles', label: 'Altyazı' + (sTag ? ': ' + sTag : ''), cls: 'pb-accent', run: function () { closeBar(); openMenu(langMenu()); } });
+            b.push({ icon: 'subtitles', label: 'Altyazı' + (sTag ? ': ' + sTag : ''), cls: 'pb-accent', run: function () { openMenuFromBar(langMenu()); } });
             var dTag = delayBarTag();
             b.push({ icon: 'clock', label: 'Gecikme' + (dTag ? ': ' + dTag : ''), cls: 'pb-accent', run: function () {
                 var dm = delayMenu();
-                if (dm) { closeBar(); openMenu(dm); }
-                else { U.toast('Gecikme ayarı için önce bir altyazı seçin', 2200); closeBar(); openMenu(langMenu()); }
+                if (dm) { openMenuFromBar(dm); }
+                else { U.toast('Gecikme ayarı için önce bir altyazı seçin', 2200); openMenuFromBar(langMenu()); }
             } });
         }
         var aTag = audioBarTag();
         b.push({ icon: 'volume', label: 'Ses / Dil' + (aTag ? ': ' + aTag : ''), cls: 'pb-accent', run: function () {
-            if (getAudioTracks().length > 1) { closeBar(); openMenu(audioMenu()); }
-            else if (hasYtLanguages()) { closeBar(); openMenu(ytLanguageMenu()); }
+            if (getAudioTracks().length > 1) { openMenuFromBar(audioMenu()); }
+            else if (hasYtLanguages()) { openMenuFromBar(ytLanguageMenu()); }
             else { U.toast('Yalnızca tek ses izi var' + (aTag ? ' (' + aTag + ')' : ''), 2000); }
         } });
         if (S.ctx && S.ctx.streams && S.ctx.streams.length > 1) {
-            b.push({ icon: 'layers', label: 'Kaynaklar', run: function () { closeBar(); openMenu(sourceMenu()); } });
+            b.push({ icon: 'layers', label: 'Kaynaklar', run: function () { openMenuFromBar(sourceMenu()); } });
         }
         if (!S.isLive) { b.push({ icon: 'restart', label: 'Baştan', run: function () { seekTo(0); closeBar(); } }); }
-        if (chapters().length) { b.push({ icon: 'list', label: 'Bölümler', run: function () { closeBar(); openMenu(chaptersMenu()); } }); }
+        if (chapters().length) { b.push({ icon: 'list', label: 'Bölümler', run: function () { openMenuFromBar(chaptersMenu()); } }); }
         var hl = sponsorHighlight();
         if (hl !== null && !S.isLive) { b.push({ icon: 'zap', label: 'Öne Çıkan', run: function () { closeBar(); seekTo(hl); } }); }
-        if (S.ctx.hasPrev) { b.push({ icon: 'skip-back', label: 'Önceki', run: function () { closeBar(); S.ctx.playPrev(); } }); }
-        if (S.ctx.hasNext) { b.push({ icon: 'skip-forward', label: 'Sonraki', run: function () { closeBar(); S.ctx.playNext(); } }); }
-        if (castTitle()) { b.push({ icon: 'user', label: 'Oyuncular', run: function () { closeBar(); openCast(); } }); }
-        if (phoneLink()) { b.push({ icon: 'smartphone', label: 'Telefon', run: function () { closeBar(); openMenu(phoneMenu()); } }); }
+        if (S.ctx.hasPrev) { b.push({ icon: 'skip-back', label: 'Önceki', run: function () { closeBar(true); S.ctx.playPrev(); } }); }
+        if (S.ctx.hasNext) { b.push({ icon: 'skip-forward', label: 'Sonraki', run: function () { closeBar(true); S.ctx.playNext(); } }); }
+        if (castTitle()) { b.push({ icon: 'user', label: 'Oyuncular', run: function () { _barReturnIdx = _barIdx; _returnToBar = true; closeBar(); openCast(); } }); }
+        if (phoneLink()) { b.push({ icon: 'smartphone', label: 'Telefon', run: function () { openMenuFromBar(phoneMenu()); } }); }
         if (canDownload()) { b.push({ icon: 'download', label: 'İndir', run: function () { closeBar(); downloadPlaying(); } }); }
         if (!S.ctx.trailer && !S.isLive) {
             var priv = !!S.ctx.private;
@@ -408,7 +430,7 @@
     var BAR_IDLE_MS = 6000, _barTimer = null;
     function barIdle() {
         if (_barTimer) { clearTimeout(_barTimer); }
-        _barTimer = setTimeout(function () { _barTimer = null; if (_barOpen) { closeBar(); } }, BAR_IDLE_MS);
+        _barTimer = setTimeout(function () { _barTimer = null; if (_barOpen) { closeBar(true); } }, BAR_IDLE_MS);
     }
     function syncBarPreview(show) {
         if (!S.barEl) { return; }
@@ -419,18 +441,19 @@
         }
         renderBar(true);
     }
-    function openBar() {
+    function openBar(idx) {
         _barOpen = true;
-        _barIdx = 0;
+        _barIdx = (typeof idx === 'number' && idx >= 0) ? idx : 0;
         renderBar(false);
         showOSD(true, true);
         barIdle();
     }
-    function closeBar() {
+    function closeBar(hideAll) {
         if (_barTimer) { clearTimeout(_barTimer); _barTimer = null; }
         _barOpen = false;
         S.barEl.className = 'hidden';
-        showOSD(false, true);
+        if (hideAll) { hideOSD(); }
+        else { showOSD(false, true); }
     }
     function renderBar(passive) {
         var b = barButtons();
@@ -452,8 +475,8 @@
         barIdle();   // (a key on it: another 5 s)
         if (action === 'LEFT' || action === 'RIGHT') { _barIdx = wrap(_barIdx + (action === 'LEFT' ? -1 : 1), b.length); renderBar(); return; }   // (past either end: round to the other)
         if (action === 'OK') { var it = b[_barIdx]; if (it && it.run) { it.run(); } return; }
-        if (action === 'UP' || action === 'BACK') { closeBar(); return; }
-        if (action === 'DOWN') { closeBar(); openMenu(); return; }
+        if (action === 'UP' || action === 'BACK') { closeBar(true); return; }
+        if (action === 'DOWN') { openMenuFromBar(); return; }
     }
 
     // ---------- cast & more (quick bar) ----------
@@ -620,6 +643,10 @@
             return;
         }
         closeCast();
+        if (_returnToBar && S.active && !_menuOpen) {
+            _returnToBar = false;
+            openBar(_barReturnIdx);
+        }
     }
 
     // ---------- a YouTube video's links: end screen and cards ----------
@@ -1029,7 +1056,7 @@
         if (action === 'UP' || action === 'DOWN') { m.idx = wrap(m.idx + (action === 'UP' ? -1 : 1), m.items.length); renderMenu(); return; }   // (round past either end)
         if (action === 'OK') { var it = m.items[m.idx]; if (it && it.run) { it.run(); } return; }
         if (action === 'LEFT' || action === 'BACK') { popMenu(); return; }
-        if (action === 'STOP') { closeMenu(); return; }
+        if (action === 'STOP') { closeMenu(true); return; }
     }
 
     // Number keys: on a live channel, its number in the row (one or two digits, a second and a
@@ -1095,7 +1122,17 @@
         // Scrubbing: OK jumps now, BACK cancels (instead of pausing / leaving the player).
         if (_scrub && action === 'OK') { commitScrub(); return true; }
         if (_scrub && action === 'BACK') { cancelScrub(); return true; }
-        // No overlay: default transport on the D-pad.
+        // No overlay: BACK dismisses visible top/bottom panels first before leaving the stream.
+        if (action === 'BACK') {
+            if (!osdHidden() || barPreviewShown()) {
+                if (_barTimer) { clearTimeout(_barTimer); _barTimer = null; }
+                _returnToBar = false;
+                hideOSD();
+                return true;
+            }
+            exit();
+            return true;
+        }
         showOSD(false);
         switch (action) {
             case 'OK': togglePlay(); return true;
@@ -1103,7 +1140,6 @@
             case 'LEFT': scrub(-seekStep()); return true;
             case 'UP': openBar(); return true;
             case 'DOWN': openMenu(); return true;
-            case 'BACK': exit(); return true;
         }
         return true;
     }

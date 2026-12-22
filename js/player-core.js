@@ -1597,7 +1597,7 @@ var PlayerParts = {};
     }
 
     // ----- for the other parts (and js/player.js) -----
-    P.init = init; P.isActive = isActive; P.showOSD = showOSD; P.hideOSD = hideOSD; P.renderOSD = renderOSD; P.play = play; P.playLinked = playLinked; P.replaceSource = replaceSource;
+    P.init = init; P.isActive = isActive; P.showOSD = showOSD; P.hideOSD = hideOSD; P.osdHidden = osdHidden; P.renderOSD = renderOSD; P.play = play; P.playLinked = playLinked; P.replaceSource = replaceSource;
     P.updateHint = updateHint; P.startAV = startAV; P.startHTML5 = startHTML5;
     P.handleCredits = handleCredits; P.isPaused = isPaused; P.play_ = play_; P.pause_ = pause_;
     P.sponsorHighlight = sponsorHighlight;
