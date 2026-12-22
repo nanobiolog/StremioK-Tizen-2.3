@@ -344,6 +344,13 @@ var PhoneServer = (function () {
                     if (typeof U !== 'undefined' && U.toast) { U.toast('Addon failed: ' + ((e && e.message) || 'error'), 4000); }
                 });
             }
+        } else if (cmd.type === 'play_url' && cmd.url) {
+            var playU = ('' + cmd.url).replace(/^\s+|\s+$/g, '');
+            if (/^https?:\/\//i.test(playU) && typeof Player !== 'undefined' && Player.play) {
+                var pType = cmd.mediaType === 'series' ? 'series' : (cmd.mediaType === 'tv' ? 'tv' : 'movie');
+                var pName = ('' + (cmd.title || 'Stream')).slice(0, 120);
+                Player.play({ url: playU, type: pType, id: 'remote:' + Date.now(), name: pName, streams: [{ url: playU, name: pName, title: pName }], link: true, private: false }, function () {});
+            }
         } else if (cmd.type === 'set_keys') {
             if (typeof Stremio !== 'undefined' && Stremio.setIntegration) {
                 var applied = [];
@@ -356,6 +363,33 @@ var PhoneServer = (function () {
                 if (typeof ViewParts !== 'undefined' && ViewParts.markHomeDirty) { ViewParts.markHomeDirty(); }
             }
         }
+    }
+
+    var _remoteLoopSeq = 0, _remoteLoopTimer = null;
+    function stopRemoteLoop() {
+        _remoteLoopSeq++;
+        if (_remoteLoopTimer) { clearTimeout(_remoteLoopTimer); _remoteLoopTimer = null; }
+    }
+    function startRemoteLoop(url) {
+        stopRemoteLoop();
+        var seq = _remoteLoopSeq;
+        var cid = '';
+        try { cid = (tvIdentity() && tvIdentity().clientId) || ''; } catch (e) {}
+        function tick() {
+            if (seq !== _remoteLoopSeq || !_state.connected || _state.url !== url) { return; }
+            var cfg = loadCfg();
+            if (cfg.mode === 'tv') { return; }
+            xhrJson('GET', url + '/api/remote/wait?clientId=' + encodeURIComponent(cid), null, 18000, null).then(function (res) {
+                if (seq !== _remoteLoopSeq) { return; }
+                var d = (res && res.data) || {};
+                if (d.command) { handleCommand(d.command); }
+                _remoteLoopTimer = setTimeout(tick, d.command ? 10 : 120);
+            }, function () {
+                if (seq !== _remoteLoopSeq) { return; }
+                _remoteLoopTimer = setTimeout(tick, 2200);
+            });
+        }
+        _remoteLoopTimer = setTimeout(tick, 50);
     }
 
     function setConnected(url, info, latencyMs, selected) {
@@ -376,6 +410,7 @@ var PhoneServer = (function () {
         if (cfg.lastUrl !== url) { cfg.lastUrl = url; saveCfg(cfg); }
         emit();
         if (!wasConnected || prevUrl !== url) {
+            startRemoteLoop(url);
             if (typeof U !== 'undefined' && U.toast && _started) {
                 var name = (info && info.name) ? info.name : url.replace(/^http:\/\//, '');
                 U.toast('Telefon bağlandı: ' + name, 3000);
@@ -384,6 +419,7 @@ var PhoneServer = (function () {
     }
 
     function setDisconnected(reason) {
+        stopRemoteLoop();
         var was = _state.connected;
         _state.connected = false;
         _state.info = null;

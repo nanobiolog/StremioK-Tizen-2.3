@@ -2001,17 +2001,39 @@ var Stremio = (function () {
                 };
             }, function () { return null; });
         }
-        return tryTmdb().then(function (res) {
-            if (res && /^tt\d+$/.test(res.id)) { return res; }
-            return tryOmdb().then(function (o) {
-                if (o) { return o; }
-                if (res) { return res; }
-                return tryCinemeta();
-            });
-        }).then(function (finalRes) {
-            _vodMatchCache.set(ck, finalRes || null);
-            return finalRes || null;
-        }, function () { return null; });
+        return new Promise(function (resolve) {
+            var finished = false;
+            var timer = setTimeout(function () { if (!finished) { finished = true; resolve(null); } }, 3500);
+            function finish(val) {
+                if (finished) { return; }
+                finished = true;
+                clearTimeout(timer);
+                _vodMatchCache.set(ck, val || null);
+                resolve(val || null);
+            }
+            try {
+                tryTmdb().then(function (res) {
+                    if (finished) { return; }
+                    if (res && /^tt\d+$/.test(res.id)) { finish(res); return; }
+                    tryOmdb().then(function (o) {
+                        if (finished) { return; }
+                        if (o) { finish(o); return; }
+                        if (res) { finish(res); return; }
+                        tryCinemeta().then(finish, function () { finish(null); });
+                    }, function () {
+                        if (res) { finish(res); return; }
+                        tryCinemeta().then(finish, function () { finish(null); });
+                    });
+                }, function () {
+                    tryOmdb().then(function (o) {
+                        if (o) { finish(o); return; }
+                        tryCinemeta().then(finish, function () { finish(null); });
+                    }, function () {
+                        tryCinemeta().then(finish, function () { finish(null); });
+                    });
+                });
+            } catch (e) { finish(null); }
+        });
     }
 
     // A film known only by a TV guide's program (the Guide's guide-only channels): { title (as

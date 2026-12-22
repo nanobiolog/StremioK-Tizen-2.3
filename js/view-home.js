@@ -1881,13 +1881,15 @@
                     pickList(sg.name + ' · ' + Stremio.t('iptvPickEpisode'), opts, '__info__', function (val) {
                         if (val === '__info__') {
                             if (Stremio.resolveExternalMeta) {
+                                var sDone = false;
+                                var sGuard = setTimeout(function () { if (!sDone) { sDone = true; U.spinner(false); U.toast(Stremio.t('iptvNoMetaMatch'), 2000); App.openLive(sg.first.type || 'tv', sg.first.id, toMeta(sg.first)); } }, 4000);
                                 U.spinner(true, Stremio.t('iptvMatching'));
                                 Stremio.resolveExternalMeta('series', sg.name, sg.vodYear).then(function (match) {
-                                    U.spinner(false);
+                                    if (sDone) { return; } sDone = true; clearTimeout(sGuard); U.spinner(false);
                                     if (match && match.id) { App.openDetail('series', match.id, match); }
                                     else { U.toast(Stremio.t('iptvNoMetaMatch'), 2500); App.openLive(sg.first.type || 'tv', sg.first.id, toMeta(sg.first)); }
                                 }, function () {
-                                    U.spinner(false);
+                                    if (sDone) { return; } sDone = true; clearTimeout(sGuard); U.spinner(false);
                                     App.openLive(sg.first.type || 'tv', sg.first.id, toMeta(sg.first));
                                 });
                             } else {
@@ -1917,9 +1919,11 @@
                         };
                         card.__onselect = function () {
                             if (Stremio.resolveExternalMeta && mvItem.vodKind === 'movie') {
+                                var mDone = false;
+                                var mGuard = setTimeout(function () { if (!mDone) { mDone = true; U.spinner(false); U.toast(Stremio.t('iptvNoMetaMatch'), 2000); App.openLive(mvItem.type || 'tv', mvItem.id, mvMeta); } }, 4000);
                                 U.spinner(true, Stremio.t('iptvMatching'));
                                 Stremio.resolveExternalMeta('movie', mvItem.name || mvMeta.name, mvItem.vodYear).then(function (match) {
-                                    U.spinner(false);
+                                    if (mDone) { return; } mDone = true; clearTimeout(mGuard); U.spinner(false);
                                     if (match && match.id) {
                                         App.openDetail('movie', match.id, match);
                                     } else {
@@ -1927,7 +1931,7 @@
                                         App.openLive(mvItem.type || 'tv', mvItem.id, mvMeta);
                                     }
                                 }, function () {
-                                    U.spinner(false);
+                                    if (mDone) { return; } mDone = true; clearTimeout(mGuard); U.spinner(false);
                                     App.openLive(mvItem.type || 'tv', mvItem.id, mvMeta);
                                 });
                             } else {
