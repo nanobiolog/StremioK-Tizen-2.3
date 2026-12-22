@@ -52,6 +52,7 @@ css/icons/smartphone.svg
 css/icons/star.svg
 css/icons/stop.svg
 css/icons/subtitles.svg
+css/icons/tv.svg
 css/icons/user.svg
 css/icons/video.svg
 css/icons/volume.svg

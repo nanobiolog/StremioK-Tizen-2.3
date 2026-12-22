@@ -515,7 +515,7 @@ var ViewParts = {};
         // Settings a chip like them (name, then icon), after them
         function item(cls, key, label, icon, open, into) {
             var p = U.el('div', cls + ' focusable' + (key === active ? ' active' : ''));
-            var icons = { home: 'home', library: 'film', 'continue': 'home', calendar: 'calendar', movie: 'film', series: 'monitor', tv: 'rss', guide: 'list', radio: 'radio', sport: 'circle', youtube: 'video', local: 'hard-drive', discover: 'compass', search: 'search', settings: 'settings' };
+            var icons = { home: 'home', iptv: 'tv', library: 'film', 'continue': 'home', calendar: 'calendar', movie: 'film', series: 'monitor', tv: 'tv', guide: 'list', radio: 'radio', sport: 'zap', youtube: 'video', local: 'hard-drive', discover: 'compass', search: 'search', settings: 'settings' };
             var symbol = U.el('img', 'tab-ic');
             symbol.src = 'css/icons/' + (icons[key] || 'circle') + '.svg';
             symbol.setAttribute('alt', '');
