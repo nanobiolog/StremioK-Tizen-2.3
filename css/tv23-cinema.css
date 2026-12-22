@@ -40,14 +40,20 @@ html, body { background: #101010; }
 .iptv-content-hdr { display: block; position: relative; margin: 0 0 16px 0; height: 60px; line-height: 60px; padding: 0 110px 0 22px; border-radius: 12px; background: #12151e; border: 1px solid rgba(255, 255, 255, 0.08); white-space: nowrap; overflow: hidden; }
 .iptv-hdr-title { font-size: 27px; font-weight: bold; color: #f8fafc; }
 .iptv-hdr-count { position: absolute; right: 16px; top: 50%; margin-top: -17px; height: 34px; line-height: 34px; font-size: 19px; font-weight: bold; color: #ffffff; background: #e50914; padding: 0 14px; border-radius: 999px; }
-.iptv-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: flex-start; align-items: flex-start; }
-.iptv-grid .card { margin: 0 16px 20px 0; position: relative; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
-.iptv-grid-vod .card { width: 216px; height: 324px; }
-.iptv-grid-live .card { width: 332px; height: 210px; background: #141720; border-radius: 12px; overflow: hidden; }
-.iptv-live-card .live-logo-stage { position: absolute; top: 0; left: 0; right: 0; bottom: 60px; background: #0b0d13; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; padding: 10px 14px; overflow: hidden; }
-.iptv-live-card .live-logo-stage img.live-logo { width: auto !important; height: auto !important; max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-.iptv-live-card .live-logo-stage .iptv-monogram { position: static; width: 100%; height: 100%; padding: 8px; border-radius: 8px; }
-.iptv-live-card .cap { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; max-height: 60px; padding: 9px 14px; background: #141720; border-top: 1px solid rgba(255,255,255,0.07); font-size: 21px; font-weight: bold; line-height: 21px; color: #f8fafc; overflow: hidden; white-space: normal; }
+.iptv-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: stretch; align-items: stretch; }
+.iptv-grid .card { margin: 0 16px 22px 0; position: relative; -webkit-flex: 0 0 auto; flex: 0 0 auto; background: #141720; border-radius: 12px; overflow: hidden; }
+.iptv-grid.iptv-grid-vod .card, .iptv-grid.iptv-grid-vod .card.landscape { width: 266px; height: 468px; margin: 0 16px 22px 0; }
+.iptv-vod-card .vod-poster-stage { position: absolute; top: 0; left: 0; right: 0; bottom: 76px; background: #0b0d13; overflow: hidden; }
+.iptv-vod-card .vod-poster-stage img.poster { width: 100% !important; height: 100% !important; object-fit: cover; display: block; }
+.iptv-vod-card .vod-poster-stage .iptv-monogram { position: static; width: 100%; height: 100%; padding: 12px; }
+.iptv-vod-card .cap { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; max-height: 76px; padding: 10px 12px; background: #141720; border-top: 1px solid rgba(255,255,255,0.07); font-size: 21px; font-weight: bold; line-height: 27px; color: #f8fafc; overflow: hidden; white-space: normal; word-wrap: break-word; }
+.iptv-vod-card.focusable.focused { border-color: #ffffff; background: #1e2230; }
+.iptv-vod-card.focusable.focused .cap { background: #e50914; color: #ffffff; border-top-color: #ffffff; }
+.iptv-grid.iptv-grid-live .card, .iptv-grid.iptv-grid-live .card.landscape { width: 336px; height: 258px; margin: 0 18px 20px 0; }
+.iptv-live-card .live-logo-stage { position: absolute; top: 0; left: 0; right: 0; bottom: 76px; background: #0b0d13; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; padding: 0; overflow: hidden; }
+.iptv-live-card .live-logo-stage img.live-logo { width: 100% !important; height: 100% !important; object-fit: cover; display: block; }
+.iptv-live-card .live-logo-stage .iptv-monogram { position: static; width: 100%; height: 100%; padding: 8px; border-radius: 0; }
+.iptv-live-card .cap { position: absolute; left: 0; right: 0; bottom: 0; height: 76px; max-height: 76px; padding: 10px 14px; background: #141720; border-top: 1px solid rgba(255,255,255,0.07); font-size: 22px; font-weight: bold; line-height: 27px; color: #f8fafc; overflow: hidden; white-space: normal; word-wrap: break-word; }
 .iptv-live-card.focusable.focused { border-color: #ffffff; background: #1e2230; }
 .iptv-live-card.focusable.focused .cap { background: #e50914; color: #ffffff; border-top-color: #ffffff; }
 .sync-pair-card { background: #141925; border: 2px solid #2b354b; border-radius: 16px; padding: 26px 32px; margin: 16px 0 22px 0; overflow: hidden; }

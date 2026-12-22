@@ -593,9 +593,10 @@ var ViewParts = {};
     function titleType(t) { return t === 'anime.movie' ? 'movie' : t === 'anime.series' ? 'series' : t; }
 
     function posterCard(meta, fallbackType) {
-        var landscape = Stremio.getPrefs().posterShape === 'landscape';
+        var landscape = meta.posterShape === 'poster' ? false : (meta.posterShape === 'landscape' ? true : Stremio.getPrefs().posterShape === 'landscape');
         var isLiveCard = !!meta._iptvLiveCard;
-        var c = U.el('div', 'card focusable' + (landscape ? ' landscape' : '') + (isLiveCard ? ' iptv-live-card' : ''));
+        var isVodCard = !!meta._iptvVodCard;
+        var c = U.el('div', 'card focusable' + (landscape ? ' landscape' : '') + (isLiveCard ? ' iptv-live-card' : '') + (isVodCard ? ' iptv-vod-card' : ''));
         c.setAttribute('data-id', meta.id || '');   // lets Home put focus back on it after a rebuild
         var src = meta._cardImage || (landscape ? (meta.background || meta.thumbnail || meta.poster) : (meta.poster || meta.background));   // (_cardImage: DeArrow's, for either shape)
         src = U.cardImage(src, landscape ? 'landscape' : 'poster');   // card-sized, not full-screen artwork
@@ -611,11 +612,11 @@ var ViewParts = {};
             var fb = U.el('div', 'fallback iptv-monogram');
             fb.style.background = MONO_COLORS[h % MONO_COLORS.length];
             fb.appendChild(U.el('div', 'iptv-mono-badge', mono || 'TV'));
-            if (sub && !isLiveCard) { fb.appendChild(U.el('div', 'iptv-mono-sub', sub)); }
+            if (sub && !isLiveCard && !isVodCard) { fb.appendChild(U.el('div', 'iptv-mono-sub', sub)); }
             return fb;
         }
-        var mediaHost = isLiveCard ? U.el('div', 'live-logo-stage') : c;
-        if (isLiveCard) { c.appendChild(mediaHost); }
+        var mediaHost = isLiveCard ? U.el('div', 'live-logo-stage') : (isVodCard ? U.el('div', 'vod-poster-stage') : c);
+        if (isLiveCard || isVodCard) { c.appendChild(mediaHost); }
         if (src) {
             var img = U.el('img', isLiveCard ? 'poster live-logo' : 'poster');
             img.onload = function () {

@@ -1850,7 +1850,8 @@
                 vodYear: (seriesGroup && seriesGroup.vodYear) || c.vodYear || undefined,
                 vodSeason: c.vodSeason || undefined,
                 vodEpisode: c.vodEpisode || undefined,
-                _iptvLiveCard: !isVod || undefined
+                _iptvLiveCard: !isVod || undefined,
+                _iptvVodCard: isVod || undefined
             };
         }
 
@@ -1982,7 +1983,7 @@
 
         // Deterministic grid D-pad navigation: DOWN stays strictly inside the grid (never jumps
         // left into the category sidebar); only LEFT from column 0 or BACK returns to categories.
-        var cols = isVod ? 6 : 4;
+        var cols = isVod ? 5 : 4;
         var lastRow = Math.floor((gridCards.length - 1) / cols);
         function activeCatEl() {
             return sidebar.querySelector('.iptv-cat-item.active') || sidebar.querySelector('.iptv-cat-item') || false;
