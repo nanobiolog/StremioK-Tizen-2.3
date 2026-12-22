@@ -1051,11 +1051,39 @@ var U = (function () {
     // it's left out the current line stays, so a generic "busy" call (e.g. a buffering
     // event) doesn't wipe a more specific one ("Opening stream at 1080p…").
     function spinner(on, msg) {
-        byId('spinner').className = on ? '' : 'hidden';
+        var el = byId('spinner');
+        if (el) { el.className = on ? '' : 'hidden'; }
         var m = byId('spinner-msg');
         if (m) {
             if (!on) { m.textContent = ''; }
-            else if (msg !== undefined || !m.textContent) { m.textContent = msg || 'Loading…'; }
+            else if (msg !== undefined || !m.textContent) { m.textContent = msg || 'Yükleniyor…'; }
+        }
+        if (!on || msg !== undefined) {
+            var bar = byId('spinner-bar'), fill = byId('spinner-fill'), pct = byId('spinner-pct'), st = byId('spinner-stats');
+            if (bar) { bar.className = 'hidden'; }
+            if (fill) { fill.style.width = '0%'; }
+            if (pct) { pct.className = 'hidden'; pct.textContent = ''; }
+            if (st) { st.className = 'hidden'; st.textContent = ''; }
+        }
+    }
+
+    function spinnerProgress(pctVal, title, stats) {
+        var el = byId('spinner');
+        if (el) { el.className = ''; }
+        var m = byId('spinner-msg');
+        if (m && title !== undefined) { m.textContent = title || 'Yükleniyor…'; }
+        var bar = byId('spinner-bar'), fill = byId('spinner-fill'), pct = byId('spinner-pct'), st = byId('spinner-stats');
+        var hasPct = typeof pctVal === 'number' && isFinite(pctVal);
+        var p = hasPct ? Math.max(0, Math.min(100, Math.round(pctVal))) : 0;
+        if (bar) { bar.className = hasPct ? '' : 'hidden'; }
+        if (fill) { fill.style.width = p + '%'; }
+        if (pct) {
+            pct.className = hasPct ? '' : 'hidden';
+            pct.textContent = hasPct ? ('%' + p) : '';
+        }
+        if (st) {
+            st.className = stats ? '' : 'hidden';
+            st.textContent = stats || '';
         }
     }
 
@@ -1357,12 +1385,12 @@ var U = (function () {
         [[255, 210, 87], [138, 90, 0]]   // gold ratings
     ];
     // Drawn over video or pictures: keep their own (light-on-dark) look.
-    var KEEP_DARK = /#osd|#player-|#subs|#sub-menu|#skip-prompt|#stream-info|#cast-strip|#yt-links|#yt-card|#toast|#hold-hint|#spinner|\.skip-btn|\.pb-btn|\.sm-|\.si-|\.card \.cap|\.card-new|\.card-watched|\.card-rating|\.grid-cell|\.r-|\.spin\b/;
+    var KEEP_DARK = /#osd|#player-|#subs|#sub-menu|#skip-prompt|#peer-prompt|#stream-info|#cast-strip|#yt-links|#yt-card|#toast|#hold-hint|#spinner|\.spinner-|\.skip-btn|\.peer-btn|\.pb-btn|\.sm-|\.si-|\.card \.cap|\.card-new|\.card-watched|\.card-rating|\.grid-cell|\.r-|\.spin\b/;
     var LIGHT_EXTRA = '.card .cap { color: #ffffff }\n' +
         // title logos are made for dark backgrounds: a soft dark outline keeps them readable
         '.detail-logo, .home-info-logo { -webkit-filter: drop-shadow(0 0 2px rgba(0,0,0,0.85)) drop-shadow(0 0 6px rgba(0,0,0,0.45)); ' +
         'filter: drop-shadow(0 0 2px rgba(0,0,0,0.85)) drop-shadow(0 0 6px rgba(0,0,0,0.45)) }\n' +
-        '#player-osd, #sub-menu, #player-bar, #skip-prompt, #stream-info, #cast-strip, #yt-links, #yt-card, #toast, #hold-hint, #spinner { color: #e6e9ef }';
+        '#player-osd, #sub-menu, #player-bar, #skip-prompt, #peer-prompt, #stream-info, #cast-strip, #yt-links, #yt-card, #toast, #hold-hint, #spinner { color: #e6e9ef }';
 
     // bg: 'dark' (the stylesheet's own), 'black', 'gray' or 'white' (the last two with dark text)
     function applyTheme(accent, bg) {
@@ -1561,7 +1589,7 @@ var U = (function () {
         parseUrl: parseUrl, urlProblem: urlProblem, isPlaylistUrl: isPlaylistUrl, isManifestUrl: isManifestUrl,
         isPrivateHost: isPrivateHost, urlIsPrivate: urlIsPrivate, setLocalPolicy: setLocalPolicy, sanitizeHeaders: sanitizeHeaders, drawable: drawable,
         log: log, logEntries: logEntries, clearLog: clearLog, bigStore: bigStore, diskInfo: diskInfo,
-        store: store, toast: toast, spinner: spinner,
+        store: store, toast: toast, spinner: spinner, spinnerProgress: spinnerProgress,
         deferImage: deferImage, deferBg: deferBg, cardImage: cardImage, prioritizeImages: prioritizeImages, requeueImages: requeueImages,
         fmtTime: fmtTime, dayLabel: dayLabel, settleAll: settleAll, cancelToken: cancelToken, isHidden: isHidden, whenVisible: whenVisible, crumb: crumb, sessionStart: sessionStart, sessionState: sessionState, mark: mark, startupMarks: startupMarks, loadScript: loadScript, qrModules: qrModules, qrCanvas: qrCanvas, qrScale: qrScale,
         applyTheme: applyTheme, accentColor: accentColor, ACCENT_KEYS: Object.keys(ACCENTS)

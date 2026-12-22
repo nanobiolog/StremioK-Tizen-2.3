@@ -82,6 +82,10 @@ var PlayerParts = {};
     var _phoneMonitorTimer = null;
     var _phoneBgCancel = null;
     var _lastThermalSwitchAt = 0;
+    var _phoneLowPeerTicks = 0;
+    var _phoneLowPeerDismissed = false;
+    var _phoneSessionStartedAt = 0;
+    var _lastPeerPromptAt = 0;
     var _prefetchedNext = false; // the next episode's sources were requested
     var _lastTickMs = null;  // this attempt's last play time, and how much it has actually played (2 s: the
     var _playedMs = 0;       // source counts as played, reportStart; a seek's jump doesn't count)
@@ -110,6 +114,7 @@ var PlayerParts = {};
         S.subMenuEl = U.byId('sub-menu');
         S.barEl = U.byId('player-bar');
         S.skipEl = U.byId('skip-prompt');
+        S.peerEl = U.byId('peer-prompt');
         try { document.addEventListener('visibilitychange', onVisibility, false); } catch (e) {}
     }
 
@@ -191,22 +196,26 @@ var PlayerParts = {};
     }
 
     // ---------- OSD ----------
-    // Subtitles move up above the progress bar while it's on screen (above the UP bar too,
-    // when that's open), and back to their position after.
-    var SUBS_OVER_OSD = 240, SUBS_OVER_BAR = 340;
+    // Subtitles move up above the progress bar while it's on screen (the quick bar now sits at the top).
+    var SUBS_OVER_OSD = 250;
     function liftSubs(px) {
         S.subsLift = px || 0;
         if (S.subsEl) { S.subsEl.style.bottom = Math.max(subsPosPx(), S.subsLift) + 'px'; }
     }
-    function showOSD(sticky) {
+    function showOSD(sticky, skipBarPreview) {
         var wasHidden = osdHidden();
         U.byId('player-osd').className = '';
-        liftSubs(barShown() ? SUBS_OVER_BAR : SUBS_OVER_OSD);
+        if (P.syncBarPreview && !skipBarPreview) { P.syncBarPreview(true); }
+        liftSubs(SUBS_OVER_OSD);
         if (wasHidden && S.ctx) { renderOSD(); }   // it isn't kept current while hidden
         if (_osdTimer) { clearTimeout(_osdTimer); _osdTimer = null; }
-        if (!sticky) { _osdTimer = setTimeout(hideOSD, 4000); }
+        if (!sticky) { _osdTimer = setTimeout(hideOSD, 4500); }
     }
-    function hideOSD() { U.byId('player-osd').className = 'hidden'; liftSubs(0); }
+    function hideOSD() {
+        U.byId('player-osd').className = 'hidden';
+        if (P.syncBarPreview) { P.syncBarPreview(false); }
+        liftSubs(0);
+    }
     function osdHidden() { return U.byId('player-osd').className.indexOf('hidden') !== -1; }
 
     // ---------- chapters (a YouTube video's, from the service: S.ytInfo.chapters) ----------
@@ -391,7 +400,7 @@ var PlayerParts = {};
     // is what's learned from it (s.stream, through ctx.learnFor); the title, its episodes and
     // whether it's private stay.
     var SOURCE_FIELDS = ['url', 'variantUrl', 'initialQualityHeight', 'yt', 'ytLang', '_headers', 'localSubs', 'localFile', 'subExtra', 'sourceSubs', 'formatInfo', 'onStarted', 'onFailed', 'stream',
-        '_nativeTorrent', '_phoneTorrent', '_phoneSessionId', '_phonePreBuffered', '_reported', '_healthTimedOut', 'fromStart', 'resumeSec', 'switching'];
+        '_nativeTorrent', '_phoneTorrent', '_phoneSessionId', '_phonePreBuffered', '_carrySub', '_carryAudio', '_reported', '_healthTimedOut', 'fromStart', 'resumeSec', 'switching'];
     // keep: a source that didn't start gives way to the next (nextSourceOnFail): the same place to
     // resume, and Play from the start as it was.
     function replaceSource(s, keep) {
@@ -409,6 +418,10 @@ var PlayerParts = {};
         ctx.onStarted = learn.onStarted; ctx.onFailed = learn.onFailed;
         ctx.resumeSec = keep ? old.resumeSec : (S.isLive ? 0 : S.cur);
         if (keep) { ctx.fromStart = old.fromStart; }
+        var carrySub = (!keep && P.getCarrySub) ? P.getCarrySub() : old._carrySub;
+        var carryAudio = (!keep && P.getCarryAudio) ? P.getCarryAudio() : old._carryAudio;
+        if (carrySub) { ctx._carrySub = carrySub; }
+        if (carryAudio) { ctx._carryAudio = carryAudio; }
         if (s._phonePreBuffered && s._phoneSessionId) {
             ctx._phoneTorrent = true;
             ctx._phoneSessionId = s._phoneSessionId;
@@ -425,23 +438,20 @@ var PlayerParts = {};
         if (_phoneBgCancel) { _phoneBgCancel.cancel(); _phoneBgCancel = null; }
     }
 
-    function maybeSwitchLowerQualityForHeat(tempC) {
-        if (!S.active || !S.ctx || !S.ctx._phoneTorrent || _phoneBgCancel) { return; }
-        if (typeof PhoneServer === 'undefined' || !PhoneServer.isConnected()) { return; }
-        var now = Date.now();
-        if (now - _lastThermalSwitchAt < 90000) { return; }
-        _lastThermalSwitchAt = now;
-        var pick = PhoneServer.pickLowerQualityTorrent(S.ctx.stream, S.ctx.streams || []);
-        var tempTxt = tempC > 0 ? ' (' + Math.round(tempC) + '°C)' : '';
-        if (!pick || !pick.source) {
-            U.toast('⚠ Telefon ısındı' + tempTxt + ': otomatik soğutma koruması devrede', 5000);
-            return;
-        }
-        var label = pick.res ? pick.res + 'p' : 'daha hafif kaynak';
-        U.toast('⚠ Telefon ısındı' + tempTxt + ': arka planda ' + label + ' hazırlanıyor…', 6000);
+    function switchToPhonePick(pick, reasonLabel, doneMsg) {
+        if (!S.active || !S.ctx || !S.ctx._phoneTorrent || _phoneBgCancel || !pick || !pick.source) { return; }
         var bgCancel = _phoneBgCancel = U.cancelToken();
         var origCtx = S.ctx;
-        PhoneServer.prepareBackgroundAndWait(pick.stream, origCtx.name, bgCancel).then(function (ready) {
+        var lastToastAt = 0;
+        PhoneServer.prepareBackgroundAndWait(pick.stream, origCtx.name, bgCancel, function (sess) {
+            if (bgCancel.cancelled || !S.active || S.ctx !== origCtx) { return; }
+            var now = Date.now();
+            if (now - lastToastAt > 5000) {
+                lastToastAt = now;
+                var pct = typeof sess.bufferPct === 'number' ? Math.max(0, Math.min(100, Math.round(sess.bufferPct))) : 0;
+                U.toast('Arka planda ' + reasonLabel + ' hazırlanıyor… %' + pct + ' · ' + (sess.peers || 0) + ' eş', 3200);
+            }
+        }).then(function (ready) {
             if (_phoneBgCancel === bgCancel) { _phoneBgCancel = null; }
             if (bgCancel.cancelled || !S.active || S.ctx !== origCtx) { return; }
             var src = {
@@ -456,20 +466,77 @@ var PlayerParts = {};
                 _phoneSessionId: ready.sessionId
             };
             replaceSource(src, false);
-            U.toast('✓ Telefonu soğutmak için ' + label + ' kaynağına geçildi', 5000);
+            U.toast(doneMsg, 5000);
         }, function () {
             if (_phoneBgCancel === bgCancel) { _phoneBgCancel = null; }
+            if (!bgCancel.cancelled) { U.toast('Alternatif kaynak hazırlanamadı, mevcut yayın sürüyor', 3500); }
+        });
+    }
+
+    function maybeSwitchLowerQualityForHeat(tempC) {
+        if (!S.active || !S.ctx || !S.ctx._phoneTorrent || _phoneBgCancel) { return; }
+        if (typeof PhoneServer === 'undefined' || !PhoneServer.isConnected()) { return; }
+        var now = Date.now();
+        if (now - _lastThermalSwitchAt < 90000) { return; }
+        _lastThermalSwitchAt = now;
+        var pick = PhoneServer.pickLowerQualityTorrent(S.ctx.stream, S.ctx.streams || []);
+        var tempTxt = tempC > 0 ? ' (' + Math.round(tempC) + '°C)' : '';
+        if (!pick || !pick.source) {
+            U.toast('Telefon ısındı' + tempTxt + ': otomatik soğutma koruması devrede', 5000);
+            return;
+        }
+        var label = pick.res ? pick.res + 'p' : 'daha hafif kaynak';
+        U.toast('Telefon ısındı' + tempTxt + ': arka planda ' + label + ' hazırlanıyor…', 5000);
+        switchToPhonePick(pick, label, 'Telefonu soğutmak için ' + label + ' kaynağına geçildi');
+    }
+
+    function maybePromptLowPeers(curPeers) {
+        if (!S.active || !S.ctx || !S.ctx._phoneTorrent || _phoneBgCancel || _phoneLowPeerDismissed) { return; }
+        if (P.peerPromptShown && P.peerPromptShown()) { return; }
+        if (P.menuOpen && P.menuOpen()) { return; }
+        if (typeof PhoneServer === 'undefined' || !PhoneServer.pickBetterPeerTorrent) { return; }
+        var now = Date.now();
+        if (now - _lastPeerPromptAt < 120000) { return; }
+        var pick = PhoneServer.pickBetterPeerTorrent(S.ctx.stream, S.ctx.streams || [], curPeers);
+        if (!pick || !pick.source) { return; }
+        _lastPeerPromptAt = now;
+        var label = (pick.res ? pick.res + 'p' : 'yeni kaynak') + (pick.codec === 'h264' ? ' x264' : '');
+        P.showPeerPrompt(curPeers, pick, function () {
+            U.toast('Arka planda daha iyi kaynak (' + label + ') hazırlanıyor…', 4500);
+            switchToPhonePick(pick, label, 'Daha iyi kaynağa (' + label + ') geçildi · altyazı ve konum korundu');
+        }, function () {
+            _phoneLowPeerDismissed = true;
+            _lastPeerPromptAt = Date.now();
         });
     }
 
     function startPhoneThermalMonitor() {
         stopPhoneThermalMonitor();
+        _phoneLowPeerTicks = 0;
+        _phoneLowPeerDismissed = false;
+        _phoneSessionStartedAt = Date.now();
         if (!S.ctx || !S.ctx._phoneTorrent || typeof PhoneServer === 'undefined') { return; }
         _phoneMonitorTimer = setInterval(function () {
             if (!S.active || !S.ctx || !S.ctx._phoneTorrent || inBackground()) { return; }
             PhoneServer.getStatus(S.ctx._phoneSessionId, null).then(function (body) {
+                if (!S.active || !S.ctx || !S.ctx._phoneTorrent) { return; }
                 if (body && body.server && body.server.switchLowerQuality) {
                     maybeSwitchLowerQualityForHeat(body.server.tempC || 0);
+                    return;
+                }
+                var sess = body && body.session;
+                if (sess && typeof sess.peers === 'number' && S.playing && !isPaused() &&
+                    (Date.now() - _phoneSessionStartedAt > 20000)) {
+                    var low = sess.peers <= 3 || (sess.peers <= 5 && (sess.downBps || 0) < 180000);
+                    if (low) {
+                        _phoneLowPeerTicks++;
+                        if (_phoneLowPeerTicks >= 3) {
+                            _phoneLowPeerTicks = 0;
+                            maybePromptLowPeers(sess.peers);
+                        }
+                    } else {
+                        _phoneLowPeerTicks = 0;
+                    }
                 }
             }, function () {});
         }, 6000);
@@ -561,24 +628,26 @@ var PlayerParts = {};
             }
 
             if (typeof PhoneServer !== 'undefined' && PhoneServer.shouldUsePhone()) {
-                U.spinner(true, '📱 Telefonda torrent başlatılıyor…');
+                if (U.spinnerProgress) { U.spinnerProgress(0, 'Telefonda torrent başlatılıyor…', 'Telefon sunucusu ile bağlantı kuruluyor…'); }
+                else { U.spinner(true, 'Telefonda torrent başlatılıyor…'); }
                 PhoneServer.prepareAndWait(ctx.stream, ctx.name, torrentCancel, function (sess, srv) {
                     if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
-                    var parts = ['📱 Telefonda arabelleğe alınıyor…'];
                     var peers = sess.peers || 0;
                     var pct = typeof sess.bufferPct === 'number' ? Math.max(0, Math.min(100, Math.round(sess.bufferPct))) : 0;
-                    parts.push(peers + ' eş');
-                    if (sess.downBps > 0) { parts.push(PhoneServer.fmtSpeed(sess.downBps)); }
-                    if (pct > 0) { parts.push('%' + pct); }
+                    var title = peers === 0 ? 'Eşler aranıyor…' : 'Telefonda arabelleğe alınıyor…';
+                    var stats = [peers + ' eş'];
+                    if (sess.downBps > 0) { stats.push(PhoneServer.fmtSpeed(sess.downBps)); }
                     if (srv && typeof srv.tempC === 'number' && srv.tempC > 0) {
-                        parts.push(Math.round(srv.tempC) + '°C ' + PhoneServer.thermalLabel(srv.thermalLevel));
+                        stats.push(Math.round(srv.tempC) + '°C ' + PhoneServer.thermalLabel(srv.thermalLevel));
                     }
-                    U.spinner(true, parts.join(' · '));
+                    if (U.spinnerProgress) { U.spinnerProgress(pct, title, stats.join('   ·   ')); }
+                    else { U.spinner(true, title + ' · %' + pct + ' · ' + stats.join(' · ')); }
                 }).then(function (result) {
                     if (torrentCancel.cancelled || !S.active || S.ctx !== ctx) { return; }
                     _torrentCancel = null; S.torrentPreparing = false;
                     ctx.url = result.url; ctx._phoneTorrent = true; ctx._phoneSessionId = result.sessionId;
-                    U.spinner(true, '📱 Telefondan oynatılıyor…');
+                    if (U.spinnerProgress) { U.spinnerProgress(100, 'Telefondan oynatılıyor…', 'Video akışı başlatılıyor…'); }
+                    else { U.spinner(true, 'Telefondan oynatılıyor…'); }
                     startPhoneThermalMonitor();
                     if (useAV) { startLive(ctx, settle); } else { startHTML5(ctx.url); }
                 }).catch(function (error) {
@@ -701,7 +770,7 @@ var PlayerParts = {};
 
     function updateHint() {
         var base = S.isLive ? 'OK: Oynat/Duraklat' : 'OK: Oynat/Duraklat   ←/→: Sar';
-        base += '   YUKARI: Kontroller   AŞAĞI: Menü   GERİ: Çıkış';
+        base += '   YUKARI: Üst Çubuk (Altyazı / Gecikme / Ses)   AŞAĞI: Menü   GERİ: Çıkış';
         var h = U.byId('osd-hint');
         if (h) { h.textContent = base; }
     }

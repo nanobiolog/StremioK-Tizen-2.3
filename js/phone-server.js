@@ -850,6 +850,53 @@ var PhoneServer = (function () {
         return null;
     }
 
+    function parsePeers(st) {
+        if (typeof Stremio !== 'undefined' && Stremio.parsePeerCount) {
+            return Stremio.parsePeerCount(st);
+        }
+        if (st && st.swarm && isFinite(+st.swarm.seeders) && +st.swarm.seeders >= 0) {
+            return +st.swarm.seeders;
+        }
+        var txt = '' + ((st && st.title) || '') + ' ' + ((st && st.description) || '') + ' ' + ((st && st.name) || '');
+        var m = /(?:👤|👥|g[öo]nderen|seed(?:ers?)?)[:\s]*(\d+)/i.exec(txt) ||
+                /(\d+)\s*(?:👤|👥|g[öo]nderen|seed(?:ers?)?)/i.exec(txt) ||
+                /(?:^|[\s·|•])S[:\s]+(\d+)(?:\b|$)/.exec(txt);
+        return m ? +m[1] : null;
+    }
+
+    function pickBetterPeerTorrent(currentStream, sources, minPeers) {
+        if (!currentStream || !Array.isArray(sources) || !sources.length) { return null; }
+        var curHash = ('' + (currentStream.infoHash || '')).toLowerCase();
+        var floor = typeof minPeers === 'number' ? Math.max(4, minPeers + 4) : 8;
+        var best = null;
+        for (var i = 0; i < sources.length; i++) {
+            var entry = sources[i];
+            var st = (entry && entry.stream) ? entry.stream : entry;
+            if (!st || !/^[a-f0-9]{40}$/i.test(st.infoHash || '')) { continue; }
+            if (('' + st.infoHash).toLowerCase() === curHash) { continue; }
+            var peers = parsePeers(st);
+            if (peers === null || peers < floor) { continue; }
+            var info = (typeof Stremio !== 'undefined' && Stremio.streamInfo) ? Stremio.streamInfo(st) : null;
+            if (info && info.codec === 'av1') { continue; }
+            var score = (typeof Stremio !== 'undefined' && Stremio.torrentOptScore)
+                ? Stremio.torrentOptScore(st, info)
+                : (peers - (parseBytes(st) / 1073741824) * 3);
+            var cand = {
+                source: entry,
+                stream: st,
+                peers: peers,
+                res: (info && info.res) || parseRes(st),
+                codec: (info && info.codec) || '',
+                size: (info && info.size) || parseBytes(st),
+                score: score
+            };
+            if (!best || cand.score > best.score || (cand.score === best.score && cand.peers > best.peers)) {
+                best = cand;
+            }
+        }
+        return best;
+    }
+
     function clearCache() {
         if (!_state.connected || !_state.url) { return Promise.reject(new Error('Telefon bağlı değil')); }
         return xhrJson('DELETE', _state.url + '/api/cache', null, 8000, null).then(function (r) { return r.data || {}; });
@@ -896,6 +943,8 @@ var PhoneServer = (function () {
         prepareBackgroundAndWait: prepareBackgroundAndWait,
         getStatus: getStatus,
         pickLowerQualityTorrent: pickLowerQualityTorrent,
+        pickBetterPeerTorrent: pickBetterPeerTorrent,
+        parsePeers: parsePeers,
         stopTorrent: stopTorrent,
         clearCache: clearCache,
         sendTest: sendTest,

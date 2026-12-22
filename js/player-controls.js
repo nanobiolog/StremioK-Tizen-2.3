@@ -29,8 +29,12 @@
     function switchSource() { return P.switchSource.apply(null, arguments); }   // quality
     function subConfigMenu() { return P.subConfigMenu.apply(null, arguments); }   // subs
     function langMenu() { return P.langMenu.apply(null, arguments); }   // subs
+    function delayMenu() { return P.delayMenu ? P.delayMenu() : null; }   // subs
+    function subBarTag() { return P.subBarTag ? P.subBarTag() : ''; }   // subs
+    function delayBarTag() { return P.delayBarTag ? P.delayBarTag() : ''; }   // subs
     function subtitleSummary() { return P.subtitleSummary.apply(null, arguments); }   // subs
     function audioMenu() { return P.audioMenu.apply(null, arguments); }   // audio
+    function audioBarTag() { return P.audioBarTag ? P.audioBarTag() : ''; }   // audio
     function getAudioTracks() { return P.getAudioTracks.apply(null, arguments); }   // audio
     function hasYtLanguages() { return P.hasYtLanguages.apply(null, arguments); }   // quality
     function ytLanguageLabel() { return P.ytLanguageLabel.apply(null, arguments); }   // quality
@@ -48,11 +52,13 @@
     var _barOpen = false;
     var _barIdx = 0;
     var _skip = null;        // active skip prompt {type, buttons, idx, timer}
+    var _peer = null;        // active low-peer prompt {title, detail, buttons, idx, timer}
     var _segShown = {};      // which segment prompts already shown this playback
 
     function menuOpen() { return _menuOpen; }
     function scrubbing() { return !!_scrub; }
     function skipShown(type) { return !!_segShown[type]; }
+    function peerPromptShown() { return !!_peer; }
 
     // A new playback: nothing open, no skip prompt shown yet.
     function resetControls() {
@@ -62,6 +68,7 @@
         resetYtLinks();
         endScrub();
         hideSkip();
+        hidePeerPrompt();
         S.subMenuEl.className = 'hidden';
         S.barEl.className = 'hidden';
     }
@@ -75,6 +82,58 @@
         S.barEl.className = 'hidden'; _barOpen = false;
         if (_barTimer) { clearTimeout(_barTimer); _barTimer = null; }
         hideSkip();
+        hidePeerPrompt();
+    }
+
+    // ---------- low-peer switch prompt ----------
+    function showPeerPrompt(curPeers, pick, onAccept, onDismiss) {
+        if (!S.peerEl || !pick) { return; }
+        var descParts = [];
+        if (pick.res) { descParts.push(pick.res + 'p'); }
+        if (pick.codec === 'h264') { descParts.push('x264'); }
+        else if (pick.codec === 'hevc') { descParts.push('x265'); }
+        if (pick.size > 0) { descParts.push((pick.size / 1073741824).toFixed(1) + ' GB'); }
+        if (pick.peers > 0) { descParts.push(pick.peers + ' gönderen'); }
+        var detail = 'Önerilen: ' + (descParts.join(' · ') || 'Daha hızlı kaynak') + '  (kaldığınız yer, altyazı ve ses korunur)';
+        _peer = {
+            title: 'Eş sayısı düşük (' + curPeers + ' eş). Daha iyi kaynağa geçilsin mi?',
+            detail: detail,
+            idx: 0,
+            timer: null,
+            buttons: [
+                { label: 'Daha İyi Kaynağa Geç', run: function () { hidePeerPrompt(); if (onAccept) { onAccept(); } } },
+                { label: 'Devam Et', run: function () { hidePeerPrompt(); if (onDismiss) { onDismiss(); } } }
+            ]
+        };
+        renderPeerPrompt();
+        _peer.timer = setTimeout(function () {
+            hidePeerPrompt();
+            if (onDismiss) { onDismiss(); }
+        }, 28000);
+    }
+    function renderPeerPrompt() {
+        if (!_peer || !S.peerEl) { return; }
+        U.clear(S.peerEl);
+        S.peerEl.appendChild(U.el('div', 'pp-title', _peer.title));
+        S.peerEl.appendChild(U.el('div', 'pp-detail', _peer.detail));
+        var row = U.el('div', 'pp-row');
+        _peer.buttons.forEach(function (b, i) {
+            row.appendChild(U.el('div', 'peer-btn' + (i === _peer.idx ? ' sel' : ''), b.label));
+        });
+        S.peerEl.appendChild(row);
+        S.peerEl.className = '';
+    }
+    function hidePeerPrompt() {
+        if (_peer && _peer.timer) { clearTimeout(_peer.timer); }
+        _peer = null;
+        if (S.peerEl) { S.peerEl.className = 'hidden'; U.clear(S.peerEl); }
+    }
+    function peerKey(action) {
+        if (!_peer) { return; }
+        if (action === 'OK') { var b = _peer.buttons[_peer.idx]; if (b && b.run) { b.run(); } return; }
+        if (action === 'LEFT') { _peer.idx = Math.max(0, _peer.idx - 1); renderPeerPrompt(); return; }
+        if (action === 'RIGHT') { _peer.idx = Math.min(_peer.buttons.length - 1, _peer.idx + 1); renderPeerPrompt(); return; }
+        if (action === 'BACK') { var d = _peer.buttons[1]; hidePeerPrompt(); if (d && d.run) { d.run(); } return; }
     }
 
     // ---------- skip prompt ----------
@@ -246,9 +305,10 @@
     function openMenu(first) {   // (the menu, or one of its lists on its own: Chapters, from the bar)
         _menuOpen = true;
         _menuStack = [first || rootMenu()];
+        syncBarPreview(false);
         renderMenu();
         S.subMenuEl.className = '';
-        showOSD(true);
+        showOSD(true, true);
     }
     function closeMenu() {
         _menuOpen = false; _menuStack = [];
@@ -290,11 +350,28 @@
         if (sel && sel.scrollIntoView) { try { sel.scrollIntoView(false); } catch (e) {} }
     }
 
-    // ---------- contextual quick-action bar (UP) ----------
+    // ---------- contextual top quick-action bar (shown with OSD, focused with UP) ----------
     function barButtons() {
-        // Glyphs kept to the old Geometric-Shapes/Arrows blocks — the media-control
-        // symbols (⏵ ⏸ ⏮ ⏭ ⤶) don't render on Tizen 3.0's fonts.
         var b = [{ label: isPaused() ? '▶ Oynat' : '‖ Duraklat', run: togglePlay }];
+        if (!S.isLive) {
+            var sTag = subBarTag();
+            b.push({ label: 'Altyazı' + (sTag ? ': ' + sTag : ''), cls: 'pb-accent', run: function () { closeBar(); openMenu(langMenu()); } });
+            var dTag = delayBarTag();
+            b.push({ label: 'Gecikme' + (dTag ? ': ' + dTag : ''), cls: 'pb-accent', run: function () {
+                var dm = delayMenu();
+                if (dm) { closeBar(); openMenu(dm); }
+                else { U.toast('Gecikme ayarı için önce bir altyazı seçin', 2200); closeBar(); openMenu(langMenu()); }
+            } });
+        }
+        var aTag = audioBarTag();
+        b.push({ label: 'Ses / Dil' + (aTag ? ': ' + aTag : ''), cls: 'pb-accent', run: function () {
+            if (getAudioTracks().length > 1) { closeBar(); openMenu(audioMenu()); }
+            else if (hasYtLanguages()) { closeBar(); openMenu(ytLanguageMenu()); }
+            else { U.toast('Yalnızca tek ses izi var' + (aTag ? ' (' + aTag + ')' : ''), 2000); }
+        } });
+        if (S.ctx && S.ctx.streams && S.ctx.streams.length > 1) {
+            b.push({ label: 'Kaynaklar', run: function () { closeBar(); openMenu(sourceMenu()); } });
+        }
         if (!S.isLive) { b.push({ label: '↺ Baştan', run: function () { seekTo(0); closeBar(); } }); }
         if (chapters().length) { b.push({ label: '≡ Bölümler', run: function () { closeBar(); openMenu(chaptersMenu()); } }); }
         var hl = sponsorHighlight();
@@ -302,7 +379,6 @@
         if (S.ctx.hasPrev) { b.push({ label: '◀◀ Önceki', run: function () { closeBar(); S.ctx.playPrev(); } }); }
         if (S.ctx.hasNext) { b.push({ label: '▶▶ Sonraki', run: function () { closeBar(); S.ctx.playNext(); } }); }
         if (castTitle()) { b.push({ label: 'ⓘ Oyuncular', run: function () { closeBar(); openCast(); } }); }
-        // continue on phone (its QR, in the menu's panel), and private viewing from now on
         if (phoneLink()) { b.push({ label: '▣ Telefon', run: function () { closeBar(); openMenu(phoneMenu()); } }); }
         if (canDownload()) { b.push({ label: '⬇ İndir', run: function () { closeBar(); downloadPlaying(); } }); }
         if (!S.ctx.trailer && !S.isLive) {
@@ -313,35 +389,48 @@
                 closeBar();
             } });
         }
-        b.push({ label: '← Geri', run: function () { exit(); } });   // stop playback, return to the previous page
+        b.push({ label: '← Geri', run: function () { exit(); } });
         return b;
     }
     // The bar closes by itself after BAR_IDLE_MS without a key on it (Cast & more doesn't).
-    var BAR_IDLE_MS = 5000, _barTimer = null;
+    var BAR_IDLE_MS = 6000, _barTimer = null;
     function barIdle() {
         if (_barTimer) { clearTimeout(_barTimer); }
         _barTimer = setTimeout(function () { _barTimer = null; if (_barOpen) { closeBar(); } }, BAR_IDLE_MS);
     }
+    function syncBarPreview(show) {
+        if (!S.barEl) { return; }
+        if (_barOpen) { return; }
+        if (!show || !S.active || !S.ctx || _menuOpen || _cast) {
+            S.barEl.className = 'hidden';
+            return;
+        }
+        renderBar(true);
+    }
     function openBar() {
-        _barOpen = true; _barIdx = 0;
-        renderBar();
-        showOSD(true);
+        _barOpen = true;
+        _barIdx = 0;
+        renderBar(false);
+        showOSD(true, true);
         barIdle();
     }
     function closeBar() {
         if (_barTimer) { clearTimeout(_barTimer); _barTimer = null; }
         _barOpen = false;
         S.barEl.className = 'hidden';
-        showOSD(false);
+        showOSD(false, true);
     }
-    function renderBar() {
+    function renderBar(passive) {
         var b = barButtons();
         if (_barIdx >= b.length) { _barIdx = b.length - 1; }
         U.clear(S.barEl);
+        var wrapEl = U.el('div', 'pb-inner');
         b.forEach(function (it, i) {
-            S.barEl.appendChild(U.el('div', 'pb-btn' + (i === _barIdx ? ' sel' : ''), it.label));
+            var cls = 'pb-btn' + (it.cls ? ' ' + it.cls : '') + (!passive && i === _barIdx ? ' sel' : '');
+            wrapEl.appendChild(U.el('div', cls, it.label));
         });
-        S.barEl.className = '';
+        S.barEl.appendChild(wrapEl);
+        S.barEl.className = passive ? 'passive' : '';
     }
     function barKey(action) {
         var b = barButtons();
@@ -981,6 +1070,9 @@
         if (_cast) { castKey(action); return true; }
         if (_barOpen) { barKey(action); return true; }
         if ((_yl || _card) && ytLinksKey(action)) { return true; }   // (UP chooses one; BACK hides the end screen)
+        if (_peer) {
+            if (action === 'OK' || action === 'BACK' || action === 'LEFT' || action === 'RIGHT') { peerKey(action); return true; }
+        }
         if (_skip) {
             if (action === 'OK' || action === 'BACK') { skipKey(action); return true; }
             if ((action === 'LEFT' || action === 'RIGHT') && _skip.buttons.length > 1) { skipKey(action); return true; }
@@ -1003,6 +1095,8 @@
 
     // ----- for the other parts (and js/player.js) -----
     P.barShown = function () { return _barOpen; };
+    P.syncBarPreview = syncBarPreview;
+    P.showPeerPrompt = showPeerPrompt; P.hidePeerPrompt = hidePeerPrompt; P.peerPromptShown = peerPromptShown;
     P.menuOpen = menuOpen; P.scrubbing = scrubbing; P.skipShown = skipShown; P.resetControls = resetControls;
     P.rootMenu = rootMenu;
     P.closeControls = closeControls; P.showSkip = showSkip; P.skipTick = skipTick; P.renderScrub = renderScrub; P.topMenu = topMenu;

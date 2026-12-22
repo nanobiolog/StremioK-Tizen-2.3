@@ -140,8 +140,11 @@
     // The track to play (its position in tracks), or -1: leave the one playing.
     function preferredPos(tracks) {
         if (tracks.length < 2) { return -1; }
-        // (an episode: its own choice, else the one made last in the series — by its language)
-        var pos = -1, mem = recallAudio(S.ctx && S.ctx.id) || (seriesOf(S.ctx) && recallAudio(seriesOf(S.ctx)));
+        // (carried across source switch, then episode's own choice, else series' choice)
+        var pos = -1;
+        var carry = S.ctx && S.ctx._carryAudio;
+        if (carry) { pos = rememberedAudioPos(tracks, carry); }
+        var mem = pos < 0 ? (recallAudio(S.ctx && S.ctx.id) || (seriesOf(S.ctx) && recallAudio(seriesOf(S.ctx)))) : null;
         if (mem) { pos = rememberedAudioPos(tracks, mem); }
         if (pos < 0) {
             // preferred language, then the second choice ("Default" = first track, no preference)
@@ -275,7 +278,31 @@
         return { title: 'Ses İzi', items: items, idx: idx };
     }
 
+    function getCarryAudio() {
+        var tracks = getAudioTracks();
+        for (var i = 0; i < tracks.length; i++) {
+            if (tracks[i].index === _audioIdx) {
+                var info = trackInfo(tracks[i]);
+                return { url: S.ctx && S.ctx.url, index: tracks[i].index, lang: infoLang(info), ch: info.channels || info.channel || '' };
+            }
+        }
+        return null;
+    }
+
+    function audioBarTag() {
+        var tracks = getAudioTracks();
+        if (!tracks.length) { return ''; }
+        for (var i = 0; i < tracks.length; i++) {
+            if (tracks[i].index === _audioIdx || (_audioIdx == null && i === 0)) {
+                var l = infoLang(trackInfo(tracks[i]));
+                if (l && l !== 'und') { return langName(langKey(l)); }
+            }
+        }
+        return '';
+    }
+
     // ----- for the other parts (and js/player.js) -----
     P.resetAudio = resetAudio; P.audioOnStart = audioOnStart; P.audioOnTick = audioOnTick; P.audioOnReady = audioOnReady;
     P.getAudioTracks = getAudioTracks; P.applyPreferredAudio = applyPreferredAudio; P.audioMenu = audioMenu;
+    P.getCarryAudio = getCarryAudio; P.audioBarTag = audioBarTag;
 })(PlayerParts);

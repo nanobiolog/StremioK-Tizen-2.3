@@ -783,6 +783,7 @@ var Stremio = (function () {
     // whether sources played before go first. Stored as { order: [keys], off: [keys], played }.
     var RANKING_KEY = 'stremiok.ranking';
     var RANK_CRITERIA = [
+        ['opt', 'Optimize (yüksek eş, düşük GB, x264)', 'yüksek gönderen sayısı, düşük dosya boyutu ve x264 kodek öncelikli en verimli kaynakları en üste alır'],
         ['res', 'Çözünürlük (yüksekten düşüğe)', '4K, 1440p, 1080p, 720p, SD, ardından bilinmeyen; en üstte kaynaklar çözünürlüğe göre gruplanır'],
         ['uncached', 'Önbelleğe alınmamış olanlar sonda', 'eklentinin debrid servisinizde henüz önbelleğe alınmadığını belirttiği kaynaklar (hemen başlayamaz)'],
         ['health', 'Torrent erişilebilirliği', 'bildirilen seed sayıları ve bu TV’deki son başarılı başlatmalar; son başarısız olanlar alta iner. Ek ağ testi yapılmaz; sayılar garanti değildir'],
@@ -1234,15 +1235,50 @@ var Stremio = (function () {
         }, function () { return null; });
     }
     function tmdbFindTvId(imdbId, cancel) { return tmdbFind(imdbId, 'tv', cancel); }
+    var TMDB_TR_KEY = 'stremiok.tmdbtr', TMDB_TR_MAX = 120;
+    var _tmdbTrMem = null, _tmdbTrInflight = {};
+    function loadTmdbTr() {
+        if (_tmdbTrMem) { return _tmdbTrMem; }
+        var raw = U.store.get(TMDB_TR_KEY, null);
+        _tmdbTrMem = (raw && typeof raw === 'object' && raw.map && Array.isArray(raw.order)) ? raw : { map: {}, order: [] };
+        return _tmdbTrMem;
+    }
+    function saveTmdbTr(key, val) {
+        var c = loadTmdbTr();
+        c.map[key] = val;
+        var idx = c.order.indexOf(key);
+        if (idx !== -1) { c.order.splice(idx, 1); }
+        c.order.push(key);
+        while (c.order.length > TMDB_TR_MAX) { delete c.map[c.order.shift()]; }
+        U.store.set(TMDB_TR_KEY, c);
+    }
+    function cachedTurkishMeta(type, imdbId) {
+        if (!imdbId || !/^tt\d+$/.test('' + imdbId)) { return null; }
+        var key = (type === 'series' ? 'tv' : 'movie') + ':' + imdbId;
+        var c = loadTmdbTr();
+        return c.map[key] || null;
+    }
     function tmdbTurkishMeta(type, imdbId, cancel) {
         if (!tmdbKey() || !imdbId || !/^tt\d+$/.test('' + imdbId)) { return Promise.resolve(null); }
         var kind = type === 'series' ? 'tv' : 'movie';
-        return tmdbGet('/find/' + encodeURIComponent(imdbId), '&external_source=imdb_id', cancel).then(function (r) {
+        var key = kind + ':' + imdbId;
+        var cached = loadTmdbTr().map[key];
+        if (cached) { return Promise.resolve(cached); }
+        if (_tmdbTrInflight[key]) { return _tmdbTrInflight[key]; }
+        var p = tmdbGet('/find/' + encodeURIComponent(imdbId), '&external_source=imdb_id', cancel).then(function (r) {
+            delete _tmdbTrInflight[key];
             var list = r && (kind === 'tv' ? r.tv_results : r.movie_results);
             var item = list && list[0];
             if (!item) { return null; }
-            return { id: item.id, title: item.title || item.name || '', overview: item.overview || '' };
+            var out = { id: item.id, title: item.title || item.name || '', overview: item.overview || '' };
+            if (out.title || out.overview) { saveTmdbTr(key, out); }
+            return out;
+        }, function () {
+            delete _tmdbTrInflight[key];
+            return null;
         });
+        _tmdbTrInflight[key] = p;
+        return p;
     }
 
     // A title's cast, recommendations and collection (Settings > Integrations > TMDB).
@@ -1958,6 +1994,48 @@ var Stremio = (function () {
         if (!m) { return 0; }
         return parseFloat(m[1].replace(',', '.')) * ({ TB: 1099511627776, GB: 1073741824, MB: 1048576 })[m[2].toUpperCase()];
     }
+    function parsePeerCount(stream) {
+        if (stream && stream.swarm && isFinite(+stream.swarm.seeders) && +stream.swarm.seeders >= 0) {
+            return +stream.swarm.seeders;
+        }
+        var t = '' + ((stream && stream.title) || '') + ' ' + ((stream && stream.description) || '') + ' ' + ((stream && stream.name) || '');
+        var m = /(?:👤|👥|g[öo]nderen|seed(?:ers?)?)[:\s]*(\d+)/i.exec(t) ||
+                /(\d+)\s*(?:👤|👥|g[öo]nderen|seed(?:ers?)?)/i.exec(t) ||
+                /(?:^|[\s·|•])S[:\s]+(\d+)(?:\b|$)/.exec(t);
+        return m ? +m[1] : null;
+    }
+    function torrentOptScore(stream, info) {
+        info = info || streamInfo(stream || {});
+        var score = 0;
+        var peers = parsePeerCount(stream);
+        if (peers !== null) {
+            if (peers === 0) { score -= 120; }
+            else if (peers < 5) { score += (-40 + peers * 6); }
+            else { score += Math.min(115, Math.round(Math.log(peers + 1) * 22)); }
+        }
+        var gb = info.size > 0 ? info.size / 1073741824 : 0;
+        if (gb > 0) {
+            if (gb <= 2.5) { score += 30; }
+            else if (gb <= 4.5) { score += 22; }
+            else if (gb <= 7) { score += 10; }
+            else if (gb <= 10) { score -= 5; }
+            else if (gb <= 18) { score -= 25; }
+            else { score -= 55; }
+            score -= Math.min(20, gb * 1.1);
+        }
+        if (info.codec === 'h264') { score += 32; }
+        else if (info.codec === 'hevc') { score -= 18; }
+        else if (info.codec === 'av1') { score -= 150; }
+        if (info.res >= 2160) { score -= 4; }
+        else if (info.res >= 1440) { score += 4; }
+        else if (info.res >= 1080) { score += 18; }
+        else if (info.res >= 720) { score += 10; }
+        else if (info.res > 0) { score -= 8; }
+        if (info.kind === 'cam') { score -= 150; }
+        else if (info.kind === 'remux') { score -= 15; }
+        else if (info.kind === 'bluray' || info.kind === 'web') { score += 4; }
+        return Math.round(score * 10) / 10;
+    }
     function streamInfo(stream) {
         var bh = stream.behaviorHints || {};
         var path = '';
@@ -2161,7 +2239,7 @@ var Stremio = (function () {
         getIntroSegments: getIntroSegments,
         trGenre: trGenre,
         hasTmdbKey: function () { return !!tmdbKey(); },
-        tmdbTurkishMeta: tmdbTurkishMeta,
+        tmdbTurkishMeta: tmdbTurkishMeta, cachedTurkishMeta: cachedTurkishMeta,
         tmdbValidate: tmdbValidate, mdblistValidate: mdblistValidate, omdbValidate: omdbValidate,
         tmdbFindTvId: tmdbFindTvId, tmdbSeasonEpisodes: tmdbSeasonEpisodes, tmdbImg: tmdbImg,
         tmdbTitleExtras: tmdbTitleExtras, tmdbExtrasById: tmdbExtrasById, tmdbEpisodeCast: tmdbEpisodeCast, tmdbEpisodeTrailer: tmdbEpisodeTrailer, setHideWords: setHideWords, hideWordHit: hideWordHit, normalizeAddonUrl: normalizeManifestUrl, debridOf: debridOf, addonOrigin: addonOrigin, setAddonOrigin: setAddonOrigin, parseSetupList: parseSetupList, applySetupEntries: applySetupEntries, sizeLimitHit: sizeLimitHit, setSizeLimit: setSizeLimit, gbText: gbText, runtimeMinutes: runtimeMinutes, tmdbPeople: tmdbPeople, tmdbPerson: tmdbPerson, tmdbBrowse: tmdbBrowse, tmdbTitleTrailers: tmdbTitleTrailers, tmdbProviders: tmdbProviders, tmdbProvidersKept: tmdbProvidersKept, tmdbGenres: tmdbGenres, tmdbWhereToWatch: tmdbWhereToWatch, watchRegion: watchRegion, autoWatchRegion: autoWatchRegion, tmdbImdbId: tmdbImdbId, findFilm: findFilm, hasTmdb: function () { return !!tmdbKey(); },
@@ -2188,7 +2266,7 @@ var Stremio = (function () {
         isSearchFeedHidden: function (key) { return searchFeeds.isHidden(key); },
         isPlayable: isPlayable, youTubeSource: youTubeSource, streamLabel: streamLabel, streamName: streamName,
         streamSize: streamSize, streamDescription: streamDescription,
-        streamInfo: streamInfo, incompatibleVideo: incompatibleVideo, isFormatError: isFormatError,
+        streamInfo: streamInfo, parsePeerCount: parsePeerCount, streamSizeBytes: sizeBytes, torrentOptScore: torrentOptScore, incompatibleVideo: incompatibleVideo, isFormatError: isFormatError,
         formatTags: formatTags, formatKeys: formatKeys, recordFormats: recordFormats, setFormat: setFormat,
         resetFormats: resetFormats, badFormats: badFormats, formatList: formatList,
         resList: resList, setResAllowed: setResAllowed, blockedRes: blockedRes,

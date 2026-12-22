@@ -84,7 +84,7 @@
     function pick3(list, id) { for (var i = 0; i < list.length; i++) { if (list[i][0] === id) { return list[i]; } } return list[0]; }
     function getSubCfg() {
         var d = U.store.get(SUBCFG_KEY, {}) || {};
-        return { lang: !d.lang || d.lang === 'en' ? 'eng' : d.lang, lang2: d.lang2 || 'none', size: d.size || 'medium',   // (lang2: the second choice, 'none' = none)
+        return { lang: !d.lang ? 'tur' : (d.lang === 'en' ? 'eng' : d.lang), lang2: d.lang2 || 'none', size: d.size || 'medium',   // (lang2: the second choice, 'none' = none)
             color: pick3(SUB_COLORS, d.color)[0], bg: pick3(SUB_BGS, d.bg || 'light')[0],
             edge: pick3(SUB_EDGES, d.edge)[0], pos: pick3(SUB_POSITIONS, d.pos || 'bottom')[0],   // (Bottom unless chosen: Lower comes first in the list)
             font: subFontFamily(d.font) ? d.font : 'default',   // an unknown font -> TV default
@@ -116,13 +116,26 @@
     function subCfgVersion() { return _subCfgVer; }
     // Requested upgrade default, once. Later manual choices (including Off) survive.
     function applyTV25Defaults() {
+        if (!U.store.get('stremiok.tv26.trsub_engaudio', false)) {
+            var cfg = getSubCfg();
+            cfg.lang = 'tur';
+            var acfg = getAudioCfg();
+            acfg.lang = 'eng';
+            var okSub = U.store.set(SUBCFG_KEY, cfg) !== false;
+            var okAud = U.store.set(AUDIOCFG_KEY, acfg) !== false;
+            if (okSub && okAud) {
+                U.store.set('stremiok.tv26.trsub_engaudio', true);
+                U.store.set('stremiok.tv25.english', true);
+                _subCfgVer++;
+            }
+            return;
+        }
         if (U.store.get('stremiok.tv25.english', false)) { return; }
-        var cfg = getSubCfg(); cfg.lang = 'en';
-        if (U.store.set(SUBCFG_KEY, cfg) !== false) { U.store.set('stremiok.tv25.english', true); _subCfgVer++; }
+        U.store.set('stremiok.tv25.english', true);
     }
 
-    // Preferred audio language ('default' = keep the stream's first audio track) and a
-    // second choice used when the first isn't on the stream ('none' = no second choice).
+    // Preferred audio language ('eng' = English by default; 'default' = keep the stream's first track)
+    // and a second choice used when the first isn't on the stream ('none' = no second choice).
     var AUDIOCFG_KEY = 'stremiok.audiocfg';
     function getAudioCfg() {
         var d = U.store.get(AUDIOCFG_KEY, {}) || {};
@@ -130,7 +143,7 @@
         // seconds a switch's reload waits after a start or a jump (see player-audio); Safe without
         // a wait saved: 10.
         var sw = d.switch === 'safe' ? 'safe' : 'quick';
-        return { lang: d.lang || 'default', lang2: d.lang2 || 'none', switch: sw,
+        return { lang: d.lang || 'eng', lang2: d.lang2 || 'none', switch: sw,
             wait: sw === 'quick' ? 0 : ([3, 6, 10].indexOf(d.wait) !== -1 ? d.wait : 10) };
     }
     function setAudioCfg(cfg) { U.store.set(AUDIOCFG_KEY, cfg); }

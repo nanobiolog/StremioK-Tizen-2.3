@@ -63,6 +63,50 @@
         secondOff();
     }
 
+    function isSubdlTrack(t) {
+        return !!(t && (/subdl/i.test('' + (t._addon || '')) || /subdl/i.test('' + (t.url || ''))));
+    }
+
+    function preferSubdl(list) {
+        var subdl = [], rest = [], i;
+        for (i = 0; i < list.length; i++) {
+            if (isSubdlTrack(list[i])) { subdl.push(list[i]); } else { rest.push(list[i]); }
+        }
+        return subdl.concat(rest);
+    }
+
+    function getCarrySub() {
+        if (_subOn && _subTrackUrl) {
+            return { url: _subTrackUrl, id: _subTrackId, lang: _subLabel, delay: _subDelay || 0 };
+        }
+        if (_embSub != null) {
+            return { embedded: true, index: _embSub, lang: _embLang || '', delay: _embDelay || 0 };
+        }
+        if (S.ctx) {
+            var mem = recallSub(S.ctx.id);
+            if (mem && mem.off) { return { off: true }; }
+        }
+        return null;
+    }
+
+    function delayMenu() {
+        if (_subOn) { return timingMenu(5); }
+        if (_embSub != null) { return embTimingMenu(0); }
+        return null;
+    }
+
+    function subBarTag() {
+        if (_subOn) { return langName(langKey(_subLabel)); }
+        if (_embSub != null) { return langName(langKey(_embLang)) || 'Gömülü'; }
+        return 'Kapalı';
+    }
+
+    function delayBarTag() {
+        if (_subOn && _subDelay) { return fmtDelay(_subDelay); }
+        if (_embSub != null && _embDelay) { return fmtDelay(_embDelay); }
+        return '';
+    }
+
     function startSubtitles(ctx) {
         // Fetch subtitle tracks in parallel; enables the UP menu when ready. A YouTube video:
         // its own captions too, after the addons' (the uploader's, then the automatic ones).
@@ -115,6 +159,38 @@
             var available = _subTracks.filter(function (t) { return failedEarly.indexOf(t.url) === -1; });
             updateHint();
 
+            // 0) Carried subtitle across a source switch (low-peer / thermal / manual switch):
+            //    keep the exact track and delay (or embedded track language fallback) even if not
+            //    saved explicitly in recallSub.
+            var carry = ctx._carrySub;
+            if (carry) {
+                if (carry.off) { return true; }
+                if (carry.embedded) {
+                    if (partial) { return false; }
+                    wantEmbedded({ index: carry.index, lang: carry.lang, lang2: carry.lang || null });
+                    _embDelay = Math.max(0, +carry.delay || 0);
+                    return true;
+                }
+                if (carry.url) {
+                    var cExact =
+                        (carry.id != null ? available.find(function (t) { return t.id === carry.id; }) : null) ||
+                        available.find(function (t) { return t.url === carry.url; });
+                    var cTrack = cExact || (partial ? null : {
+                        id: carry.id, url: carry.url, lang: carry.lang || 'tur', _addon: 'SubDL'
+                    });
+                    if (cTrack) {
+                        if (!cExact && !partial) { _subTracks.unshift(cTrack); }
+                        if (partial) { earlyPending = true; }
+                        loadTrack(cTrack, function () {
+                            if (carry.delay) { _subDelay = carry.delay; renderSubs(); }
+                            if (partial) { earlyFinished(); }
+                        }, partial ? function () { failedEarly.push(cTrack.url); earlyFinished(); } : null);
+                        return true;
+                    }
+                    if (partial) { return false; }
+                }
+            }
+
             // 1) A remembered choice for this exact title wins: an addon track (subtitle id,
             //    then url, then any track in that language), a built-in track, or "off".
             var mem = recallSub(ctx.id);
@@ -128,7 +204,7 @@
                     (mem.trackId != null ? available.find(function (t) { return t.id === mem.trackId; }) : null) ||
                     (mem.url ? available.find(function (t) { return t.url === mem.url; }) : null);
                 var remembered = exact ||
-                    (mem.lang ? available.find(function (t) { return langKey(t.lang) === langKey(mem.lang); }) : null);
+                    (mem.lang ? preferSubdl(available.filter(function (t) { return langKey(t.lang) === langKey(mem.lang); }))[0] : null);
                 if (remembered) {
                     // the timing adjustment belongs to that exact file
                     if (partial) { earlyPending = true; }
@@ -141,14 +217,13 @@
                 if (partial) { return false; }
             }
 
-            // 2) Otherwise the default language: an addon track, else one built into the file;
-            //    then the second choice, the same way (see applyEmbeddedWant: once the file's own
-            //    tracks are known, so the default language built into it comes first).
+            // 2) Otherwise the default language (SubDL prioritized first): an addon track,
+            //    else one built into the file; then the second choice, the same way.
             var cfg = getSubCfg();
             if (!cfg.lang || cfg.lang === 'off') { return !partial; }
             // "spa" also matches "es", "es-419", "Spanish", "Español"...
             var want = { lang: cfg.lang, lang2: (cfg.lang2 && cfg.lang2 !== 'none' && cfg.lang2 !== cfg.lang) ? cfg.lang2 : null };
-            var matches = available.filter(function (t) { return langMatches(cfg.lang, t.lang); }).slice(0, 3);
+            var matches = preferSubdl(available.filter(function (t) { return langMatches(cfg.lang, t.lang); })).slice(0, 5);
             function tryTrack(i) {
                 if (i < matches.length) {
                     loadTrack(matches[i], partial ? earlyFinished : null, function () {
@@ -441,9 +516,9 @@
             if (!w.until) { w.until = now + 6000; }
             if (now < w.until) { w.retryAt = now + 500; _embWant = w; return; }
         }
-        if (!pick && w.lang2) {   // nothing in the default language anywhere: the second choice, a track to download first
+        if (!pick && w.lang2) {   // nothing in the default language anywhere: the second choice, a track to download first (SubDL first)
             var key2 = langKey(w.lang2);
-            var dl = _subTracks.find(function (t) { return langMatches(key2, t.lang); });
+            var dl = preferSubdl(_subTracks.filter(function (t) { return langMatches(key2, t.lang); }))[0];
             if (dl) { loadTrack(dl); return; }
             pick = tracks.find(function (t) { return langMatches(key2, textLang(t)); }) || null;
         }
@@ -655,12 +730,15 @@
     }
 
     function inFile() { return S.ctx && (S.ctx._relayCc || S.ctx._ccOffer) ? 'gizli altyazı' : 'dosya içinde'; }
-    // Level 2: the tracks in one language: the file's own first, then each addon's.
+    // Level 2: the tracks in one language: SubDL addons first, then embedded tracks, then other addons.
     // Picking a track keeps the menu open, the checkmark on it (an addon's once it loads), so
     // several can be tried in a row: the file's own the same as an addon's.
     function langTracksMenu(key, list) {
         var idx = 0, nAddon = 0;
-        list = list.filter(function (x) { return x.emb; }).concat(list.filter(function (x) { return !x.emb; }));
+        var subdlList = list.filter(function (x) { return !x.emb && isSubdlTrack(x.track); });
+        var embList = list.filter(function (x) { return x.emb; });
+        var otherList = list.filter(function (x) { return !x.emb && !isSubdlTrack(x.track); });
+        list = subdlList.concat(embList, otherList);
         var items = list.map(function (x, i) {
             if (x.cc) {   // (turning a live channel's closed captions on: it restarts with them)
                 var c = x.cc;
@@ -679,7 +757,10 @@
             var t = x.track;
             nAddon++;
             if (_subTrackUrl === t.url) { idx = i; }
-            return { label: t._file ? t._addon + '  ·  ' + t._file : (t._addon || 'Kaynak') + '  ·  seçenek ' + nAddon +
+            var subdlTag = isSubdlTrack(t) ? '★ ' : '';
+            var srcName = t._addon || 'Kaynak';
+            if (isSubdlTrack(t) && !/subdl/i.test(srcName)) { srcName += ' (SubDL)'; }
+            return { label: subdlTag + (t._file ? srcName + '  ·  ' + t._file : srcName + '  ·  seçenek ' + nAddon) +
                     (t.lang && langName(t.lang).toLowerCase() !== ('' + t.lang).toLowerCase() ? '  (' + t.lang + ')' : ''),
                 sel: (_subTrackUrl === t.url),
                 run: function () {
@@ -752,6 +833,8 @@
         return null;
     }
     P.activeSub = activeSub;
+    P.getCarrySub = getCarrySub; P.delayMenu = delayMenu; P.subBarTag = subBarTag; P.delayBarTag = delayBarTag;
+    P.preferSubdl = preferSubdl;
     P.subsKey = subsKey;
     P.fileHints = fileHints; P.parseCues = parseCues; P.loadTrack = loadTrack; P.subsOff = subsOff;
     P.resetSubs = resetSubs; P.closeSubs = closeSubs; P.startSubtitles = startSubtitles;

@@ -54,6 +54,21 @@ html, body { background: #101010; }
 .stream.focusable.focused .stat-peers.peers-mid { color: #fde047; }
 .stream.focusable.focused .stat-peers.peers-low { color: #fca5a5; }
 .stream.focusable.focused .stat-size { color: #7dd3fc; }
+/* Enhanced Torrentio selector badges & recommended card */
+.stream.stream-best { border-left: 8px solid #22c55e; background: #13221c; }
+.stream.stream-best.focusable.focused { border-color: #ffffff; background: #818cf8; }
+.stream-badges { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin-bottom: 6px; }
+.s-badge { display: inline-block; padding: 3px 12px; margin: 0 8px 4px 0; border-radius: 6px; font-size: 16px; font-weight: bold; letter-spacing: 0.5px; background: #262f42; color: #e2e8f0; }
+.s-badge-best { background: #15803d; color: #ffffff; }
+.s-badge-res { background: #1e3a8a; color: #dbeafe; }
+.s-badge-x264 { background: #14532d; color: #86efac; }
+.s-badge-hevc { background: #713f12; color: #fde047; }
+.s-badge-addon { background: #312e81; color: #e0e7ff; }
+.s-badge-phone { background: #0f4c5c; color: #bae6fd; }
+.stream.focusable.focused .s-badge { background: rgba(14,17,23,0.78); color: #f8fafc; }
+.stream.focusable.focused .s-badge-best { background: #14532d; color: #86efac; }
+.stream.focusable.focused .s-badge-x264 { color: #86efac; }
+.stream.focusable.focused .s-badge-hevc { color: #fde047; }
 /* Larger player OSD: times, seconds, title, tags, hints, menus, spinner, toast */
 #player-osd { height: 260px; padding: 36px 60px; }
 #osd-title { font-size: 36px; margin-bottom: 18px; }
@@ -62,12 +77,34 @@ html, body { background: #101010; }
 #osd-times { margin-top: 14px; font-size: 30px; font-weight: bold; color: #f1f5f9; }
 #osd-tags { font-size: 24px; color: #cbd5e1; margin-right: 22px; }
 #osd-scrub-time { font-size: 34px; padding: 8px 18px; }
-#osd-hint { margin-top: 16px; font-size: 24px; color: #cbd5e1; }
+#osd-hint { margin-top: 16px; font-size: 23px; color: #cbd5e1; }
+/* Top player quick-action bar (Subtitle, Delay, Audio/Language, Sources, etc.) */
+#player-bar { top: 28px; bottom: auto; left: 48px; right: 48px; z-index: 25; text-align: center; white-space: normal; }
+#player-bar .pb-inner { display: inline-block; max-width: 1824px; padding: 10px 16px; border-radius: 18px; background: rgba(12,15,22,0.88); border: 2px solid rgba(255,255,255,0.14); }
+#player-bar.passive .pb-inner { background: rgba(12,15,22,0.72); border-color: rgba(255,255,255,0.08); }
+#player-bar .pb-btn { display: inline-block; margin: 4px 6px; padding: 12px 22px; font-size: 23px; font-weight: bold; border-radius: 30px; background: rgba(30,36,50,0.94); border: 3px solid transparent; color: #f1f5f9; }
+#player-bar .pb-btn.pb-accent { background: rgba(49,46,129,0.88); border-color: rgba(129,140,248,0.45); color: #eef2ff; }
+#player-bar.passive .pb-btn { opacity: 0.92; }
+#player-bar .pb-btn.sel { background: #818cf8; color: #0e1117; border-color: #ffffff; opacity: 1; }
+/* Low-peer switch prompt */
+#peer-prompt { position: absolute; left: 50%; margin-left: -460px; bottom: 285px; width: 920px; z-index: 26; padding: 26px 34px; border-radius: 16px; background: rgba(16,20,29,0.95); border: 3px solid #f59e0b; text-align: center; }
+#peer-prompt .pp-title { font-size: 30px; font-weight: bold; color: #fef3c7; margin-bottom: 8px; }
+#peer-prompt .pp-detail { font-size: 22px; color: #e2e8f0; margin-bottom: 20px; line-height: 1.35; }
+#peer-prompt .pp-row { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; }
+#peer-prompt .peer-btn { display: inline-block; margin: 0 12px; padding: 14px 32px; font-size: 25px; font-weight: bold; border-radius: 12px; background: #262f42; border: 4px solid transparent; color: #f8fafc; }
+#peer-prompt .peer-btn.sel { background: #f59e0b; color: #0e1117; border-color: #ffffff; }
 #sub-menu { width: 680px; bottom: 280px; }
 #sub-menu .sm-title { font-size: 30px; }
 #sub-menu .sm-item .sm-main { font-size: 26px; }
 #sub-menu .sm-item .sm-detail { font-size: 21px; }
-#spinner-msg { font-size: 28px; line-height: 1.4; }
+/* Rich loading progress bar overlay */
+#spinner { background: rgba(0,0,0,0.66); }
+.spinner-card { min-width: 760px; max-width: 1120px; padding: 36px 52px; border-radius: 20px; background: rgba(18,22,31,0.95); border: 2px solid #2e384d; text-align: center; }
+#spinner-msg { padding: 0; background: transparent; font-size: 32px; font-weight: bold; color: #f8fafc; line-height: 1.35; }
+#spinner-bar { width: 100%; height: 20px; border-radius: 10px; background: #262f42; overflow: hidden; margin: 24px 0 14px; }
+#spinner-fill { height: 20px; border-radius: 10px; width: 0%; background: -webkit-linear-gradient(left, #e50914, #f59e0b); background: linear-gradient(90deg, #e50914, #f59e0b); }
+#spinner-pct { font-size: 52px; font-weight: bold; color: #ffffff; line-height: 1.1; margin-bottom: 10px; }
+#spinner-stats { font-size: 24px; color: #cbd5e1; line-height: 1.35; }
 #toast { font-size: 28px; padding: 18px 34px; }
 .hint { font-size: 23px; }
 /* Phone torrent server status chip in the top menu (Tizen 2.3 safe, static) */

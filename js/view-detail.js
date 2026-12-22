@@ -88,21 +88,58 @@
         // instead of after (the request is shared with the source list).
         if (type === 'movie') { Stremio.prefetchStreams(type, id); }
         var still = pageNow();
+        var trTok = pageCancel();
+        var trPromise = (Stremio.hasTmdbKey && Stremio.hasTmdbKey() && Stremio.tmdbTurkishMeta && /^tt\d+$/.test('' + id))
+            ? Stremio.tmdbTurkishMeta(type, id, trTok) : Promise.resolve(null);
+        function applyTurkish(meta, tr) {
+            if (!meta || !tr) { return false; }
+            var applied = false;
+            if (tr.title) { meta.name = tr.title; applied = true; }
+            if (tr.overview) { meta.description = tr.overview; applied = true; }
+            if (applied) { meta._trApplied = true; }
+            return applied;
+        }
+        function waitTurkishThen(meta, done) {
+            var cached = (Stremio.cachedTurkishMeta && /^tt\d+$/.test('' + id)) ? Stremio.cachedTurkishMeta(type, id) : null;
+            if (cached) { applyTurkish(meta, cached); done(); return; }
+            if (!(Stremio.hasTmdbKey && Stremio.hasTmdbKey() && /^tt\d+$/.test('' + id))) { done(); return; }
+            var finished = false;
+            var timer = setTimeout(function () { if (!finished) { finished = true; done(); } }, 1400);
+            trPromise.then(function (tr) {
+                if (finished) { return; }
+                finished = true;
+                clearTimeout(timer);
+                applyTurkish(meta, tr);
+                done();
+            }, function () {
+                if (finished) { return; }
+                finished = true;
+                clearTimeout(timer);
+                done();
+            });
+        }
         Stremio.getMeta(type, id, pageCancel()).then(function (meta) {
             if (!still()) { return; }
             _d.meta = meta;
             if (type === 'series' && typeof StremioAccount !== 'undefined' && StremioAccount.hydrateWatched) { StremioAccount.hydrateWatched(meta); }
-            U.spinner(false);
-            afterMeta();
+            waitTurkishThen(meta, function () {
+                if (!still()) { return; }
+                U.spinner(false);
+                afterMeta();
+            });
         }, function (err) {
             if (!still() || (err && err.cancelled)) { return; }   // (left: that's all — not "couldn't load")
-            U.spinner(false);
             // Fallback: stream-only addons (e.g. live TV/sports) may expose no meta
             // resource. Use the catalog preview so the title still opens & plays.
             if (_d.preview) {
                 _d.meta = Object.assign({ id: id, type: type }, _d.preview);
-                afterMeta();
+                waitTurkishThen(_d.meta, function () {
+                    if (!still()) { return; }
+                    U.spinner(false);
+                    afterMeta();
+                });
             } else {
+                U.spinner(false);
                 U.toast('Detaylar yüklenemedi');
                 App.back();
             }
@@ -235,8 +272,16 @@
 
         var body = U.el('div', 'detail-body');
         body.__noScroll = true;   // clipped, never scrolled: the text doesn't shift when focus reaches the buttons
-        body.appendChild(U.el('div', 'detail-title', meta.name || meta.title || ''));
         var ep = shownEpisode();   // (an episode's page: its sources, or its Cast & more)
+        if (!ep && !meta._trApplied && Stremio.cachedTurkishMeta && /^tt\d+$/.test('' + _d.id)) {
+            var cachedTr = Stremio.cachedTurkishMeta(_d.type, _d.id);
+            if (cachedTr) {
+                if (cachedTr.title) { meta.name = cachedTr.title; }
+                if (cachedTr.overview) { meta.description = cachedTr.overview; }
+                meta._trApplied = true;
+            }
+        }
+        body.appendChild(U.el('div', 'detail-title', meta.name || meta.title || ''));
         var bits = [];
         if (ep) {
             var epTitle = ep.title || ep.name || '';
@@ -260,7 +305,7 @@
         if (!ep) { fillRatings(ratings); }   // (the show's: not the episode's)
         var descNode = U.el('div', 'detail-desc', (ep && spoilerFor(ep) === 'all') ? SPOILER_TEXT : (ep && (ep.overview || ep.description)) || meta.description || '');
         body.appendChild(descNode);
-        if (!ep && Stremio.hasTmdbKey && Stremio.hasTmdbKey() && Stremio.tmdbTurkishMeta && /^tt\d+$/.test('' + _d.id)) {
+        if (!ep && !meta._trApplied && Stremio.hasTmdbKey && Stremio.hasTmdbKey() && Stremio.tmdbTurkishMeta && /^tt\d+$/.test('' + _d.id)) {
             (function (page, dNode, bNode, sc) {
                 Stremio.tmdbTurkishMeta(page.type, page.id, pageCancel()).then(function (tr) {
                     if (!tr || _d !== page) { return; }
@@ -271,12 +316,14 @@
                         changed = true;
                     }
                     if (tr.title) {
+                        if (page.meta) { page.meta.name = tr.title; }
                         var tEl = sc.querySelector('.detail-title');
                         if (tEl && tEl.textContent !== tr.title) {
                             tEl.textContent = tr.title;
                             changed = true;
                         }
                     }
+                    if (page.meta && (tr.title || tr.overview)) { page.meta._trApplied = true; }
                     if (changed && typeof fitPanel === 'function') { fitPanel(sc, bNode); }
                 }, function () {});
             }(_d, descNode, body, s));
@@ -1399,13 +1446,17 @@
     var TIERS = ['2160', '1440', '1080', '720', 'sd', 'other'];
     var GROUPS = ['local', 'played'].concat(TIERS, ['ranked', 'unsuitable', 'worded', 'sized', 'bad', 'where']);
     var GROUP_TITLES = { local: 'USB sürücünüzde', played: 'Daha önce oynatılan', '2160': '4K', '1440': '1440p', '1080': '1080p', '720': '720p',
-        sd: 'SD', other: 'Diğer', ranked: 'Kaynaklar', unsuitable: 'Uygun değil işaretlenen', worded: 'Kelimelerinizle gizlenen', sized: 'Boyut sınırlarınız dışında', bad: 'Bu TV’de çalışmayan veya izin verilmeyen', where: 'Nerede izlenir  ·  diğer uygulamalar' };
+        sd: 'SD', other: 'Diğer', ranked: 'Optimize Sıralama  ·  Yüksek Eş · Düşük GB · x264', unsuitable: 'Uygun değil işaretlenen', worded: 'Kelimelerinizle gizlenen', sized: 'Boyut sınırlarınız dışında', bad: 'Bu TV’de çalışmayan veya izin verilmeyen', where: 'Nerede izlenir  ·  diğer uygulamalar' };
     var KIND_SCORE = { remux: 4, bluray: 3, web: 2, hdtv: 1, '': 1.5, cam: -5 };
     function tierOf(info) {
         return info.res >= 2160 ? '2160' : info.res >= 1440 ? '1440' : info.res >= 1080 ? '1080' : info.res >= 720 ? '720' : info.res > 0 ? 'sd' : 'other';
     }
     // How two sources compare on one criterion (Settings > Source ranking), <0: a first.
     var RANK_CMP = {
+        opt: function (a, b) {
+            if (!Stremio.torrentOptScore) { return 0; }
+            return Stremio.torrentOptScore(b.st, b.info) - Stremio.torrentOptScore(a.st, a.info);
+        },
         res: function (a, b) { return TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier); },
         uncached: function (a, b) { return (a.info.cache === -1 ? 1 : 0) - (b.info.cache === -1 ? 1 : 0); },
         health: function (a, b) { return Stremio.sourceHealth ? Stremio.sourceHealth.compare(a.st, b.st) : 0; },
@@ -1496,9 +1547,14 @@
     }
     function describeRow(r) {
         var bits = [GROUP_TITLES[r.tier]];
-        if (r.info.hdr === 'dv' || r.info.hdr === 'dv-only') { bits.push('Dolby Vision'); }
+        if (r.info.codec === 'h264') { bits.push('x264'); }
+        else if (r.info.codec === 'hevc') { bits.push('x265'); }
+        if (r.info.size > 0) { bits.push((r.info.size / 1073741824).toFixed(1) + ' GB'); }
+        var p = Stremio.parsePeerCount ? Stremio.parsePeerCount(r.st) : null;
+        if (p !== null) { bits.push(p + ' eş'); }
+        if (r.info.hdr === 'dv' || r.info.hdr === 'dv-only') { bits.push('DV'); }
         else if (r.info.hdr) { bits.push('HDR'); }
-        var out = bits.join(' ');
+        var out = bits.join(' · ');
         if (r.info.cache > 0) { out += ' ⚡'; }
         if (r.group === 'played') { out += '  ·  daha önce oynatıldı'; }
         return out;
@@ -1898,6 +1954,8 @@
         if (_d._keepStream) {
             for (var ki = 0; ki < list.length; ki++) { if (streamIdentity(list[ki]) === _d._keepStream) { keepAt = ki; break; } }
         }
+        var topBest = bestRow(rows);
+        var bestSt = topBest ? topBest.st : null;
         var rescan = null;
         function addBatch(from) {
             var to = Math.min(list.length, from + Math.max(STREAM_BATCH, keepAt + 10 - from));
@@ -1920,6 +1978,7 @@
             built.slice(-2).forEach(function (n) { n.__navDOWN = more; });
         }
         function parsePeerCount(stream, desc) {
+            if (Stremio.parsePeerCount) { return Stremio.parsePeerCount(stream); }
             if (stream && stream.swarm && isFinite(+stream.swarm.seeders) && +stream.swarm.seeders >= 0) {
                 return +stream.swarm.seeders;
             }
@@ -1938,24 +1997,40 @@
         function streamNode(stream, row) {
             var playable = Stremio.isPlayable(stream);
             var opens = playable ? null : ((row && row.app !== undefined) ? (row.app || null) : whereApp(stream));
-            var node = U.el('div', 'stream stream-flex focusable');
+            var isBest = !!(bestSt && stream === bestSt && playable && !_d.live);
+            var info = (row && row.info) || Stremio.streamInfo(stream);
+            var node = U.el('div', 'stream stream-flex focusable' + (isBest ? ' stream-best' : ''));
             node.__streamKey = streamIdentity(stream);
 
             var left = U.el('div', 'stream-left');
-            var titleEl = U.el('div', 'stream-title', Stremio.streamName(stream));
-            left.appendChild(titleEl);
+            var badges = U.el('div', 'stream-badges');
+            if (isBest) { badges.appendChild(U.el('span', 's-badge s-badge-best', '★ ÖNERİLEN')); }
+            if (info && info.res > 0) {
+                badges.appendChild(U.el('span', 's-badge s-badge-res', info.res >= 2160 ? '4K' : (info.res + 'p')));
+            }
+            if (info && info.codec === 'h264') { badges.appendChild(U.el('span', 's-badge s-badge-x264', 'x264')); }
+            else if (info && info.codec === 'hevc') { badges.appendChild(U.el('span', 's-badge s-badge-hevc', 'x265')); }
+            if (info && info.hdr) { badges.appendChild(U.el('span', 's-badge', info.hdr === 'dv' || info.hdr === 'dv-only' ? 'DV' : 'HDR')); }
+            if (stream.infoHash && typeof PhoneServer !== 'undefined' && PhoneServer.shouldUsePhone()) {
+                badges.appendChild(U.el('span', 's-badge s-badge-phone', 'TELEFON'));
+            }
+            if (stream._addon) {
+                badges.appendChild(U.el('span', 's-badge s-badge-addon', stream._addon));
+            }
+            if (badges.childNodes.length) { left.appendChild(badges); }
 
-            // Detail block: size + the addon's own description (languages, seeds, etc.)
+            var rawDesc = Stremio.streamDescription(stream) || '';
+            var descLines = rawDesc.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+            var headline = descLines.length ? descLines[0] : (Stremio.streamName(stream) || '').replace(/\s+/g, ' ').trim();
+            var restDesc = descLines.slice(1).join('  ·  ');
+            left.appendChild(U.el('div', 'stream-title', headline));
+
             var lines = [];
-            var size = Stremio.streamSize(stream);
-            var desc = Stremio.streamDescription(stream);
-            if (size && !/(TB|GB|MB)\b/i.test(desc)) { lines.push('💾 ' + size); }
-            if (desc) { lines.push(desc); }
-            if (stream.infoHash && typeof PhoneServer !== 'undefined' && PhoneServer.shouldUsePhone()) { lines.push('📱 Telefon sunucusu üzerinden arabelleğe alınır ve aktarılır'); }
+            if (restDesc) { lines.push(restDesc); }
             var healthLabel = Stremio.sourceHealth && Stremio.sourceHealth.label(stream);
             if (healthLabel) { lines.push('Bu TV’de ' + healthLabel); }
-            if (stream._addon) { lines.push('⚙️ ' + stream._addon + (stream._also ? '   ·   ayrıca ' + stream._also.join(', ') : '')); }
-            if (stream._earlier) { lines.push('🕘 Önceden: ' + U.dayLabel(stream._earlier) + ' tarihinde oynattınız; eklenti az önce yanıt vermedi, artık çalışmayabilir'); }
+            if (stream._also) { lines.push('Ayrıca: ' + stream._also.join(', ')); }
+            if (stream._earlier) { lines.push('Önceden: ' + U.dayLabel(stream._earlier) + ' tarihinde oynatıldı'); }
             if (row && row.unsuitable) { lines.push('⛔ Bu yapım için uygun değil işaretlendi  ·  geri almak için OK basılı tutun'); }
             if (row && row.worded) { lines.push('🚫 Kelimenizi içeriyor: “' + row.worded + '”  (Ayarlar › Oynatma › Kaynak sıralaması)'); }
             if (row && row.sized) { lines.push('📏 Boyut sınırlarınız dışında: ' + row.sized + '  (Ayarlar › Oynatma › Kaynak sıralaması)'); }
@@ -1977,8 +2052,8 @@
             left.appendChild(sub);
             node.appendChild(left);
 
-            var peers = parsePeerCount(stream, desc);
-            var sizeText = parseSizeText(stream, desc);
+            var peers = parsePeerCount(stream, rawDesc);
+            var sizeText = parseSizeText(stream, rawDesc);
             if (peers !== null || sizeText) {
                 var stats = U.el('div', 'stream-stats');
                 if (peers !== null) {
