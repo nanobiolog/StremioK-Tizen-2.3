@@ -173,29 +173,32 @@ var PlayerParts = {};
     var _savedSig = '';
     function saveProgress(fromTicker) {
         var vod = isVodCtx(S.ctx);
-        if (!S.ctx || S.isLive || (!S.dur && !(vod && S.cur >= 15)) || S.ctx.trailer || S.ctx.private || isNotice()) { return; }   // (a notice clip, private viewing: nothing saved, nothing removed)
+        if (!S.ctx || S.isLive || (!S.dur && !(vod && S.cur >= 5)) || S.ctx.trailer || S.ctx.private || isNotice()) { return; }   // (a notice clip, private viewing: nothing saved, nothing removed)
         var dur = (S.dur && S.dur > 0 && isFinite(S.dur)) ? S.dur : 0;
-        var sig = progressKey(S.ctx) + '|' + Math.floor(S.cur) + '|' + Math.floor(dur);
+        var saveType = (vod && (S.ctx.type === 'tv' || !S.ctx.type)) ? (S.ctx.vodKind === 'series' ? 'series' : 'movie') : S.ctx.type;
+        var sig = saveType + ':' + S.ctx.id + '|' + Math.floor(S.cur) + '|' + Math.floor(dur);
         if (fromTicker && sig === _savedSig) { return; }
         _savedSig = sig;
         // Past the credits the episode is watched: its entry was removed and the next one
         // queued (handleCredits). Saving again would put it back next to the next episode.
         if (_creditsHandled) { return; }
         var all = progressAll();
-        var k = progressKey(S.ctx);
+        var k = saveType + ':' + S.ctx.id;
         var added = all[k] && all[k].added;   // put there with "Add to Continue Watching"
         if (dur > 0 && S.cur / dur > 0.95) {
             delete all[k];
         } else if (S.cur < 5) {
             if (!added) { delete all[k]; }        // an added title stays until it's finished
         } else {
-            all[k] = { id: S.ctx.id, type: S.ctx.type, name: S.ctx.name, poster: S.ctx.poster, background: S.ctx.background, parent: S.ctx.parent,
+            all[k] = { id: S.ctx.id, type: saveType, name: S.ctx.name, poster: S.ctx.poster, background: S.ctx.background, parent: S.ctx.parent,
+                       vodKind: S.ctx.vodKind || (vod ? (saveType === 'series' ? 'series' : 'movie') : undefined),
                        position: Math.floor(S.cur), duration: Math.floor(dur), updated: Date.now(),
                        url: (S.ctx._nativeTorrent || S.ctx._phoneTorrent) ? undefined : (S.ctx.yt || S.ctx.url), torrent: (S.ctx._nativeTorrent || S.ctx._phoneTorrent) ? { infoHash: S.ctx.stream.infoHash, fileIdx: S.ctx.stream.fileIdx, sources: S.ctx.stream.sources, _torrentAllowLocal: S.ctx.stream._torrentAllowLocal } : undefined, headers: S.ctx._headers,   // the exact stream, to resume it directly (YouTube: its page)
                        fileHints: (P.fileHints && P.fileHints(S.ctx.subExtra)) || undefined,   // (its file, for subtitles made for it)
                        added: added || undefined };
         }
         writeProgress(all);
+        if (typeof ViewParts !== 'undefined' && ViewParts.markHomeDirty) { ViewParts.markHomeDirty(); }
     }
 
     // ---------- OSD ----------

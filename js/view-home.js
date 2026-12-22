@@ -639,7 +639,7 @@
         var preview = { id: e.id, name: e.name, poster: e.poster, type: e.type, vodKind: isIptvCw ? (e.type === 'series' ? 'series' : 'movie') : undefined };
         var target = e.id !== base ? e.id : null;
         c.__onselect = function () {
-            if (/^iptv:/i.test(e.id || '')) {
+            if (/^iptv:/i.test(e.id || '') && e.type !== 'movie' && e.type !== 'series') {
                 App.openLive(e.type, e.id, preview);
                 return;
             }
@@ -1078,7 +1078,7 @@
     // byActivity: the most recent activity first, whatever order you gave the row (Move): the
     // home bar's tiles (previewTiles).
     function continueEntries(byActivity) {
-        var local = Player.continueList().filter(function (e) { return /^iptv:/i.test(e.id || '') || Stremio.supportsContent(e.type, e.id); }), traktOn = typeof Trakt !== 'undefined' && Trakt.isConnected();
+        var local = Player.continueList().filter(function (e) { return /^iptv:/i.test(e.id || '') || /\/(movie|series)\//i.test(e.url || '') || Stremio.supportsContent(e.type, e.id); }), traktOn = typeof Trakt !== 'undefined' && Trakt.isConnected();
         if (traktOn && Trakt.watchedPast) { local = local.filter(function (e) { return !Trakt.watchedPast(e); }); }
         var merged = local.slice();
         if (traktOn) {
@@ -2154,9 +2154,63 @@
         if (cats.length) { appendRows(rows, cats, 0, need); }
         else if (!StremioAccount.isConnected()) { rows.appendChild(U.el('div', 'row-empty', 'Kayıtlı içeriklerinizi görmek için Ayarlar bölümünden Stremio hesabınızı bağlayın.')); }
     }
+    function veloomFavorites() {
+        var saved = (typeof U !== 'undefined' && U.store) ? (U.store.get('veloom.favorites', []) || []) : [];
+        if (!Array.isArray(saved)) { saved = []; }
+        var seen = {}, out = [];
+        saved.forEach(function (f) {
+            if (!f || !f.id || seen[f.id]) { return; }
+            seen[f.id] = 1;
+            out.push(f);
+        });
+        if (typeof IPTV !== 'undefined' && IPTV.channels && IPTV.isFavorite) {
+            IPTV.channels().forEach(function (c) {
+                if (!c || !c.id || seen[c.id] || !IPTV.isFavorite(c.id)) { return; }
+                seen[c.id] = 1;
+                out.push({
+                    id: c.id, type: c.vodKind === 'series' ? 'series' : (c.vodKind === 'movie' ? 'movie' : (c.type || 'tv')),
+                    name: c.name || c.id, poster: c.logo || c.poster || '', background: c.backdrop || '',
+                    url: c.url || '', isIptv: true, seriesId: c.seriesId || '', year: c.year || '', category: c.group || ''
+                });
+            });
+        }
+        return out.slice(0, 40);
+    }
+    function favoriteCard(f) {
+        var fType = f.type === 'series' ? 'series' : (f.type === 'tv' || f.type === 'live' ? 'tv' : 'movie');
+        var meta = {
+            id: f.id, type: fType, name: f.name || f.id, poster: f.poster || '', background: f.background || '',
+            releaseInfo: f.year || '', description: f.overview || '', imdbRating: f.imdbRating || '',
+            vodKind: (f.isIptv && (fType === 'movie' || fType === 'series')) ? fType : undefined,
+            seriesId: f.seriesId || undefined, streamUrl: f.url || undefined
+        };
+        var c = posterCard(meta, fType);
+        c.appendChild(U.el('div', 'card-new card-code', '★'));
+        c.__meta = { name: meta.name, description: (f.isIptv ? 'IPTV' : '') + (f.category ? (f.isIptv ? '  ·  ' : '') + f.category : '') };
+        c.__onselect = function () {
+            if (fType === 'tv' && f.isIptv) {
+                App.openLive('tv', f.id, meta);
+            } else {
+                App.openDetail(fType, f.id, meta, null, f.url ? { resume: { url: f.url, id: f.id, type: fType, name: meta.name, poster: meta.poster } } : null);
+            }
+        };
+        c.__onlongpress = function () {
+            var list = (U.store.get('veloom.favorites', []) || []).filter(function (x) { return x && x.id !== f.id; });
+            U.store.set('veloom.favorites', list);
+            if (/^iptv:/i.test(f.id) && typeof IPTV !== 'undefined' && IPTV.setFavorite) { IPTV.setFavorite(f.id, false); }
+            markHomeDirty();
+            U.toast(Stremio.t('favRemoved'), 2200);
+            renderHome();
+        };
+        return c;
+    }
     function dashboardRows(rows) {
+        var cwLabel = (typeof Stremio !== 'undefined' && Stremio.t) ? Stremio.t('cwTitle') : CW_TITLE;
+        var favLabel = (typeof Stremio !== 'undefined' && Stremio.t) ? Stremio.t('favRowTitle') : '★ Favorites';
         var watching = continueEntries().filter(function (e) { return !notOutYet(e); }).slice(0, 12);
-        if (watching.length) { var art = homeArt(); rows.appendChild(buildRow(CW_TITLE, watching.map(function (e) { return continueCard(e, art); }))); }
+        if (watching.length) { var art = homeArt(); rows.appendChild(buildRow(cwLabel, watching.map(function (e) { return continueCard(e, art); }))); }
+        var favs = veloomFavorites();
+        if (favs.length) { rows.appendChild(buildRow(favLabel, favs.map(favoriteCard))); }
         if (typeof StremioAccount !== 'undefined' && StremioAccount.library) {
             var library = StremioAccount.library().slice(0, 24);
             if (library.length) { rows.appendChild(buildRow('Stremio kitaplığım', library.map(function (m) { return posterCard(m, m.type); }))); }

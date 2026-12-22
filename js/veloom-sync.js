@@ -229,6 +229,25 @@ var VeloomSync = (function () {
                 }
             }
 
+            var favBucket = buckets.favorites;
+            var localFavs = (typeof U !== 'undefined' && U.store) ? (U.store.get('veloom.favorites', []) || []) : [];
+            var remoteFavs = (favBucket && Array.isArray(favBucket.data)) ? favBucket.data : null;
+            if (remoteFavs && remoteFavs.length) {
+                var seenFav = {}, mergedFav = [];
+                remoteFavs.concat(localFavs).forEach(function (item) {
+                    if (!item || !item.id || seenFav[item.id]) { return; }
+                    seenFav[item.id] = 1;
+                    mergedFav.push(item);
+                    if (/^iptv:/i.test('' + item.id) && typeof IPTV !== 'undefined' && IPTV.setFavorite) {
+                        IPTV.setFavorite('' + item.id, true);
+                    }
+                });
+                if (typeof U !== 'undefined' && U.store) { U.store.set('veloom.favorites', mergedFav.slice(0, 200)); }
+                if (typeof ViewParts !== 'undefined' && ViewParts.markHomeDirty) { ViewParts.markHomeDirty(); }
+            } else if (localFavs.length) {
+                tasks.push(pushBucket('favorites', localFavs.slice(0, 200), favBucket ? favBucket.version : undefined));
+            }
+
             return Promise.all(tasks).then(function () {
                 var c = loadCfg();
                 c.lastSyncAt = Date.now();

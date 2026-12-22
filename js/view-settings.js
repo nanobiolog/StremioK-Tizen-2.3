@@ -610,25 +610,25 @@
             qrBox.appendChild(U.el('div', 'hint', payload));
         });
         var col = U.el('div', 'sync-code-col');
-        col.appendChild(U.el('div', 'sync-code-lbl', '6-Digit Pairing Code (Valid 5 min)'));
+        col.appendChild(U.el('div', 'sync-code-lbl', Stremio.t('syncCodeLabel')));
         col.appendChild(U.el('div', 'sync-code-val', code));
-        col.appendChild(U.el('div', 'sync-code-hint', 'Open Veloom on your phone → Sync → Scan QR Code or type the 6 digits above. No login required.'));
+        col.appendChild(U.el('div', 'sync-code-hint', Stremio.t('syncCodeHint')));
         flex.appendChild(qrBox);
         flex.appendChild(col);
         box.appendChild(flex);
     }
     function settingsVeloomSync(wrap) {
         stopSyncPoll();
-        wrap.appendChild(U.el('h2', null, 'Veloom Sync (Phone Pair & QR)'));
+        wrap.appendChild(U.el('h2', null, Stremio.t('syncTitle')));
         if (typeof VeloomSync === 'undefined') {
-            wrap.appendChild(U.el('div', 'hint', 'Sync module could not be loaded.'));
+            wrap.appendChild(U.el('div', 'hint', Stremio.t('syncModuleMissing')));
             return;
         }
         var cfg = VeloomSync.getConfig();
         var paired = VeloomSync.isPaired();
         var statusHint = U.el('div', 'hint', paired
-            ? ('Paired  ·  Device: ' + cfg.deviceName)
-            : 'Generating a pairing QR code automatically creates a private, password-free household for this TV.');
+            ? (Stremio.t('syncPairedPrefix') + cfg.deviceName)
+            : Stremio.t('syncUnpairedHint'));
         wrap.appendChild(statusHint);
 
         var qrCard = U.el('div', 'sync-pair-card');
@@ -648,12 +648,12 @@
             var names = [];
             for (var i = 0; i < devs.length; i++) {
                 var d = devs[i];
-                var label = d.name || d.platform || 'Device';
+                var label = d.name || d.platform || Stremio.t('syncDeviceDefault');
                 names.push(label);
             }
             if (names.length) {
                 devicesHint.style.display = 'block';
-                devicesHint.textContent = 'Connected devices (' + names.length + '): ' + names.join('  ·  ');
+                devicesHint.textContent = Stremio.t('syncDevicesPrefix') + ' (' + names.length + '): ' + names.join('  ·  ');
             }
         }
 
@@ -702,14 +702,14 @@
                         _syncPairCode = '';
                         _syncPairExp = 0;
                         qrCard.style.display = 'none';
-                        var nm = added.name || added.platform || 'Phone';
-                        statusHint.textContent = '✓ Paired  ·  Connected to ' + nm;
+                        var nm = added.name || added.platform || Stremio.t('syncPhoneDefault');
+                        statusHint.textContent = Stremio.t('syncPairedWithPrefix') + nm;
                         renderDevices(devs);
                         if (genRow) {
                             var nmEl = genRow.querySelector('.a-name');
-                            if (nmEl) { nmEl.textContent = 'Show QR & 6-Digit Pair Code'; }
+                            if (nmEl) { nmEl.textContent = Stremio.t('syncShowBtn'); }
                         }
-                        U.toast('✓ Paired with ' + nm, 3500);
+                        U.toast(Stremio.t('syncPairedWithPrefix') + nm, 3500);
                         VeloomSync.syncNow().then(function () {}, function () {});
                     }
                 }, function () {
@@ -720,7 +720,7 @@
 
         function generateAndShowQr() {
             stopSyncPoll();
-            U.spinner(true, 'Generating QR & pair code…');
+            U.spinner(true, Stremio.t('syncGenerating'));
             var setup = VeloomSync.isPaired() ? Promise.resolve(VeloomSync.getConfig()) : VeloomSync.createHousehold('Samsung Tizen TV');
             setup.then(function () {
                 return new Promise(function (resolve) {
@@ -740,19 +740,19 @@
                     renderSyncQrCard(qrCard, _syncPairCode);
                     if (genRow) {
                         var nmEl = genRow.querySelector('.a-name');
-                        if (nmEl) { nmEl.textContent = 'Refresh QR & 6-Digit Pair Code'; }
+                        if (nmEl) { nmEl.textContent = Stremio.t('syncRefreshBtn'); }
                     }
                     if (VeloomSync.isHttpFallback && VeloomSync.isHttpFallback()) {
-                        statusHint.textContent = 'Ready · Tizen 2.3 HTTP compatibility mode (2015 TV lacks modern TLS)';
+                        statusHint.textContent = Stremio.t('syncHttpFallback');
                     } else {
-                        statusHint.textContent = 'Waiting for phone to scan QR code or enter ' + _syncPairCode + '…';
+                        statusHint.textContent = Stremio.t('syncWaitingPrefix') + _syncPairCode + '…';
                     }
-                    U.toast('Pair code ready: ' + _syncPairCode, 3000);
+                    U.toast(Stremio.t('syncCodeReadyPrefix') + _syncPairCode, 3000);
                     startSyncPoll(res.snap.map, res.snap.cnt);
                 }
             }, function (e) {
                 U.spinner(false);
-                U.toast('Sync error: ' + ((e && e.message) || 'network'), 4000);
+                U.toast(Stremio.t('syncErrPrefix') + ((e && e.message) || 'network'), 4000);
             });
         }
 
@@ -765,45 +765,45 @@
             return r;
         }
 
-        genRow = actionRow(_syncPairCode ? 'Refresh QR & 6-Digit Pair Code' : 'Show QR & 6-Digit Pair Code', 'Scan from Veloom phone app (Sync tab) to pair instantly', generateAndShowQr);
+        genRow = actionRow(_syncPairCode ? Stremio.t('syncRefreshBtn') : Stremio.t('syncShowBtn'), Stremio.t('syncQrSub'), generateAndShowQr);
 
-        actionRow('Enter 6-Digit Code from Phone', 'Pair this TV to an existing phone or Mac household', function () {
+        actionRow(Stremio.t('syncEnterBtn'), Stremio.t('syncEnterSub'), function () {
             App.openEntry({
-                title: '6-Digit Pairing Code',
+                title: Stremio.t('syncEntryTitle'),
                 placeholder: '123456',
-                hint: 'Enter the 6-digit code shown on your phone or Mac (Veloom → Sync)',
-                validate: function (v) { return /^\d{6}$/.test(('' + v).replace(/\s+/g, '')) ? null : 'Enter 6 digits'; },
+                hint: Stremio.t('syncEntryHint'),
+                validate: function (v) { return /^\d{6}$/.test(('' + v).replace(/\s+/g, '')) ? null : Stremio.t('syncEnter6Err'); },
                 onConfirm: function (v) {
                     stopSyncPoll();
                     U.spinner(true);
                     VeloomSync.claimPairCode(v, 'Samsung Tizen TV').then(function () {
                         U.spinner(false);
                         _syncPairCode = '';
-                        U.toast('Paired with household!', 2500);
+                        U.toast(Stremio.t('syncJoinedHousehold'), 2500);
                         App.back();
                         renderSettings();
                     }, function (e) {
                         U.spinner(false);
-                        U.toast('Invalid or expired code: ' + ((e && e.message) || ''), 4000);
+                        U.toast(Stremio.t('syncInvalidCode') + ((e && e.message) || ''), 4000);
                     });
                 }
             });
         });
 
         if (paired) {
-            actionRow('Sync Now', 'Sync addons & language preferences with paired devices', function () {
+            actionRow(Stremio.t('syncNowBtn'), Stremio.t('syncNowSub'), function () {
                 U.spinner(true);
                 VeloomSync.syncNow().then(function () {
                     U.spinner(false);
-                    U.toast('Sync complete', 2500);
+                    U.toast(Stremio.t('syncDone'), 2500);
                     renderSettings();
                 }, function (e) {
                     U.spinner(false);
-                    U.toast('Sync error: ' + ((e && e.message) || ''), 3500);
+                    U.toast(Stremio.t('syncErrPrefix') + ((e && e.message) || ''), 3500);
                 });
             });
-            actionRow('Disconnect This TV', 'Clears local sync token; keeps local settings & playlists', function () {
-                confirm('Disconnect this TV from Veloom Sync?', 'Disconnect', function () {
+            actionRow(Stremio.t('syncDisconnectBtn'), Stremio.t('syncDisconnectSub'), function () {
+                confirm(Stremio.t('syncDisconnectConfirm'), Stremio.t('syncDisconnectAction'), function () {
                     stopSyncPoll();
                     VeloomSync.disconnect();
                     _syncPairCode = '';

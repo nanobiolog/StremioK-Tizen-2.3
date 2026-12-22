@@ -525,6 +525,43 @@ var PhoneServer = (function () {
                 var pName = ('' + (cmd.title || 'Stream')).slice(0, 120);
                 Player.play({ url: playU, type: pType, id: 'remote:' + Date.now(), name: pName, streams: [{ url: playU, name: pName, title: pName }], link: true, private: false }, function () {});
             }
+        } else if (cmd.type === 'set_favorites' && Array.isArray(cmd.items)) {
+            var favList = [];
+            for (var fi = 0; fi < cmd.items.length && favList.length < 200; fi++) {
+                var fit = cmd.items[fi];
+                if (!fit || !fit.id) { continue; }
+                var fid = '' + fit.id;
+                favList.push({
+                    id: fid,
+                    type: fit.type || 'movie',
+                    name: '' + (fit.name || fit.title || fid),
+                    poster: '' + (fit.poster || ''),
+                    background: '' + (fit.background || fit.backdrop || ''),
+                    url: '' + (fit.url || fit.streamUrl || ''),
+                    isIptv: !!fit.isIptv || /^iptv:/i.test(fid),
+                    seriesId: '' + (fit.seriesId || ''),
+                    year: '' + (fit.year || ''),
+                    category: '' + (fit.category || ''),
+                    overview: '' + (fit.overview || ''),
+                    imdbRating: fit.imdbRating || (fit.rating ? ('' + fit.rating) : ''),
+                    updated: fit.updated || Date.now()
+                });
+                if (/^iptv:/i.test(fid) && typeof IPTV !== 'undefined' && IPTV.setFavorite) {
+                    IPTV.setFavorite(fid, true);
+                }
+            }
+            if (typeof U !== 'undefined' && U.store) { U.store.set('veloom.favorites', favList); }
+            if (typeof ViewParts !== 'undefined' && ViewParts.markHomeDirty) { ViewParts.markHomeDirty(); }
+            if (typeof U !== 'undefined' && U.toast) {
+                U.toast((typeof Stremio !== 'undefined' && Stremio.t) ? Stremio.t('favUpdatedFromPhone') : '★ Favorites synced from phone', 2600);
+            }
+            try {
+                var hs = document.getElementById('screen-home') || document.getElementById('home');
+                var playingNow = (typeof Player !== 'undefined' && Player.isActive && Player.isActive());
+                if (hs && !/\bhidden\b/.test(hs.className || '') && !playingNow && typeof ViewParts !== 'undefined' && ViewParts.renderHome) {
+                    ViewParts.renderHome();
+                }
+            } catch (fe) {}
         } else if (cmd.type === 'set_keys') {
             if (typeof Stremio !== 'undefined' && Stremio.setIntegration) {
                 var applied = [];

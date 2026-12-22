@@ -48,6 +48,7 @@ var App = (function () {
     function goHome(tab) {
         U.crumb('home: ' + tab);
         Views.setHomeTab(tab);
+        if ((!tab || tab === 'home') && Views.markHomeDirty) { Views.markHomeDirty(); }
         ['detail', 'discover', 'search'].forEach(abandon);   // (the stack cleared: none of them is coming back)
         _stack = [];           // Home is the root
         showScreen('home');
