@@ -646,6 +646,9 @@ var Stremio = (function () {
             iptvSettingsSub: 'Kendi M3U veya Xtream Codes listelerinizi ekleyin (Canlı TV, film ve dizi)',
             iptvSettingsCount: ' liste · Canlı TV, film ve dizi',
             iptvContentSub: 'M3U ve Xtream Codes listeleri (Canlı TV, VOD film ve dizi)',
+            iptvAll: 'Tümü', iptvSearch: 'Ara', iptvClearFilter: 'Filtreyi temizle', iptvManage: 'Listeleri yönet',
+            iptvShowMore: 'Daha fazla göster', iptvEpisodes: 'bölüm', iptvNoMatches: 'Bu filtreyle eşleşen içerik bulunamadı.',
+            iptvPickEpisode: 'Bölüm seçin', iptvNoPlayable: 'Bu kanal için oynatılabilir kaynak yok',
             clearRecent: 'Son aramaları temizle', clearRecentConfirm: 'Tüm son aramalar silinsin mi?', clearRecentDone: 'Son aramalar temizlendi'
         },
         en: {
@@ -665,6 +668,9 @@ var Stremio = (function () {
             iptvSettingsSub: 'Add your own M3U or Xtream Codes playlists (Live TV, movies & series)',
             iptvSettingsCount: ' playlist(s) · Live TV, movies & series',
             iptvContentSub: 'M3U & Xtream Codes playlists (Live TV, VOD movies & series)',
+            iptvAll: 'All', iptvSearch: 'Search', iptvClearFilter: 'Clear filter', iptvManage: 'Manage playlists',
+            iptvShowMore: 'Show more', iptvEpisodes: 'eps', iptvNoMatches: 'No items match this filter.',
+            iptvPickEpisode: 'Select episode', iptvNoPlayable: 'No playable source for this channel',
             clearRecent: 'Clear recent searches', clearRecentConfirm: 'Clear all recent searches?', clearRecentDone: 'Recent searches cleared'
         },
         de: {
@@ -684,6 +690,9 @@ var Stremio = (function () {
             iptvSettingsSub: 'Eigene M3U- oder Xtream-Codes-Listen hinzufügen (Live-TV, Filme & Serien)',
             iptvSettingsCount: ' Liste(n) · Live-TV, Filme & Serien',
             iptvContentSub: 'M3U- & Xtream-Codes-Listen (Live-TV, VOD-Filme & Serien)',
+            iptvAll: 'Alle', iptvSearch: 'Suchen', iptvClearFilter: 'Filter löschen', iptvManage: 'Listen verwalten',
+            iptvShowMore: 'Mehr anzeigen', iptvEpisodes: 'Folgen', iptvNoMatches: 'Keine Treffer für diesen Filter.',
+            iptvPickEpisode: 'Folge wählen', iptvNoPlayable: 'Keine abspielbare Quelle für diesen Kanal',
             clearRecent: 'Letzte Suchen löschen', clearRecentConfirm: 'Alle letzten Suchen löschen?', clearRecentDone: 'Letzte Suchen gelöscht'
         },
         fr: {
@@ -703,6 +712,9 @@ var Stremio = (function () {
             iptvSettingsSub: 'Ajoutez vos propres listes M3U ou Xtream Codes (TV en direct, films et séries)',
             iptvSettingsCount: ' liste(s) · TV en direct, films et séries',
             iptvContentSub: 'Listes M3U et Xtream Codes (TV en direct, films et séries VOD)',
+            iptvAll: 'Tous', iptvSearch: 'Rechercher', iptvClearFilter: 'Effacer le filtre', iptvManage: 'Gérer les listes',
+            iptvShowMore: 'Afficher plus', iptvEpisodes: 'ép.', iptvNoMatches: 'Aucun élément pour ce filtre.',
+            iptvPickEpisode: 'Choisir un épisode', iptvNoPlayable: 'Aucune source lisible pour cette chaîne',
             clearRecent: 'Effacer les recherches récentes', clearRecentConfirm: 'Effacer toutes les recherches récentes ?', clearRecentDone: 'Recherches récentes effacées'
         },
         es: {
@@ -722,6 +734,9 @@ var Stremio = (function () {
             iptvSettingsSub: 'Añade tus propias listas M3U o Xtream Codes (TV en directo, películas y series)',
             iptvSettingsCount: ' lista(s) · TV en directo, películas y series',
             iptvContentSub: 'Listas M3U y Xtream Codes (TV en directo, películas y series VOD)',
+            iptvAll: 'Todo', iptvSearch: 'Buscar', iptvClearFilter: 'Limpiar filtro', iptvManage: 'Gestionar listas',
+            iptvShowMore: 'Mostrar más', iptvEpisodes: 'ep.', iptvNoMatches: 'No hay resultados para este filtro.',
+            iptvPickEpisode: 'Elegir episodio', iptvNoPlayable: 'No hay fuente reproducible para este canal',
             clearRecent: 'Borrar búsquedas recientes', clearRecentConfirm: '¿Borrar todas las búsquedas recientes?', clearRecentDone: 'Búsquedas recientes borradas'
         },
         ar: {
@@ -741,6 +756,9 @@ var Stremio = (function () {
             iptvSettingsSub: 'أضف قوائم M3U أو Xtream Codes الخاصة بك (بث مباشر وأفلام ومسلسلات)',
             iptvSettingsCount: ' قائمة · بث مباشر وأفلام ومسلسلات',
             iptvContentSub: 'قوائم M3U وXtream Codes (بث مباشر وأفلام ومسلسلات)',
+            iptvAll: 'الكل', iptvSearch: 'بحث', iptvClearFilter: 'مسح التصفية', iptvManage: 'إدارة القوائم',
+            iptvShowMore: 'عرض المزيد', iptvEpisodes: 'حلقة', iptvNoMatches: 'لا توجد نتائج لهذا الفلتر.',
+            iptvPickEpisode: 'اختر حلقة', iptvNoPlayable: 'لا يوجد مصدر قابل للتشغيل لهذه القناة',
             clearRecent: 'مسح عمليات البحث الأخيرة', clearRecentConfirm: 'هل تريد مسح جميع عمليات البحث الأخيرة؟', clearRecentDone: 'تم مسح عمليات البحث الأخيرة'
         }
     };
@@ -1073,15 +1091,15 @@ var Stremio = (function () {
     // not the title, so the next addon is asked.
     function isErrorMeta(m) { return /^(aiostreamserror\.|aiom\.error\.)/.test('' + (m && m.id)); }
     function getMeta(type, id, cancel) {
-        if (!supportsContent(type, id)) { return Promise.reject(new Error('Bu içerik türü kullanılamıyor')); }
-        if (/^ytk:/.test(id) && typeof YouTube !== 'undefined') {
-            return YouTube.meta(id).then(function (m) { if (!m) { throw new Error('YouTube’da bulunamadı'); } return m; });
-        }
         if (/^iptv:/.test(id)) {
             return IPTV.meta(id).then(function (m) {
                 if (!m) { throw new Error('IPTV kanalı bulunamadı'); }
                 return m;
             });
+        }
+        if (!supportsContent(type, id)) { return Promise.reject(new Error('Bu içerik türü kullanılamıyor')); }
+        if (/^ytk:/.test(id) && typeof YouTube !== 'undefined') {
+            return YouTube.meta(id).then(function (m) { if (!m) { throw new Error('YouTube’da bulunamadı'); } return m; });
         }
         var ck = type + ':' + id;
         if (_metaCache[ck]) { return Promise.resolve(_metaCache[ck]); }
@@ -1138,12 +1156,12 @@ var Stremio = (function () {
     function streamNotes(type, id) { return _streamNotes.get(type + ':' + id) || []; }
     var _streamCache = {}, _streamOrder = [];
     function getStreams(type, id, onUpdate, force) {
+        if (/^iptv:/.test(id)) {
+            return IPTV.streams(id).then(function (l) { if (onUpdate) { onUpdate(l, 0); } return l; });
+        }
         if (!supportsContent(type, id)) { if (onUpdate) { onUpdate([], 0); } return Promise.resolve([]); }
         if (/^ytk:/.test(id) && typeof YouTube !== 'undefined') {
             return YouTube.streams(id).then(function (l) { l = l.map(youTubeSource); l.forEach(function (s) { s._addon = 'YouTube'; }); if (onUpdate) { onUpdate(l, 0); } return l; });
-        }
-        if (/^iptv:/.test(id)) {
-            return IPTV.streams(id).then(function (l) { if (onUpdate) { onUpdate(l, 0); } return l; });
         }
         var key = type + ':' + id, e = _streamCache[key];
         if (e && !force && (e.pending > 0 || Date.now() - e.at < STREAM_TTL)) {

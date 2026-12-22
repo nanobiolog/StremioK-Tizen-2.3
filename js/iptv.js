@@ -712,10 +712,7 @@ var IPTV = (function () {
             if (c._yt) {
                 return [{ url: c.url, _yt: true, ytPage: c.url, name: c.name, title: 'YouTube · ' + c.group }];
             }
-            return youTubeEnd(c.url).then(function (page) {
-                if (page) { return [{ url: page, _yt: true, ytPage: page, name: c.name, title: 'YouTube · ' + c.group }]; }
-                return plainStreams(c);
-            });
+            return plainStreams(c);
         });
     }
     function plainStreams(c) {

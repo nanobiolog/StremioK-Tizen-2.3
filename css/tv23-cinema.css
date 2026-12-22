@@ -12,6 +12,20 @@ html, body { background: #101010; }
 .brand.private .brand-txt { -webkit-text-fill-color: transparent; -webkit-text-stroke-width: 1.5px; -webkit-text-stroke-color: #f8fafc; }
 .recent-clear { color: #f87171; background: rgba(229, 9, 20, 0.12); border-color: rgba(248, 113, 113, 0.3); text-align: center; font-weight: bold; margin-top: 8px; }
 .recent-clear.focusable.focused { background: #e50914; color: #ffffff; border-color: #ffffff; }
+.iptv-browser { padding: 10px 32px 64px 56px; }
+.iptv-modebar { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap; margin-bottom: 14px; }
+.iptv-catbar { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap; padding: 4px 0 14px 0; margin-bottom: 18px; }
+.iptv-chip { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: inline-block; padding: 10px 17px; margin-right: 11px; border-radius: 999px; background: #181c27; color: #d1d5db; font-size: 20px; font-weight: bold; border: 3px solid transparent; }
+.iptv-chip.active { background: #262c3d; color: #ffffff; border-color: #e50914; }
+.iptv-chip.focusable.focused { background: #e50914; color: #ffffff; border-color: #ffffff; }
+.iptv-search-chip { background: #1f2433; }
+.iptv-manage-chip { background: #1a1f2c; color: #9ca3af; }
+.iptv-clear-chip { background: rgba(229, 9, 20, 0.22); color: #fca5a5; }
+.iptv-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: flex-start; align-items: flex-start; }
+.iptv-grid .card { margin-bottom: 28px; position: relative; }
+.iptv-ep-badge { position: absolute; top: 10px; right: 10px; padding: 5px 10px; border-radius: 6px; background: rgba(11, 13, 19, 0.88); color: #fde047; font-size: 18px; font-weight: bold; border: 1px solid rgba(253, 224, 71, 0.45); }
+.iptv-more-wrap { padding: 16px 0 24px 0; text-align: center; }
+.iptv-more-btn { padding: 14px 36px; background: #1e2433; color: #ffffff; border-color: rgba(255, 255, 255, 0.2); }
 #screen-home .home-info { top: 126px; left: 60px; right: 60px; height: 204px; padding: 4px 0; border: 0; border-radius: 0; }
 #screen-home .home-info.on { background: none; }
 #screen-home .home-info-title { font-size: 56px; line-height: 66px; height: 66px; }

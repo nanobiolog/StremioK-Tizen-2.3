@@ -65,7 +65,7 @@
                 var why = list.length ? '' : (Stremio.streamNotes ? Stremio.streamNotes(type, id) : []).slice(0, 3).map(function (n) { return n.addon + ' ' + n.title; }).join('; ');
                 U.log('sources', 'No playable source for “' + ((_d.meta && _d.meta.name) || id) + '” (' + type + ' ' + id + '): ' +
                     (list.length ? list.length + ' source(s), none playable here' : 'no addon sent any') + (why ? ' (' + why + ')' : ''));
-                U.toast('Bu kanal için oynatılabilir kaynak yok' + (why ? ': ' + why : ''), why ? 6000 : 3000); App.back(); return;
+                U.toast(Stremio.t('iptvNoPlayable') + (why ? ': ' + why : ''), why ? 6000 : 3000); App.back(); return;
             }
             if (playable.length === 1) {
                 startPlayback(playable[0], id, _d.streamLabel || _d.meta.name || 'Canlı');

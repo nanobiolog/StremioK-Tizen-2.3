@@ -1545,6 +1545,51 @@
         return cats;
     }
     var _iptvLoadKick = false;
+    var _iptvState = { mode: 'live', cat: '__all__', query: '', limit: 60 };
+    var IPTV_PAGE = 60;
+    function iptvBucketOf(c) {
+        if (!c || c.guideOnly) { return ''; }
+        if (c.vodKind === 'movie') { return 'movie'; }
+        if (c.vodKind === 'series') { return 'series'; }
+        if (c.type === 'sport') { return 'sport'; }
+        if (c.type === 'radio') { return 'radio'; }
+        return 'live';
+    }
+    function iptvGroupSeries(list) {
+        var groups = {}, order = [];
+        list.forEach(function (c) {
+            var key = c.vodTitle || ('' + (c.name || '')).toLowerCase();
+            if (!groups[key]) {
+                var cleanName = (c.name || '').replace(/\s*(?:S\d{1,2}[\s._-]*E\d{1,3}|\d{1,2}x\d{1,3}).*$/i, '').replace(/\s+[-:|]\s*$/, '').trim() || c.name || 'Series';
+                groups[key] = { key: key, name: cleanName, group: c.group || '', logo: c.logo || '', first: c, episodes: [] };
+                order.push(groups[key]);
+            }
+            if (!groups[key].logo && c.logo) { groups[key].logo = c.logo; }
+            groups[key].episodes.push(c);
+        });
+        order.forEach(function (g) {
+            g.episodes.sort(function (a, b) {
+                var sa = a.vodSeason || 0, sb = b.vodSeason || 0;
+                if (sa !== sb) { return sa - sb; }
+                var ea = a.vodEpisode || 0, eb = b.vodEpisode || 0;
+                if (ea !== eb) { return ea - eb; }
+                return ('' + (a.name || '')).localeCompare('' + (b.name || ''));
+            });
+        });
+        return order;
+    }
+    function backInIptv() {
+        if (_homeTab !== 'iptv' || _current() !== scr('home')) { return false; }
+        var cur = Focus.current();
+        if (!cur) { return false; }
+        var s = scr('home');
+        var grid = s.querySelector('.iptv-grid, .iptv-more-wrap');
+        if (grid && grid.contains(cur)) {
+            var target = s.querySelector('.iptv-catbar .iptv-chip.active') || s.querySelector('.iptv-modebar .iptv-chip.active') || s.querySelector('.iptv-chip');
+            if (target) { Focus.setFocus(target); return true; }
+        }
+        return false;
+    }
     function iptvRows(rows) {
         if (typeof IPTV === 'undefined' || !IPTV.channels) {
             rows.appendChild(U.el('div', 'row-empty', Stremio.t('iptvUnavailable')));
@@ -1583,32 +1628,194 @@
             rows.appendChild(btn);
             return;
         }
-        function toMeta(c) {
-            return { id: c.id, type: c.vodKind === 'movie' ? 'movie' : (c.vodKind === 'series' ? 'series' : c.type), name: c.name || '', poster: c.logo || '', description: c.group || '' };
+
+        var buckets = { fav: [], live: [], movie: [], series: [], sport: [], radio: [] };
+        all.forEach(function (c) {
+            if (!c || c.guideOnly) { return; }
+            if (IPTV.isFavorite && IPTV.isFavorite(c.id)) { buckets.fav.push(c); }
+            var b = iptvBucketOf(c);
+            if (b && buckets[b]) { buckets[b].push(c); }
+        });
+
+        var modeDefs = [
+            { key: 'live', label: Stremio.t('iptvLive'), count: buckets.live.length },
+            { key: 'movie', label: Stremio.t('iptvMovies'), count: buckets.movie.length },
+            { key: 'series', label: Stremio.t('iptvSeries'), count: buckets.series.length },
+            { key: 'fav', label: Stremio.t('iptvFavs'), count: buckets.fav.length },
+            { key: 'sport', label: Stremio.t('iptvSports'), count: buckets.sport.length },
+            { key: 'radio', label: Stremio.t('iptvRadio'), count: buckets.radio.length }
+        ].filter(function (m) { return m.key === 'fav' ? m.count > 0 : (m.count > 0 || m.key === 'live' || m.key === 'movie' || m.key === 'series'); });
+
+        if (!modeDefs.some(function (m) { return m.key === _iptvState.mode; })) {
+            _iptvState.mode = modeDefs.length ? modeDefs[0].key : 'live';
+            _iptvState.cat = '__all__';
+            _iptvState.limit = IPTV_PAGE;
         }
-        function addIptvRow(title, list, cardType) {
-            if (!list.length) { return; }
-            var sliced = list.slice(0, 60);
-            var cards = sliced.map(function (c) {
-                var m = toMeta(c);
-                var card = posterCard(m, cardType);
-                card.__onselect = function () { App.openLive(c.type || 'tv', c.id, m); };
-                return card;
+        var modeList = buckets[_iptvState.mode] || [];
+        var isVod = _iptvState.mode === 'movie' || _iptvState.mode === 'series';
+
+        var wrap = U.el('div', 'iptv-browser');
+        var modeBar = U.el('div', 'iptv-modebar');
+        function makeChip(label, active, onSelect, extraCls) {
+            var ch = U.el('div', 'iptv-chip focusable' + (active ? ' active' : '') + (extraCls ? ' ' + extraCls : ''), label);
+            ch.__onselect = onSelect;
+            return ch;
+        }
+        function rerender(focusSel) {
+            renderHome();
+            if (focusSel) {
+                setTimeout(function () {
+                    var el = scr('home').querySelector(focusSel);
+                    if (el) { Focus.setFocus(el); }
+                }, 0);
+            }
+        }
+        modeDefs.forEach(function (m) {
+            modeBar.appendChild(makeChip(m.label + ' (' + m.count + ')', _iptvState.mode === m.key, function () {
+                _iptvState.mode = m.key;
+                _iptvState.cat = '__all__';
+                _iptvState.query = '';
+                _iptvState.limit = IPTV_PAGE;
+                rerender('.iptv-modebar .iptv-chip.active');
+            }, 'iptv-mode-' + m.key));
+        });
+        modeBar.appendChild(U.el('div', 'spacer'));
+        modeBar.appendChild(makeChip('🔍 ' + Stremio.t('iptvSearch') + (_iptvState.query ? ': ' + _iptvState.query : ''), !!_iptvState.query, function () {
+            App.openEntry({
+                title: Stremio.t('iptvSearch') + ' · IPTV',
+                hint: Stremio.t('iptvSearch'),
+                value: _iptvState.query || '',
+                placeholder: Stremio.t('searchPh'),
+                validate: function () { return null; },
+                onConfirm: function (v) {
+                    _iptvState.query = ('' + (v || '')).trim();
+                    _iptvState.limit = IPTV_PAGE;
+                    App.back();
+                    rerender('.iptv-search-chip');
+                }
             });
-            rows.appendChild(buildRow(title, cards));
+        }, 'iptv-search-chip'));
+        if (_iptvState.query) {
+            modeBar.appendChild(makeChip('✕ ' + Stremio.t('iptvClearFilter'), false, function () {
+                _iptvState.query = '';
+                _iptvState.limit = IPTV_PAGE;
+                rerender('.iptv-modebar .iptv-chip.active');
+            }, 'iptv-clear-chip'));
         }
-        var favs = all.filter(function (c) { return !c.guideOnly && IPTV.isFavorite && IPTV.isFavorite(c.id); });
-        var live = all.filter(function (c) { return !c.guideOnly && !c.vodKind && c.type === 'tv'; });
-        var movies = all.filter(function (c) { return !c.guideOnly && c.vodKind === 'movie'; });
-        var series = all.filter(function (c) { return !c.guideOnly && c.vodKind === 'series'; });
-        var sports = all.filter(function (c) { return !c.guideOnly && !c.vodKind && c.type === 'sport'; });
-        var radio = all.filter(function (c) { return !c.guideOnly && !c.vodKind && c.type === 'radio'; });
-        addIptvRow(Stremio.t('iptvFavs'), favs, 'tv');
-        addIptvRow(Stremio.t('iptvLive'), live, 'tv');
-        addIptvRow(Stremio.t('iptvMovies'), movies, 'movie');
-        addIptvRow(Stremio.t('iptvSeries'), series, 'series');
-        addIptvRow(Stremio.t('iptvSports'), sports, 'tv');
-        addIptvRow(Stremio.t('iptvRadio'), radio, 'tv');
+        modeBar.appendChild(makeChip('⚙ ' + Stremio.t('iptvManage'), false, function () { App.openSettings('iptv'); }, 'iptv-manage-chip'));
+        wrap.appendChild(modeBar);
+
+        // Categories for current section
+        var catCounts = {}, catOrder = [];
+        modeList.forEach(function (c) {
+            var g = (c.group || 'Other').trim() || 'Other';
+            if (!catCounts[g]) { catCounts[g] = 0; catOrder.push(g); }
+            catCounts[g]++;
+        });
+        if (_iptvState.cat !== '__all__' && !catCounts[_iptvState.cat]) { _iptvState.cat = '__all__'; }
+
+        if (catOrder.length > 1) {
+            var catBar = U.el('div', 'iptv-catbar');
+            catBar.appendChild(makeChip(Stremio.t('iptvAll') + ' (' + modeList.length + ')', _iptvState.cat === '__all__', function () {
+                _iptvState.cat = '__all__';
+                _iptvState.limit = IPTV_PAGE;
+                rerender('.iptv-catbar .iptv-chip.active');
+            }));
+            catOrder.forEach(function (g) {
+                catBar.appendChild(makeChip(g + ' (' + catCounts[g] + ')', _iptvState.cat === g, function () {
+                    _iptvState.cat = g;
+                    _iptvState.limit = IPTV_PAGE;
+                    rerender('.iptv-catbar .iptv-chip.active');
+                }));
+            });
+            wrap.appendChild(catBar);
+        }
+
+        // Filter by category + search query
+        var qLower = (_iptvState.query || '').toLowerCase();
+        var filtered = modeList.filter(function (c) {
+            if (_iptvState.cat !== '__all__' && ((c.group || 'Other').trim() || 'Other') !== _iptvState.cat) { return false; }
+            if (qLower && ('' + (c.name || '')).toLowerCase().indexOf(qLower) === -1 && ('' + (c.group || '')).toLowerCase().indexOf(qLower) === -1) { return false; }
+            return true;
+        });
+
+        function toMeta(c, overrideName) {
+            return {
+                id: c.id,
+                type: c.vodKind === 'movie' ? 'movie' : (c.vodKind === 'series' ? 'series' : (c.type || 'tv')),
+                name: overrideName || c.name || '',
+                poster: c.logo || '',
+                posterShape: isVod ? 'poster' : 'landscape',
+                description: c.group || ''
+            };
+        }
+
+        var items = _iptvState.mode === 'series' ? iptvGroupSeries(filtered) : filtered;
+        if (!items.length) {
+            wrap.appendChild(U.el('div', 'row-empty', Stremio.t('iptvNoMatches')));
+            rows.appendChild(wrap);
+            return;
+        }
+
+        var shown = items.slice(0, _iptvState.limit);
+        var grid = U.el('div', 'iptv-grid ' + (isVod ? 'iptv-grid-vod' : 'iptv-grid-live'));
+        var liveMetaList = !isVod ? shown.map(function (c) { return { meta: toMeta(c), card: null }; }) : null;
+
+        shown.forEach(function (entry, idx) {
+            if (_iptvState.mode === 'series') {
+                var sg = entry;
+                var sm = toMeta(sg.first, sg.name);
+                var scard = posterCard(sm, 'series');
+                if (sg.episodes.length > 1) {
+                    var badge = U.el('div', 'iptv-ep-badge', sg.episodes.length + ' ' + Stremio.t('iptvEpisodes'));
+                    scard.appendChild(badge);
+                }
+                scard.__onselect = function () {
+                    if (sg.episodes.length === 1) {
+                        App.openLive(sg.first.type || 'tv', sg.first.id, toMeta(sg.first));
+                        return;
+                    }
+                    var opts = sg.episodes.map(function (ep, ei) {
+                        var lbl = (ep.vodSeason && ep.vodEpisode) ? ('S' + (ep.vodSeason < 10 ? '0' : '') + ep.vodSeason + 'E' + (ep.vodEpisode < 10 ? '0' : '') + ep.vodEpisode + ' · ' + (ep.name || '')) : (ep.name || ('Episode ' + (ei + 1)));
+                        return [ei, lbl];
+                    });
+                    pickList(sg.name + ' · ' + Stremio.t('iptvPickEpisode'), opts, 0, function (ei) {
+                        var ep = sg.episodes[ei];
+                        if (ep) { App.openLive(ep.type || 'tv', ep.id, toMeta(ep)); }
+                    });
+                };
+                grid.appendChild(scard);
+                return;
+            }
+            var c = entry;
+            var m = toMeta(c);
+            var card = posterCard(m, isVod ? 'movie' : 'tv');
+            if (!isVod && liveMetaList) {
+                liveMetaList[idx].card = card;
+                (function (i, chItem, chMeta) {
+                    card.__onselect = function () {
+                        App.openLive(chItem.type || 'tv', chItem.id, chMeta, { list: liveMetaList, idx: i });
+                    };
+                }(idx, c, m));
+            } else {
+                card.__onselect = function () { App.openLive(c.type || 'tv', c.id, m); };
+            }
+            grid.appendChild(card);
+        });
+        wrap.appendChild(grid);
+
+        if (items.length > shown.length) {
+            var moreWrap = U.el('div', 'iptv-more-wrap');
+            var rem = items.length - shown.length;
+            var moreBtn = U.el('div', 'iptv-chip iptv-more-btn focusable', Stremio.t('iptvShowMore') + ' (+' + Math.min(IPTV_PAGE, rem) + ' · ' + rem + ')');
+            moreBtn.__onselect = function () {
+                _iptvState.limit += IPTV_PAGE;
+                rerender('.iptv-more-btn');
+            };
+            moreWrap.appendChild(moreBtn);
+            wrap.appendChild(moreWrap);
+        }
+        rows.appendChild(wrap);
         if (typeof U.requeueImages === 'function') { U.requeueImages(rows); }
     }
 
@@ -1664,6 +1871,7 @@
     V.previewTiles = previewTiles;
     V.withShowInfo = withShowInfo;
     V.backInLocal = backInLocal;
+    V.backInIptv = backInIptv;
     V.moveKey = moveKey;
     V.setHomeTab = setHomeTab;
     V.trimMeta = trimMeta;
