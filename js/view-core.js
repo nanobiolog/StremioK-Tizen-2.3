@@ -598,6 +598,21 @@ var ViewParts = {};
         c.setAttribute('data-id', meta.id || '');   // lets Home put focus back on it after a rebuild
         var src = meta._cardImage || (landscape ? (meta.background || meta.thumbnail || meta.poster) : (meta.poster || meta.background));   // (_cardImage: DeArrow's, for either shape)
         src = U.cardImage(src, landscape ? 'landscape' : 'poster');   // card-sized, not full-screen artwork
+        var isIptvItem = /^iptv:/.test(meta.id || '');
+        var MONO_COLORS = ['#b91c1c', '#1d4ed8', '#0f766e', '#7c2d12', '#6d28d9', '#047857', '#be185d', '#0369a1'];
+        function makeFallback(name, sub) {
+            if (!isIptvItem) { return U.el('div', 'fallback', name || ''); }
+            var label = (name || 'TV').trim();
+            var h = 0;
+            for (var hi = 0; hi < label.length; hi++) { h = ((h * 31) + label.charCodeAt(hi)) >>> 0; }
+            var words = label.replace(/^\s*(?:\|[A-Za-z0-9]+\|\s*|[A-Za-z]{2,4}\s*[:|\-]\s*)/, '').replace(/[^A-Za-z0-9\u00c0-\uffff\s]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+            var mono = words.length >= 2 ? (words[0].charAt(0) + words[1].charAt(0)).toUpperCase() : label.slice(0, 2).toUpperCase();
+            var fb = U.el('div', 'fallback iptv-monogram');
+            fb.style.background = MONO_COLORS[h % MONO_COLORS.length];
+            fb.appendChild(U.el('div', 'iptv-mono-badge', mono || 'TV'));
+            if (sub) { fb.appendChild(U.el('div', 'iptv-mono-sub', sub)); }
+            return fb;
+        }
         if (src) {
             var img = U.el('img', 'poster');
             img.onload = function () {
@@ -612,6 +627,12 @@ var ViewParts = {};
                     U.deferImage(img, U.cardImage(meta._posterAlt, landscape ? 'landscape' : 'poster'));
                     return;
                 }
+                if (isIptvItem && !img.__schemeAlt && /^https?:\/\//i.test(src)) {
+                    img.__schemeAlt = true;
+                    var altUrl = /^https:/i.test(src) ? src.replace(/^https:/i, 'http:') : src.replace(/^http:/i, 'https:');
+                    U.deferImage(img, altUrl);
+                    return;
+                }
                 if (!img.__mhAlt && /^https?:\/\/images\.metahub\.space\/poster\/small\//i.test(src)) {
                     img.__mhAlt = true;
                     U.deferImage(img, src.replace(/\/poster\/small\//i, '/poster/medium/'));
@@ -619,12 +640,12 @@ var ViewParts = {};
                 }
                 img.__failedPosterSrc = src;
                 img.style.display = 'none';
-                if (!c.querySelector('.fallback')) { c.appendChild(U.el('div', 'fallback', meta.name || meta.title || '')); }
+                if (!c.querySelector('.fallback')) { c.appendChild(makeFallback(meta.name || meta.title || '', meta.description || '')); }
             };
             c.appendChild(img);
             U.deferImage(img, src);
         } else {
-            c.appendChild(U.el('div', 'fallback', meta.name || meta.title || ''));
+            c.appendChild(makeFallback(meta.name || meta.title || '', meta.description || ''));
         }
         c.appendChild(U.el('div', 'cap', meta.name || meta.title || ''));
         c.__meta = meta;   // shown above the rows on Home while focused

@@ -91,6 +91,7 @@
         var trTok = pageCancel();
         function applyTurkish(meta, tr) {
             if (!meta || !tr) { return false; }
+            if (!meta._origName && meta.name) { meta._origName = meta.name; }
             if (tr.title) { meta.name = tr.title; }
             if (tr.overview) { meta.description = tr.overview; meta._trApplied = true; }
             return !!(tr.title || tr.overview);
@@ -358,6 +359,7 @@
                         changed = true;
                     }
                     if (tr.title) {
+                        if (page.meta && !page.meta._origName && page.meta.name) { page.meta._origName = page.meta.name; }
                         if (page.meta) { page.meta.name = tr.title; }
                         var tEl = sc.querySelector('.detail-title');
                         if (tEl && tEl.textContent !== tr.title) {
@@ -2099,11 +2101,22 @@
         }
         // Match same-name IPTV movie / series episode directly (instant HTTP playback, zero peers needed).
         var iptvHits = [];
-        try {
-            if (typeof IPTV !== 'undefined' && IPTV.findMatches && (_d.type === 'movie' || _d.type === 'series')) {
-                iptvHits = IPTV.findMatches(_d.type, _d.meta, shownEpisode()) || [];
-            }
-        } catch (e) {}
+        function refreshIptvHits() {
+            try {
+                if (typeof IPTV !== 'undefined' && IPTV.findMatches && (_d.type === 'movie' || _d.type === 'series')) {
+                    iptvHits = IPTV.findMatches(_d.type, _d.meta || _d.preview, shownEpisode(), _d.preview) || [];
+                }
+            } catch (e) {}
+        }
+        refreshIptvHits();
+        if (typeof IPTV !== 'undefined' && IPTV.isEnabled && IPTV.isEnabled() && IPTV.isReady && !IPTV.isReady() && IPTV.load) {
+            IPTV.load().then(function () {
+                if (!here()) { return; }
+                var prevLen = iptvHits.length;
+                refreshIptvHits();
+                if (iptvHits.length !== prevLen) { show(shown || [], shownPending); }
+            }, function () {});
+        }
         function show(list, pending) {
             if (!here()) { return; }
             shown = list; shownPending = pending;

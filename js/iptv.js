@@ -394,10 +394,25 @@ var IPTV = (function () {
     function normVodTitle(raw) {
         var s = '' + (raw || '');
         s = s.replace(/\[[^\]]*\]|\([^\)]*\)/g, ' ');
-        s = s.replace(/\b(TR|EN|ENG|TUR|DE|FR|ES|MULTI|DUAL|DUBLAJ|ALTYAZI|ALTYAZILI|SUB|DUB|4K|UHD|FHD|HD|SD|HEVC|X264|X265|H264|H265|1080P|720P|2160P|480P|WEB-?DL|WEBRIP|BLURAY|BDRIP|DVDRIP|CAM|TS|HDR|DV|REMUX)\b/gi, ' ');
-        s = s.replace(/^\s*(?:[A-Z]{2,3}\s*[:|\-]\s*)+/i, '');
+        s = s.replace(/^\s*(?:\|[A-Za-z0-9]{1,5}\|\s*)+/, '');
+        s = s.replace(/^\s*(?:[A-Za-z]{2,4}\s*[:|\-•]\s*)+/, '');
+        s = s.replace(/\b(TR|EN|ENG|TUR|DE|FR|ES|MULTI|DUAL|DUBLAJ|TURKCE|ALTYAZI|ALTYAZILI|TEK\s*PARCA|SANSURSUZ|SUB|DUB|4K|UHD|FHD|HD|SD|HEVC|X264|X265|H264|H265|1080P|720P|2160P|480P|WEB-?DL|WEBRIP|BLURAY|BDRIP|DVDRIP|CAM|TS|HDR|DV|REMUX)\b/gi, ' ');
+        s = s.replace(/\b(19\d{2}|20\d{2})\b/g, ' ');
         s = foldText(s).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
         return s;
+    }
+    function vodTitleKeys(raw) {
+        var out = [], s = '' + (raw || '');
+        var main = normVodTitle(s);
+        if (main && main.length >= 2) { out.push(main); }
+        var parts = s.split(/\s*(?:\/|\||\s-\s)\s*/);
+        if (parts.length > 1) {
+            parts.forEach(function (pt) {
+                var k = normVodTitle(pt);
+                if (k && k.length >= 2 && out.indexOf(k) === -1) { out.push(k); }
+            });
+        }
+        return out;
     }
     function classifyVod(cur, u) {
         var isLiveUrl = /\/live\//i.test(u);
@@ -429,12 +444,21 @@ var IPTV = (function () {
         channels.forEach(function (c) {
             byId[c.id] = c;
             if (c.vodKind === 'movie' && c.vodTitle) {
-                if (!movies[c.vodTitle]) { movies[c.vodTitle] = []; }
-                movies[c.vodTitle].push(c);
+                var mKeys = vodTitleKeys(c.name || c.vodTitle);
+                if (mKeys.indexOf(c.vodTitle) === -1) { mKeys.push(c.vodTitle); }
+                mKeys.forEach(function (mk) {
+                    if (!movies[mk]) { movies[mk] = []; }
+                    movies[mk].push(c);
+                });
             } else if (c.vodKind === 'series' && c.vodTitle && c.vodSeason > 0 && c.vodEpisode > 0) {
-                var ek = c.vodTitle + ':s' + c.vodSeason + ':e' + c.vodEpisode;
-                if (!episodes[ek]) { episodes[ek] = []; }
-                episodes[ek].push(c);
+                var basePart = (c.name || '').replace(/\s*(?:S\d{1,2}[\s._-]*E\d{1,3}|\d{1,2}x\d{1,3}).*$/i, '');
+                var sKeys = vodTitleKeys(basePart || c.vodTitle);
+                if (sKeys.indexOf(c.vodTitle) === -1) { sKeys.push(c.vodTitle); }
+                sKeys.forEach(function (sk) {
+                    var ek = sk + ':s' + c.vodSeason + ':e' + c.vodEpisode;
+                    if (!episodes[ek]) { episodes[ek] = []; }
+                    episodes[ek].push(c);
+                });
             }
             if (c.guideOnly) { return; }   // (its TV guide alone: the Guide tab, no row)
             var key = c.type + '|' + c.group;
@@ -452,12 +476,14 @@ var IPTV = (function () {
     }
 
     // Match catalog movie or series episode against user's IPTV VOD items by normalized title (+ year preference).
-    function findMatches(type, meta, ep) {
+    function findMatches(type, meta, ep, extraMeta) {
         if (!_cache || !_cache.vodIndex || !meta) { return []; }
         var names = [];
-        [meta.name, meta.title, meta.originalName, meta.original_title, meta.original_name].forEach(function (n) {
-            var k = normVodTitle(n);
-            if (k && k.length >= 2 && names.indexOf(k) === -1) { names.push(k); }
+        [meta.name, meta._origName, meta.title, meta.originalName, meta.original_title, meta.original_name,
+            extraMeta && extraMeta.name, extraMeta && extraMeta.title].forEach(function (n) {
+            vodTitleKeys(n).forEach(function (k) {
+                if (k && k.length >= 2 && names.indexOf(k) === -1) { names.push(k); }
+            });
         });
         if (!names.length) { return []; }
         var targetYear = ('' + (meta.year || meta.releaseInfo || '')).slice(0, 4);

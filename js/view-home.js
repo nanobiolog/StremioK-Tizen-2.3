@@ -1545,7 +1545,7 @@
         return cats;
     }
     var _iptvLoadKick = false;
-    var _iptvState = { mode: 'live', cat: '__all__', query: '', limit: 60 };
+    var _iptvState = { mode: 'live', prefix: '__all__', cat: '__all__', query: '', sort: 'default', limit: 60 };
     var IPTV_PAGE = 60;
     function iptvBucketOf(c) {
         if (!c || c.guideOnly) { return ''; }
@@ -1555,16 +1555,27 @@
         if (c.type === 'radio') { return 'radio'; }
         return 'live';
     }
+    function iptvCatPrefix(raw) {
+        var s = ('' + (raw || '')).trim();
+        var m = s.match(/^\|\s*([A-Za-z0-9]{2,5})\s*\|/) || s.match(/^([A-Za-z]{2,4})\s*[:|\-•>\/]\s*/);
+        return m ? m[1].toUpperCase() : '';
+    }
+    function iptvCleanCat(raw) {
+        var s = ('' + (raw || '')).trim();
+        s = s.replace(/^\|\s*[A-Za-z0-9]{2,5}\s*\|\s*/, '').replace(/^[A-Za-z]{2,4}\s*[:|\-•>\/]\s*/, '').replace(/\s+/g, ' ').trim();
+        return s || ('' + (raw || '')).trim() || 'Other';
+    }
     function iptvGroupSeries(list) {
         var groups = {}, order = [];
         list.forEach(function (c) {
             var key = c.vodTitle || ('' + (c.name || '')).toLowerCase();
             if (!groups[key]) {
                 var cleanName = (c.name || '').replace(/\s*(?:S\d{1,2}[\s._-]*E\d{1,3}|\d{1,2}x\d{1,3}).*$/i, '').replace(/\s+[-:|]\s*$/, '').trim() || c.name || 'Series';
-                groups[key] = { key: key, name: cleanName, group: c.group || '', logo: c.logo || '', first: c, episodes: [] };
+                groups[key] = { key: key, name: cleanName, group: c.group || '', vodYear: c.vodYear || '', logo: c.logo || '', first: c, episodes: [] };
                 order.push(groups[key]);
             }
             if (!groups[key].logo && c.logo) { groups[key].logo = c.logo; }
+            if (!groups[key].vodYear && c.vodYear) { groups[key].vodYear = c.vodYear; }
             groups[key].episodes.push(c);
         });
         order.forEach(function (g) {
@@ -1583,10 +1594,15 @@
         var cur = Focus.current();
         if (!cur) { return false; }
         var s = scr('home');
-        var grid = s.querySelector('.iptv-grid, .iptv-more-wrap');
-        if (grid && grid.contains(cur)) {
-            var target = s.querySelector('.iptv-catbar .iptv-chip.active') || s.querySelector('.iptv-modebar .iptv-chip.active') || s.querySelector('.iptv-chip');
+        var content = s.querySelector('.iptv-content');
+        if (content && content.contains(cur)) {
+            var target = s.querySelector('.iptv-sidebar .iptv-cat-item.active') || s.querySelector('.iptv-modebar .iptv-chip.active');
             if (target) { Focus.setFocus(target); return true; }
+        }
+        var sidebar = s.querySelector('.iptv-sidebar');
+        if (sidebar && sidebar.contains(cur)) {
+            var topMode = s.querySelector('.iptv-modebar .iptv-chip.active');
+            if (topMode) { Focus.setFocus(topMode); return true; }
         }
         return false;
     }
@@ -1648,6 +1664,7 @@
 
         if (!modeDefs.some(function (m) { return m.key === _iptvState.mode; })) {
             _iptvState.mode = modeDefs.length ? modeDefs[0].key : 'live';
+            _iptvState.prefix = '__all__';
             _iptvState.cat = '__all__';
             _iptvState.limit = IPTV_PAGE;
         }
@@ -1673,6 +1690,7 @@
         modeDefs.forEach(function (m) {
             modeBar.appendChild(makeChip(m.label + ' (' + m.count + ')', _iptvState.mode === m.key, function () {
                 _iptvState.mode = m.key;
+                _iptvState.prefix = '__all__';
                 _iptvState.cat = '__all__';
                 _iptvState.query = '';
                 _iptvState.limit = IPTV_PAGE;
@@ -1696,44 +1714,108 @@
             });
         }, 'iptv-search-chip'));
         if (_iptvState.query) {
-            modeBar.appendChild(makeChip('✕ ' + Stremio.t('iptvClearFilter'), false, function () {
+            modeBar.appendChild(makeChip('✕', false, function () {
                 _iptvState.query = '';
                 _iptvState.limit = IPTV_PAGE;
                 rerender('.iptv-modebar .iptv-chip.active');
             }, 'iptv-clear-chip'));
         }
+        var sortLabel = _iptvState.sort === 'az' ? Stremio.t('iptvSortAZ') : (_iptvState.sort === 'year' ? Stremio.t('iptvSortYear') : Stremio.t('iptvSortDefault'));
+        modeBar.appendChild(makeChip('⇅ ' + Stremio.t('iptvSort') + ': ' + sortLabel, _iptvState.sort !== 'default', function () {
+            var order = isVod ? ['default', 'az', 'year'] : ['default', 'az'];
+            var nxt = order[(order.indexOf(_iptvState.sort) + 1) % order.length];
+            _iptvState.sort = nxt;
+            rerender('.iptv-sort-chip');
+        }, 'iptv-sort-chip'));
         modeBar.appendChild(makeChip('⚙ ' + Stremio.t('iptvManage'), false, function () { App.openSettings('iptv'); }, 'iptv-manage-chip'));
         wrap.appendChild(modeBar);
 
-        // Categories for current section
-        var catCounts = {}, catOrder = [];
+        // Auto-detect country/region prefixes across categories (e.g., TR, EN, DE, FR, US, UK)
+        var prefixCounts = {}, prefixOrder = [];
+        var allCatsSet = {};
         modeList.forEach(function (c) {
+            var g = (c.group || 'Other').trim() || 'Other';
+            if (!allCatsSet[g]) {
+                allCatsSet[g] = 1;
+                var pf = iptvCatPrefix(g);
+                if (pf) {
+                    if (!prefixCounts[pf]) { prefixCounts[pf] = 0; prefixOrder.push(pf); }
+                    prefixCounts[pf]++;
+                }
+            }
+        });
+        prefixOrder.sort(function (a, b) { return prefixCounts[b] - prefixCounts[a]; });
+        var usefulPrefixes = prefixOrder.filter(function (pf) { return prefixCounts[pf] >= 2; }).slice(0, 12);
+        if (_iptvState.prefix !== '__all__' && usefulPrefixes.indexOf(_iptvState.prefix) === -1) { _iptvState.prefix = '__all__'; }
+
+        if (usefulPrefixes.length >= 2) {
+            var pfBar = U.el('div', 'iptv-prefixbar');
+            pfBar.appendChild(makeChip(Stremio.t('iptvAllRegions'), _iptvState.prefix === '__all__', function () {
+                _iptvState.prefix = '__all__';
+                _iptvState.cat = '__all__';
+                _iptvState.limit = IPTV_PAGE;
+                rerender('.iptv-prefixbar .iptv-chip.active');
+            }));
+            usefulPrefixes.forEach(function (pf) {
+                pfBar.appendChild(makeChip(pf + ' (' + prefixCounts[pf] + ')', _iptvState.prefix === pf, function () {
+                    _iptvState.prefix = pf;
+                    _iptvState.cat = '__all__';
+                    _iptvState.limit = IPTV_PAGE;
+                    rerender('.iptv-prefixbar .iptv-chip.active');
+                }));
+            });
+            wrap.appendChild(pfBar);
+        }
+
+        // Scope list by region prefix first, then build vertical category sidebar
+        var scopedList = _iptvState.prefix === '__all__' ? modeList : modeList.filter(function (c) {
+            return iptvCatPrefix(c.group || '') === _iptvState.prefix;
+        });
+        var catCounts = {}, catOrder = [];
+        scopedList.forEach(function (c) {
             var g = (c.group || 'Other').trim() || 'Other';
             if (!catCounts[g]) { catCounts[g] = 0; catOrder.push(g); }
             catCounts[g]++;
         });
         if (_iptvState.cat !== '__all__' && !catCounts[_iptvState.cat]) { _iptvState.cat = '__all__'; }
 
-        if (catOrder.length > 1) {
-            var catBar = U.el('div', 'iptv-catbar');
-            catBar.appendChild(makeChip(Stremio.t('iptvAll') + ' (' + modeList.length + ')', _iptvState.cat === '__all__', function () {
-                _iptvState.cat = '__all__';
-                _iptvState.limit = IPTV_PAGE;
-                rerender('.iptv-catbar .iptv-chip.active');
-            }));
-            catOrder.forEach(function (g) {
-                catBar.appendChild(makeChip(g + ' (' + catCounts[g] + ')', _iptvState.cat === g, function () {
-                    _iptvState.cat = g;
-                    _iptvState.limit = IPTV_PAGE;
-                    rerender('.iptv-catbar .iptv-chip.active');
-                }));
-            });
-            wrap.appendChild(catBar);
+        var split = U.el('div', 'iptv-split');
+        var sidebar = U.el('div', 'iptv-sidebar');
+        var firstGridCard = null;
+        function makeCatItem(label, count, active, onSelect) {
+            var row = U.el('div', 'iptv-cat-item focusable' + (active ? ' active' : ''));
+            var nm = U.el('span', 'iptv-cat-name', label);
+            var ct = U.el('span', 'iptv-cat-count', '' + count);
+            row.appendChild(nm);
+            row.appendChild(ct);
+            row.__onselect = onSelect;
+            row.__goRIGHT = function () {
+                if (firstGridCard && document.documentElement.contains(firstGridCard)) {
+                    Focus.setFocus(firstGridCard);
+                    return firstGridCard;
+                }
+                return false;
+            };
+            return row;
         }
+        sidebar.appendChild(makeCatItem(Stremio.t('iptvAllCats'), scopedList.length, _iptvState.cat === '__all__', function () {
+            _iptvState.cat = '__all__';
+            _iptvState.limit = IPTV_PAGE;
+            rerender('.iptv-sidebar .iptv-cat-item.active');
+        }));
+        catOrder.forEach(function (g) {
+            var cleanLabel = _iptvState.prefix === '__all__' ? g : iptvCleanCat(g);
+            sidebar.appendChild(makeCatItem(cleanLabel, catCounts[g], _iptvState.cat === g, function () {
+                _iptvState.cat = g;
+                _iptvState.limit = IPTV_PAGE;
+                rerender('.iptv-sidebar .iptv-cat-item.active');
+            }));
+        });
+        split.appendChild(sidebar);
 
         // Filter by category + search query
         var qLower = (_iptvState.query || '').toLowerCase();
-        var filtered = modeList.filter(function (c) {
+        var filtered = scopedList.filter(function (c) {
             if (_iptvState.cat !== '__all__' && ((c.group || 'Other').trim() || 'Other') !== _iptvState.cat) { return false; }
             if (qLower && ('' + (c.name || '')).toLowerCase().indexOf(qLower) === -1 && ('' + (c.group || '')).toLowerCase().indexOf(qLower) === -1) { return false; }
             return true;
@@ -1746,13 +1828,22 @@
                 name: overrideName || c.name || '',
                 poster: c.logo || '',
                 posterShape: isVod ? 'poster' : 'landscape',
-                description: c.group || ''
+                description: iptvCleanCat(c.group || '')
             };
         }
 
-        var items = _iptvState.mode === 'series' ? iptvGroupSeries(filtered) : filtered;
+        var items = _iptvState.mode === 'series' ? iptvGroupSeries(filtered) : filtered.slice();
+        if (_iptvState.sort === 'az') {
+            items.sort(function (a, b) { return ('' + (a.name || '')).localeCompare('' + (b.name || '')); });
+        } else if (_iptvState.sort === 'year') {
+            items.sort(function (a, b) { return (parseInt(b.vodYear || '0', 10) || 0) - (parseInt(a.vodYear || '0', 10) || 0); });
+        }
+
+        var content = U.el('div', 'iptv-content');
         if (!items.length) {
-            wrap.appendChild(U.el('div', 'row-empty', Stremio.t('iptvNoMatches')));
+            content.appendChild(U.el('div', 'row-empty', Stremio.t('iptvNoMatches')));
+            split.appendChild(content);
+            wrap.appendChild(split);
             rows.appendChild(wrap);
             return;
         }
@@ -1762,15 +1853,15 @@
         var liveMetaList = !isVod ? shown.map(function (c) { return { meta: toMeta(c), card: null }; }) : null;
 
         shown.forEach(function (entry, idx) {
+            var card = null;
             if (_iptvState.mode === 'series') {
                 var sg = entry;
                 var sm = toMeta(sg.first, sg.name);
-                var scard = posterCard(sm, 'series');
+                card = posterCard(sm, 'series');
                 if (sg.episodes.length > 1) {
-                    var badge = U.el('div', 'iptv-ep-badge', sg.episodes.length + ' ' + Stremio.t('iptvEpisodes'));
-                    scard.appendChild(badge);
+                    card.appendChild(U.el('div', 'iptv-ep-badge', sg.episodes.length + ' ' + Stremio.t('iptvEpisodes')));
                 }
-                scard.__onselect = function () {
+                card.__onselect = function () {
                     if (sg.episodes.length === 1) {
                         App.openLive(sg.first.type || 'tv', sg.first.id, toMeta(sg.first));
                         return;
@@ -1784,25 +1875,25 @@
                         if (ep) { App.openLive(ep.type || 'tv', ep.id, toMeta(ep)); }
                     });
                 };
-                grid.appendChild(scard);
-                return;
-            }
-            var c = entry;
-            var m = toMeta(c);
-            var card = posterCard(m, isVod ? 'movie' : 'tv');
-            if (!isVod && liveMetaList) {
-                liveMetaList[idx].card = card;
-                (function (i, chItem, chMeta) {
-                    card.__onselect = function () {
-                        App.openLive(chItem.type || 'tv', chItem.id, chMeta, { list: liveMetaList, idx: i });
-                    };
-                }(idx, c, m));
             } else {
-                card.__onselect = function () { App.openLive(c.type || 'tv', c.id, m); };
+                var c = entry;
+                var m = toMeta(c);
+                card = posterCard(m, isVod ? 'movie' : 'tv');
+                if (!isVod && liveMetaList) {
+                    liveMetaList[idx].card = card;
+                    (function (i, chItem, chMeta) {
+                        card.__onselect = function () {
+                            App.openLive(chItem.type || 'tv', chItem.id, chMeta, { list: liveMetaList, idx: i });
+                        };
+                    }(idx, c, m));
+                } else {
+                    card.__onselect = function () { App.openLive(c.type || 'tv', c.id, m); };
+                }
             }
+            if (!firstGridCard) { firstGridCard = card; }
             grid.appendChild(card);
         });
-        wrap.appendChild(grid);
+        content.appendChild(grid);
 
         if (items.length > shown.length) {
             var moreWrap = U.el('div', 'iptv-more-wrap');
@@ -1813,8 +1904,10 @@
                 rerender('.iptv-more-btn');
             };
             moreWrap.appendChild(moreBtn);
-            wrap.appendChild(moreWrap);
+            content.appendChild(moreWrap);
         }
+        split.appendChild(content);
+        wrap.appendChild(split);
         rows.appendChild(wrap);
         if (typeof U.requeueImages === 'function') { U.requeueImages(rows); }
     }

@@ -649,6 +649,7 @@ var Stremio = (function () {
             iptvAll: 'Tümü', iptvSearch: 'Ara', iptvClearFilter: 'Filtreyi temizle', iptvManage: 'Listeleri yönet',
             iptvShowMore: 'Daha fazla göster', iptvEpisodes: 'bölüm', iptvNoMatches: 'Bu filtreyle eşleşen içerik bulunamadı.',
             iptvPickEpisode: 'Bölüm seçin', iptvNoPlayable: 'Bu kanal için oynatılabilir kaynak yok',
+            iptvAllCats: 'Tüm Kategoriler', iptvSortDefault: 'Varsayılan', iptvSortAZ: 'A–Z', iptvSortYear: 'Yıl', iptvAllRegions: 'Tümü', iptvSort: 'Sırala',
             clearRecent: 'Son aramaları temizle', clearRecentConfirm: 'Tüm son aramalar silinsin mi?', clearRecentDone: 'Son aramalar temizlendi'
         },
         en: {
@@ -671,6 +672,7 @@ var Stremio = (function () {
             iptvAll: 'All', iptvSearch: 'Search', iptvClearFilter: 'Clear filter', iptvManage: 'Manage playlists',
             iptvShowMore: 'Show more', iptvEpisodes: 'eps', iptvNoMatches: 'No items match this filter.',
             iptvPickEpisode: 'Select episode', iptvNoPlayable: 'No playable source for this channel',
+            iptvAllCats: 'All Categories', iptvSortDefault: 'Default', iptvSortAZ: 'A–Z', iptvSortYear: 'Year', iptvAllRegions: 'All', iptvSort: 'Sort',
             clearRecent: 'Clear recent searches', clearRecentConfirm: 'Clear all recent searches?', clearRecentDone: 'Recent searches cleared'
         },
         de: {
@@ -693,6 +695,7 @@ var Stremio = (function () {
             iptvAll: 'Alle', iptvSearch: 'Suchen', iptvClearFilter: 'Filter löschen', iptvManage: 'Listen verwalten',
             iptvShowMore: 'Mehr anzeigen', iptvEpisodes: 'Folgen', iptvNoMatches: 'Keine Treffer für diesen Filter.',
             iptvPickEpisode: 'Folge wählen', iptvNoPlayable: 'Keine abspielbare Quelle für diesen Kanal',
+            iptvAllCats: 'Alle Kategorien', iptvSortDefault: 'Standard', iptvSortAZ: 'A–Z', iptvSortYear: 'Jahr', iptvAllRegions: 'Alle', iptvSort: 'Sortieren',
             clearRecent: 'Letzte Suchen löschen', clearRecentConfirm: 'Alle letzten Suchen löschen?', clearRecentDone: 'Letzte Suchen gelöscht'
         },
         fr: {
@@ -715,6 +718,7 @@ var Stremio = (function () {
             iptvAll: 'Tous', iptvSearch: 'Rechercher', iptvClearFilter: 'Effacer le filtre', iptvManage: 'Gérer les listes',
             iptvShowMore: 'Afficher plus', iptvEpisodes: 'ép.', iptvNoMatches: 'Aucun élément pour ce filtre.',
             iptvPickEpisode: 'Choisir un épisode', iptvNoPlayable: 'Aucune source lisible pour cette chaîne',
+            iptvAllCats: 'Toutes les catégories', iptvSortDefault: 'Défaut', iptvSortAZ: 'A–Z', iptvSortYear: 'Année', iptvAllRegions: 'Tous', iptvSort: 'Trier',
             clearRecent: 'Effacer les recherches récentes', clearRecentConfirm: 'Effacer toutes les recherches récentes ?', clearRecentDone: 'Recherches récentes effacées'
         },
         es: {
@@ -737,6 +741,7 @@ var Stremio = (function () {
             iptvAll: 'Todo', iptvSearch: 'Buscar', iptvClearFilter: 'Limpiar filtro', iptvManage: 'Gestionar listas',
             iptvShowMore: 'Mostrar más', iptvEpisodes: 'ep.', iptvNoMatches: 'No hay resultados para este filtro.',
             iptvPickEpisode: 'Elegir episodio', iptvNoPlayable: 'No hay fuente reproducible para este canal',
+            iptvAllCats: 'Todas las categorías', iptvSortDefault: 'Defecto', iptvSortAZ: 'A–Z', iptvSortYear: 'Año', iptvAllRegions: 'Todo', iptvSort: 'Ordenar',
             clearRecent: 'Borrar búsquedas recientes', clearRecentConfirm: '¿Borrar todas las búsquedas recientes?', clearRecentDone: 'Búsquedas recientes borradas'
         },
         ar: {
@@ -759,6 +764,7 @@ var Stremio = (function () {
             iptvAll: 'الكل', iptvSearch: 'بحث', iptvClearFilter: 'مسح التصفية', iptvManage: 'إدارة القوائم',
             iptvShowMore: 'عرض المزيد', iptvEpisodes: 'حلقة', iptvNoMatches: 'لا توجد نتائج لهذا الفلتر.',
             iptvPickEpisode: 'اختر حلقة', iptvNoPlayable: 'لا يوجد مصدر قابل للتشغيل لهذه القناة',
+            iptvAllCats: 'جميع الفئات', iptvSortDefault: 'افتراضي', iptvSortAZ: 'أ–ي', iptvSortYear: 'السنة', iptvAllRegions: 'الكل', iptvSort: 'ترتيب',
             clearRecent: 'مسح عمليات البحث الأخيرة', clearRecentConfirm: 'هل تريد مسح جميع عمليات البحث الأخيرة؟', clearRecentDone: 'تم مسح عمليات البحث الأخيرة'
         }
     };
