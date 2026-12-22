@@ -450,7 +450,7 @@ var PhoneServer = (function () {
                 if (typeof U !== 'undefined' && U.toast) { U.toast(addedId ? 'IPTV playlist added from phone' : 'Invalid IPTV URL', 3500); }
             }
         } else if (cmd.type === 'add_addon' && cmd.url) {
-            var aUrl = ('' + cmd.url).replace(/^\s+|\s+$/g, '');
+            var aUrl = ('' + cmd.url).replace(/^\s+|\s+$/g, '').replace(/^stremio:\/\//i, 'https://');
             if (/^https?:\/\//i.test(aUrl) && typeof Stremio !== 'undefined' && Stremio.addAddon) {
                 Stremio.addAddon(aUrl).then(function () {
                     if (typeof ViewParts !== 'undefined' && ViewParts.refreshAddonRows) { ViewParts.refreshAddonRows(); }
