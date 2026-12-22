@@ -1251,6 +1251,7 @@
             if (_homeTab === 'home') {
                 dashboardRows(rows);
             } else if (_homeTab === 'iptv') {
+                rows.className = 'rows iptv-rows';
                 iptvRows(rows);
             } else if (_homeTab === 'library') {
                 libraryRows(rows, keep);
@@ -1840,6 +1841,11 @@
         }
 
         var content = U.el('div', 'iptv-content');
+        var activeCatLabel = _iptvState.cat === '__all__' ? Stremio.t('iptvAllCats') : (_iptvState.prefix === '__all__' ? _iptvState.cat : iptvCleanCat(_iptvState.cat));
+        var contentHdr = U.el('div', 'iptv-content-hdr');
+        contentHdr.appendChild(U.el('span', 'iptv-hdr-title', activeCatLabel));
+        contentHdr.appendChild(U.el('span', 'iptv-hdr-count', '' + items.length));
+        content.appendChild(contentHdr);
         if (!items.length) {
             content.appendChild(U.el('div', 'row-empty', Stremio.t('iptvNoMatches')));
             split.appendChild(content);
