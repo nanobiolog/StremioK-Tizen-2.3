@@ -2594,7 +2594,7 @@
     function startPlayback(stream, videoId, label, how) {
         // VOD changes progress/watched state. Live playback does not, and keeping Home
         // untouched lets us restore the exact originating card and scroll position.
-        if (!(_d && _d.exitToBack)) { markHomeDirty(); }
+        if (!(_d && _d.live)) { markHomeDirty(); }
         // Exit handler: single-source live channels return straight to the grid (skipping
         // the source/info pages we skipped on the way in); everything else redraws detail.
         var exitToBack = !!(_d && _d.exitToBack);

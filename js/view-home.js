@@ -630,16 +630,24 @@
         // The title to open: the recorded parent (a series, or the download a file came
         // from), else the id's first part ("tt123:1:2" -> "tt123"): Trakt entries and
         // next episodes queued at the credits don't record one.
-        var base = e.parent || e.id.split(':')[0];
+        var base = e.parent || (/^iptv:/i.test(e.id) ? e.id : e.id.split(':')[0]);
+        var isIptvCw = /^iptv:/i.test(e.id || '') || /\/(movie|series)\//i.test(e.url || '');
         var a = (art && art[base]) || {};
         var c = posterCard({ id: base, type: e.type, name: e.name, poster: a.poster || e.poster, background: a.background || e.background }, e.type);
         // Keep the full episode/file id so detail opens on it. With a saved stream the
         // card resumes it directly; long-press offers the Details page instead.
-        var preview = { name: e.name, poster: e.poster, type: e.type };
+        var preview = { id: e.id, name: e.name, poster: e.poster, type: e.type, vodKind: isIptvCw ? (e.type === 'series' ? 'series' : 'movie') : undefined };
         var target = e.id !== base ? e.id : null;
         c.__onselect = function () {
+            if (/^iptv:/i.test(e.id || '')) {
+                App.openLive(e.type, e.id, preview);
+                return;
+            }
             App.openDetail(e.type, base, preview, target, (e.url || e.torrent) ? { resume: e } : null);
         };
+        if (isIptvCw) {
+            c.appendChild(U.el('div', 'card-new card-code', 'IPTV'));
+        }
         c.__onlongpress = function () { continueActions(e, base, preview, target, c); };
         c.__cwKey = showKey(e);
         c.__meta = { name: e.name, description: e.position
@@ -1070,7 +1078,7 @@
     // byActivity: the most recent activity first, whatever order you gave the row (Move): the
     // home bar's tiles (previewTiles).
     function continueEntries(byActivity) {
-        var local = Player.continueList().filter(function (e) { return Stremio.supportsContent(e.type, e.id); }), traktOn = typeof Trakt !== 'undefined' && Trakt.isConnected();
+        var local = Player.continueList().filter(function (e) { return /^iptv:/i.test(e.id || '') || Stremio.supportsContent(e.type, e.id); }), traktOn = typeof Trakt !== 'undefined' && Trakt.isConnected();
         if (traktOn && Trakt.watchedPast) { local = local.filter(function (e) { return !Trakt.watchedPast(e); }); }
         var merged = local.slice();
         if (traktOn) {
