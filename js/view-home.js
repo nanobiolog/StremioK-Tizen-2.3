@@ -1851,6 +1851,8 @@
         var shown = items.slice(0, _iptvState.limit);
         var grid = U.el('div', 'iptv-grid ' + (isVod ? 'iptv-grid-vod' : 'iptv-grid-live'));
         var liveMetaList = !isVod ? shown.map(function (c) { return { meta: toMeta(c), card: null }; }) : null;
+        var gridCards = [];
+        var moreBtn = null;
 
         shown.forEach(function (entry, idx) {
             var card = null;
@@ -1891,6 +1893,7 @@
                 }
             }
             if (!firstGridCard) { firstGridCard = card; }
+            gridCards.push(card);
             grid.appendChild(card);
         });
         content.appendChild(grid);
@@ -1898,13 +1901,51 @@
         if (items.length > shown.length) {
             var moreWrap = U.el('div', 'iptv-more-wrap');
             var rem = items.length - shown.length;
-            var moreBtn = U.el('div', 'iptv-chip iptv-more-btn focusable', Stremio.t('iptvShowMore') + ' (+' + Math.min(IPTV_PAGE, rem) + ' · ' + rem + ')');
+            moreBtn = U.el('div', 'iptv-chip iptv-more-btn focusable', Stremio.t('iptvShowMore') + ' (+' + Math.min(IPTV_PAGE, rem) + ' · ' + rem + ')');
             moreBtn.__onselect = function () {
                 _iptvState.limit += IPTV_PAGE;
                 rerender('.iptv-more-btn');
             };
             moreWrap.appendChild(moreBtn);
             content.appendChild(moreWrap);
+        }
+
+        // Deterministic grid D-pad navigation: DOWN stays strictly inside the grid (never jumps
+        // left into the category sidebar); only LEFT from column 0 or BACK returns to categories.
+        var cols = isVod ? 6 : 4;
+        var lastRow = Math.floor((gridCards.length - 1) / cols);
+        function activeCatEl() {
+            return sidebar.querySelector('.iptv-cat-item.active') || sidebar.querySelector('.iptv-cat-item') || false;
+        }
+        function topFilterEl() {
+            return wrap.querySelector('.iptv-prefixbar .iptv-chip.active') || wrap.querySelector('.iptv-modebar .iptv-chip.active') || false;
+        }
+        for (var gi = 0; gi < gridCards.length; gi++) {
+            (function (idx) {
+                var el = gridCards[idx];
+                var row = Math.floor(idx / cols);
+                var col = idx % cols;
+                el.__goLEFT = function () {
+                    return col > 0 ? gridCards[idx - 1] : activeCatEl();
+                };
+                el.__goRIGHT = function () {
+                    return (col < cols - 1 && idx + 1 < gridCards.length) ? gridCards[idx + 1] : false;
+                };
+                el.__goUP = function () {
+                    return idx - cols >= 0 ? gridCards[idx - cols] : topFilterEl();
+                };
+                el.__goDOWN = function () {
+                    if (idx + cols < gridCards.length) { return gridCards[idx + cols]; }
+                    if (row < lastRow) { return gridCards[gridCards.length - 1]; }
+                    return moreBtn || false;
+                };
+            }(gi));
+        }
+        if (moreBtn) {
+            moreBtn.__goUP = function () { return gridCards.length ? gridCards[gridCards.length - 1] : topFilterEl(); };
+            moreBtn.__goLEFT = function () { return activeCatEl(); };
+            moreBtn.__goDOWN = function () { return false; };
+            moreBtn.__goRIGHT = function () { return false; };
         }
         split.appendChild(content);
         wrap.appendChild(split);

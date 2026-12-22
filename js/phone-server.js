@@ -325,7 +325,7 @@ var PhoneServer = (function () {
             } else if (rk === 'OK' && typeof Focus !== 'undefined' && Focus.select) {
                 Focus.select();
             } else if ((rk === 'UP' || rk === 'DOWN' || rk === 'LEFT' || rk === 'RIGHT') && typeof Focus !== 'undefined' && Focus.move) {
-                Focus.move(rk.toLowerCase());
+                Focus.move(rk);
             }
         } else if (cmd.type === 'add_playlist' && cmd.url) {
             var pUrl = ('' + cmd.url).replace(/^\s+|\s+$/g, '');
