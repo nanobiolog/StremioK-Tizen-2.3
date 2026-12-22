@@ -1822,14 +1822,21 @@
             return true;
         });
 
-        function toMeta(c, overrideName) {
+        function toMeta(c, overrideName, seriesGroup) {
+            var kind = (c.vodKind === 'movie' || c.vodKind === 'series') ? c.vodKind
+                : (/\/series\//i.test(c.url || '') ? 'series' : (/\/movie\//i.test(c.url || '') || /\.(mp4|mkv|avi|mov|wmv)(\?|$)/i.test(c.url || '') ? 'movie' : ''));
             return {
                 id: c.id,
-                type: c.vodKind === 'movie' ? 'movie' : (c.vodKind === 'series' ? 'series' : (c.type || 'tv')),
+                type: kind || c.type || 'tv',
                 name: overrideName || c.name || '',
                 poster: c.logo || '',
                 posterShape: isVod ? 'poster' : 'landscape',
-                description: iptvCleanCat(c.group || '')
+                description: iptvCleanCat(c.group || ''),
+                vodKind: kind || undefined,
+                vodTitle: (seriesGroup && seriesGroup.name) || c.vodTitle || undefined,
+                vodYear: (seriesGroup && seriesGroup.vodYear) || c.vodYear || undefined,
+                vodSeason: c.vodSeason || undefined,
+                vodEpisode: c.vodEpisode || undefined
             };
         }
 
@@ -1898,7 +1905,7 @@
                             return;
                         }
                         var ep = sg.episodes[val];
-                        if (ep) { App.openLive(ep.type || 'tv', ep.id, toMeta(ep)); }
+                        if (ep) { App.openLive('series', ep.id, toMeta(ep, null, sg)); }
                     });
                 };
             } else {

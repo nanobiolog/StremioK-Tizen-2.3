@@ -47,10 +47,12 @@
 
     function renderLive(type, id, preview, channels) {
         newPage();
-        _d = { type: type, id: id, meta: preview || { id: id, type: type }, mode: 'streams',
+        var isVod = !!(preview && (preview.vodKind === 'movie' || preview.vodKind === 'series' || preview.type === 'movie' || preview.type === 'series'));
+        var effType = isVod ? (preview.vodKind || preview.type) : type;
+        _d = { type: effType, id: id, meta: preview || { id: id, type: effType }, mode: 'streams',
             season: null, preview: preview || null, target: null,
             streamId: id, streamLabel: (preview && (preview.name || preview.title)) || '', streams: null,
-            exitToBack: true, live: true, channels: channels || null };
+            exitToBack: true, live: !isVod, channels: isVod ? null : (channels || null) };
         var s = scr('detail');
         U.clear(s);
         s.appendChild(buildTopMenu('detail'));
@@ -2663,7 +2665,15 @@
             });
             return;
         }
+        var isVodFlag = !!(_d && !_d.live && (_d.type === 'movie' || _d.type === 'series' || (_d.meta && (_d.meta.vodKind === 'movie' || _d.meta.vodKind === 'series')))) ||
+            /\/(movie|series)\//i.test(stream.url || '') || /\.(mp4|mkv|avi|mov|wmv)(\?|$)/i.test(stream.url || '');
         var ctx = { url: stream.url, type: _d.type, addonType: _d.addonType, id: videoId, name: label, parent: _d.id,
+            isVod: isVodFlag || undefined,
+            vodKind: (_d && _d.meta && _d.meta.vodKind) || ((_d.type === 'movie' || _d.type === 'series') ? _d.type : undefined),
+            vodTitle: (_d && _d.meta && (_d.meta.vodTitle || _d.meta._origName || _d.meta.name)) || undefined,
+            vodYear: (_d && _d.meta && _d.meta.vodYear) || undefined,
+            vodSeason: (_d && _d.meta && _d.meta.vodSeason) || undefined,
+            vodEpisode: (_d && _d.meta && _d.meta.vodEpisode) || undefined,
             poster: _d.meta.poster, background: _d.meta.background, streams: playableSources(), _headers: U.sanitizeHeaders(stream._headers) || undefined, zap: zap, zapTo: zap ? zapToChannel : null,
             localSubs: stream._localSubs, localFile: stream._localFile,
             subExtra: fileHintsOf(stream), sourceSubs: sourceSubsOf(stream), formatInfo: Stremio.streamInfo(stream), fromStart: !!(how && how.fromStart) || undefined,

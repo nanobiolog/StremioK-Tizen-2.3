@@ -588,8 +588,9 @@ var PlayerParts = {};
         if (_exitTimer) { clearTimeout(_exitTimer); _exitTimer = null; }
         if (U.crumb) { U.crumb('play ' + (ctx.type || '') + ' ' + (ctx.private ? '(private)' : /^file:/i.test(ctx.url || '') ? 'file .' + ('' + ctx.url).split('.').pop() : ('' + (ctx.url || '')).replace(/^https?:\/\/([^\/?#]+).*$/i, '$1'))); }   // (Diagnostics, after an unexpected close)
         S.active = true; S.cur = 0; S.dur = 0; _bg = null; S.actual = null;
-        // Stremio "tv" and "radio" types are strong live hints; refined after prepare.
-        S.isLive = (ctx.type === 'tv' || ctx.type === 'radio') || /^iptv:/.test(ctx.id || '') || !!ctx.isLive;   // (an IPTV channel: live, a sports one too)
+        // IPTV movies & series episodes (VOD) must keep full VOD player controls, seek bar, and SubDL subtitles.
+        var vodHint = isVodCtx(ctx);
+        S.isLive = !vodHint && ((ctx.type === 'tv' || ctx.type === 'radio') || /^iptv:/.test(ctx.id || '') || !!ctx.isLive);   // (an IPTV channel: live, a sports one too)
         formatStart(ctx);
         S.ctx.resumeSec = (ctx.trailer || ctx.fromStart) ? 0 : (ctx.resumeSec || getResume(ctx.type, ctx.id));   // (Play from start: 0:00)
 
@@ -789,10 +790,30 @@ var PlayerParts = {};
         if (h) { h.textContent = base; }
     }
 
-    // Decides live vs VOD from the reported duration (0 / non-finite = live).
+    function isVodCtx(ctx) {
+        if (!ctx) { return false; }
+        if (ctx.isVod === true || ctx.vodKind === 'movie' || ctx.vodKind === 'series') { return true; }
+        if (ctx.type === 'movie' || ctx.type === 'series') { return true; }
+        var u = '' + (ctx.url || '');
+        return /\/(movie|series)\//i.test(u) || /\.(mp4|mkv|avi|mov|wmv)(\?|$)/i.test(u);
+    }
+
+    // Decides live vs VOD from the reported duration (0 / non-finite = live, unless clearly VOD).
     function markLiveFromDuration() {
-        if (S.ctx && (S.ctx.type === 'tv' || S.ctx.type === 'radio' || /^iptv:/.test(S.ctx.id || ''))) { S.isLive = true; }
-        if (!S.dur || S.dur <= 0 || !isFinite(S.dur)) { S.isLive = true; }
+        var wasLive = S.isLive;
+        var vod = isVodCtx(S.ctx);
+        if (vod) {
+            S.isLive = false;
+        } else if (S.ctx && (S.ctx.type === 'tv' || S.ctx.type === 'radio' || /^iptv:/.test(S.ctx.id || ''))) {
+            S.isLive = !(S.dur && S.dur > 0 && isFinite(S.dur));
+        } else if (!S.dur || S.dur <= 0 || !isFinite(S.dur)) {
+            S.isLive = true;
+        }
+        if (wasLive !== S.isLive) {
+            updateHint();
+            if (S.ctx && !osdHidden()) { renderOSD(); }
+            if (P.syncBarPreview && !osdHidden()) { P.syncBarPreview(true); }
+        }
     }
 
     // settle: a re-open of what's playing (a quality switch, or its retry). This TV's player

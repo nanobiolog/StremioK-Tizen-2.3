@@ -112,6 +112,66 @@
         return '';
     }
 
+    var _subSearching = false;
+    function isVodSubCtx(ctx) {
+        if (!ctx) { return false; }
+        if (ctx.isVod === true || ctx.vodKind === 'movie' || ctx.vodKind === 'series') { return true; }
+        if (ctx.type === 'movie' || ctx.type === 'series') { return true; }
+        var u = '' + (ctx.url || '');
+        return /\/(movie|series)\//i.test(u) || /\.(mp4|mkv|avi|mov|wmv)(\?|$)/i.test(u);
+    }
+    function fetchAddonSubs(ctx, extra) {
+        var baseType = ctx.addonType || ctx.type;
+        var baseId = ctx._resolvedSubId || ctx.subId || ctx.id;
+        if (/^tt\d+/i.test('' + baseId)) {
+            return Stremio.getSubtitles(ctx._resolvedSubType || baseType, baseId, extra || undefined);
+        }
+        if (!isVodSubCtx(ctx) || typeof Stremio === 'undefined' || !Stremio.resolveExternalMeta) {
+            return Stremio.getSubtitles(baseType, baseId, extra || undefined);
+        }
+        var kind = (ctx.vodKind === 'series' || ctx.type === 'series' || /\/series\//i.test(ctx.url || '')) ? 'series' : 'movie';
+        var queryTitle = (ctx.vodTitle || ctx.name || '').replace(/\bS\d{1,2}[\s._-]*E\d{1,3}\b.*$/i, '').replace(/\b\d{1,2}x\d{1,3}\b.*$/i, '').trim();
+        if (!queryTitle) { return Promise.resolve([]); }
+        return Stremio.resolveExternalMeta(kind, queryTitle, ctx.vodYear || '').then(function (match) {
+            if (!match || !match.id) { return []; }
+            var sid = match.id;
+            if (kind === 'series' && ctx.vodSeason && ctx.vodEpisode) {
+                sid = match.id + ':' + ctx.vodSeason + ':' + ctx.vodEpisode;
+            }
+            ctx._resolvedSubId = sid;
+            ctx._resolvedSubType = kind;
+            return Stremio.getSubtitles(kind, sid, extra || undefined);
+        }, function () { return []; });
+    }
+    function refreshSubdlNow() {
+        var ctx = S.ctx;
+        if (!ctx || _subSearching) { return; }
+        _subSearching = true;
+        U.toast('SubDL ve eklenti altyazıları aranıyor…', 2000);
+        fetchAddonSubs(ctx, fileHints(ctx.subExtra)).then(function (found) {
+            _subSearching = false;
+            if (!S.active || S.ctx !== ctx) { return; }
+            var list = found || [];
+            if (!list.length) {
+                U.toast('Harici (SubDL) altyazı bulunamadı', 2500);
+                if (menuOpen()) { replaceTop(langMenu()); }
+                return;
+            }
+            var seen = {};
+            _subTracks.forEach(function (t) { if (t && t.url) { seen[t.url] = 1; } });
+            var added = 0;
+            list.forEach(function (t) {
+                if (t && t.url && !seen[t.url]) { seen[t.url] = 1; _subTracks.push(t); added++; }
+            });
+            updateHint();
+            U.toast(added ? (added + ' yeni altyazı eklendi') : (list.length + ' altyazı hazır'), 2200);
+            if (menuOpen()) { replaceTop(langMenu()); }
+        }, function () {
+            _subSearching = false;
+            U.toast('Altyazı araması başarısız oldu', 2500);
+        });
+    }
+
     function startSubtitles(ctx) {
         // Fetch subtitle tracks in parallel; enables the UP menu when ready. A YouTube video:
         // its own captions too, after the addons' (the uploader's, then the automatic ones).
@@ -123,7 +183,7 @@
         var local = typeof LocalMedia !== 'undefined' && ctx.localFile;
         var fromAddons = (ctx.trailer || (local && LocalMedia.isPlainId(ctx.id))) ? Promise.resolve([])
             : (local ? LocalMedia.subtitleExtra(ctx.localFile) : Promise.resolve(fileHints(ctx.subExtra))).then(function (extra) {
-                return Stremio.getSubtitles(ctx.addonType || ctx.type, ctx.id, extra || undefined);   // (a YouTube channel's video: its addon's own type)
+                return fetchAddonSubs(ctx, extra);   // (resolves IMDb id automatically for IPTV movies & series)
             }).then(null, function () { return []; });
         var fromYouTube = S.ytInfoP ? S.ytInfoP.then(function (info) { return youTubeCaptions(ctx, info); }, function () { return []; }) : Promise.resolve([]);
         var localReady = local ? LocalMedia.ready() : Promise.resolve();   // (the subtitle files' links need the service's token)
@@ -713,20 +773,52 @@
         var curKey = _subOn ? langKey(_subLabel) : (_embSub != null ? langKey(_embLang) : null);
         var pref = getSubCfg().lang;
         var prefs = [curKey, pref].filter(function (x) { return x && x !== 'off'; });
+        function isUnknownLang(k) { return !k || k === 'und' || k === 'unknown' || k === 'none'; }
         order.sort(function (a, b) {
             var ra = langRank(a, prefs), rb = langRank(b, prefs);
             if (ra !== rb) { return ra - rb; }
+            var ua = isUnknownLang(a) ? 1 : 0, ub = isUnknownLang(b) ? 1 : 0;
+            if (ua !== ub) { return ua - ub; }
             var na = langName(a), nb = langName(b);
             return na < nb ? -1 : na > nb ? 1 : 0;
         });
-        var items = [{ label: 'Kapalı', sel: !_subOn && _embSub == null, run: function () { subsOff(); secondOff(); rememberSub(S.ctx.id, { off: true }); closeMenu(); } }];
+        var items = [];
+        // Pin SubDL tracks for the default language at the very top (above unnamed embedded IPTV tracks and all else)
+        if (pref && pref !== 'off') {
+            var pinnedSubdl = _subTracks.filter(function (tr) { return isSubdlTrack(tr) && langMatches(pref, tr.lang); }).slice(0, 6);
+            pinnedSubdl.forEach(function (t, pi) {
+                var lbl = 'SubDL · ' + langName(pref) + (t._file ? '  ·  ' + t._file : '  ·  seçenek ' + (pi + 1));
+                items.push({
+                    icon: 'star',
+                    label: lbl,
+                    detail: 'Varsayılan dil · Harici SubDL (kesin dil)',
+                    sel: (_subTrackUrl === t.url),
+                    run: function () {
+                        loadTrack(t, function () {
+                            if (menuOpen()) { replaceTop(langMenu()); }
+                        });
+                        rememberSub(S.ctx.id, { lang: t.lang, url: t.url, trackId: t.id });
+                    }
+                });
+            });
+        }
+        items.push({ label: 'Kapalı', sel: !_subOn && _embSub == null, run: function () { subsOff(); secondOff(); rememberSub(S.ctx.id, { off: true }); closeMenu(); } });
         order.forEach(function (k) {
             var list = groups[k], n = list.length, emb = list.filter(function (x) { return x.emb; }).length;
-            items.push({ label: langName(k),
+            var dispName = isUnknownLang(k) ? 'Bilinmeyen dil (gömülü)' : langName(k);
+            items.push({ label: dispName,
                 detail: n + ' seçenek' + (emb ? (emb === n ? ', ' + inFile() : ', ' + emb + ' ' + inFile()) : ''),
                 sel: (k === curKey),
                 run: function () { pushMenu(langTracksMenu(k, list)); } });
         });
+        if (isVodSubCtx(S.ctx)) {
+            items.push({
+                icon: 'search',
+                label: _subSearching ? 'SubDL aranıyor…' : 'SubDL / Eklenti Altyazısı Ara',
+                detail: S.ctx._resolvedSubId ? ('Eşleşti: ' + S.ctx._resolvedSubId + ' · Yeniden tara') : 'IMDb ile eşleştirip harici altyazı getir',
+                run: refreshSubdlNow
+            });
+        }
         var sec = getSubCfg().second;
         if (_subTracks.length) { items.push({ label: 'İkinci altyazı: ' + (sec === 'off' ? 'Kapalı' : langName(sec)), detail: 'Üstte, aynı anda', run: function () { pushMenu(secondMenu()); } }); }
         var idx = 0;
@@ -753,7 +845,8 @@
             if (x.emb) {
                 var tr = x.emb, l = textLang(tr);
                 if (_embSub === tr.index) { idx = i; }
-                return { label: (S.ctx && S.ctx._relayCc ? 'Gizli altyazı' : 'Dosyaya gömülü') + (l ? '  (' + l + ')' : '  ·  iz ' + (x.n + 1)), sel: _embSub === tr.index,
+                var lClean = (l && !/^und$/i.test(l)) ? l : '';
+                return { label: (S.ctx && S.ctx._relayCc ? 'Gizli altyazı' : (lClean ? 'Dosyaya gömülü' : 'Bilinmeyen · Dosyaya gömülü')) + (lClean ? '  (' + lClean + ')' : '  ·  iz ' + (x.n + 1)), sel: _embSub === tr.index,
                     run: function () {
                         _embDelay = 0; _embQueue = []; _embNudge = null; selectEmbeddedSub(tr); rememberSub(S.ctx.id, { embedded: true, index: tr.index, lang: l });
                         if (menuOpen()) { replaceTop(langTracksMenu(key, list)); }
