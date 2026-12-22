@@ -1239,7 +1239,8 @@
 
         s.appendChild(buildTopMenu(_homeTab));
         // The focused title's details, between the top menu and the rows (#home-info).
-        var info = U.el('div', 'home-info');
+        // Hidden on the IPTV tab so channel titles never bleed behind the modebar pills.
+        var info = U.el('div', 'home-info' + (_homeTab === 'iptv' ? ' hidden' : ''));
         info.appendChild(U.el('div', 'home-info-title'));
         info.appendChild(U.el('div', 'home-info-meta'));
         info.appendChild(U.el('div', 'home-info-desc'));
@@ -1298,7 +1299,10 @@
     // Details strip: updated when focus settles on a Home card (debounced, so holding a
     // direction doesn't redo it for every card passed).
     var _homeInfoTimer = null;
-    function fillHomeInfo(m) { fillInfoBox(scr('home').querySelector('.home-info'), m); }
+    function fillHomeInfo(m) {
+        if (_homeTab === 'iptv') { return; }
+        fillInfoBox(scr('home').querySelector('.home-info'), m);
+    }
     // Share the focused title's name, facts and synopsis between Home and Discover.
     function fillInfoBox(box, m) {
         if (!box) { return; }
@@ -1682,8 +1686,10 @@
 
         var wrap = U.el('div', 'iptv-browser');
         var modeBar = U.el('div', 'iptv-modebar');
-        function makeChip(label, active, onSelect, extraCls) {
-            var ch = U.el('div', 'iptv-chip focusable' + (active ? ' active' : '') + (extraCls ? ' ' + extraCls : ''), label);
+        function makeChip(label, active, onSelect, extraCls, iconName) {
+            var ch = U.el('div', 'iptv-chip focusable' + (active ? ' active' : '') + (extraCls ? ' ' + extraCls : '') + (iconName ? ' pill-with-ic' : ''));
+            if (iconName) { ch.appendChild(U.icon(iconName, 'pill-ic')); }
+            ch.appendChild(document.createTextNode(label));
             ch.__onselect = onSelect;
             return ch;
         }
@@ -1706,7 +1712,7 @@
                 rerender('.iptv-modebar .iptv-chip.active');
             }, 'iptv-mode-' + m.key));
         });
-        modeBar.appendChild(makeChip('🔍 ' + Stremio.t('iptvSearch') + (_iptvState.query ? ': ' + _iptvState.query : ''), !!_iptvState.query, function () {
+        modeBar.appendChild(makeChip(Stremio.t('iptvSearch') + (_iptvState.query ? ': ' + _iptvState.query : ''), !!_iptvState.query, function () {
             App.openEntry({
                 title: Stremio.t('iptvSearch') + ' · IPTV',
                 hint: Stremio.t('iptvSearch'),
@@ -1720,22 +1726,22 @@
                     rerender('.iptv-search-chip');
                 }
             });
-        }, 'iptv-search-chip'));
+        }, 'iptv-search-chip', 'search'));
         if (_iptvState.query) {
-            modeBar.appendChild(makeChip('✕', false, function () {
+            modeBar.appendChild(makeChip('×', false, function () {
                 _iptvState.query = '';
                 _iptvState.limit = IPTV_PAGE;
                 rerender('.iptv-modebar .iptv-chip.active');
             }, 'iptv-clear-chip'));
         }
         var sortLabel = _iptvState.sort === 'az' ? Stremio.t('iptvSortAZ') : (_iptvState.sort === 'year' ? Stremio.t('iptvSortYear') : Stremio.t('iptvSortDefault'));
-        modeBar.appendChild(makeChip('⇅ ' + Stremio.t('iptvSort') + ': ' + sortLabel, _iptvState.sort !== 'default', function () {
+        modeBar.appendChild(makeChip(Stremio.t('iptvSort') + ': ' + sortLabel, _iptvState.sort !== 'default', function () {
             var order = isVod ? ['default', 'az', 'year'] : ['default', 'az'];
             var nxt = order[(order.indexOf(_iptvState.sort) + 1) % order.length];
             _iptvState.sort = nxt;
             rerender('.iptv-sort-chip');
-        }, 'iptv-sort-chip'));
-        modeBar.appendChild(makeChip('⚙ ' + Stremio.t('iptvManage'), false, function () { App.openSettings('iptv'); }, 'iptv-manage-chip'));
+        }, 'iptv-sort-chip', 'list'));
+        modeBar.appendChild(makeChip(Stremio.t('iptvManage'), false, function () { App.openSettings('iptv'); }, 'iptv-manage-chip', 'settings'));
         wrap.appendChild(modeBar);
 
         // Auto-detect country/region prefixes across categories (e.g., TR, EN, DE, FR, US, UK)
@@ -1843,7 +1849,8 @@
                 vodTitle: (seriesGroup && seriesGroup.name) || c.vodTitle || undefined,
                 vodYear: (seriesGroup && seriesGroup.vodYear) || c.vodYear || undefined,
                 vodSeason: c.vodSeason || undefined,
-                vodEpisode: c.vodEpisode || undefined
+                vodEpisode: c.vodEpisode || undefined,
+                _iptvLiveCard: !isVod || undefined
             };
         }
 

@@ -80,6 +80,10 @@ var App = (function () {
         if (!f) { goHome(); return; }
         if (f.screen !== _current) { abandon(_current); }
         showScreen(f.screen);
+        if (f.screen === 'home' && Views.homeDirty && Views.homeDirty()) {
+            Views.renderHome(f.focus);
+            return;
+        }
         var alt = focusNode && document.documentElement.contains(focusNode) ? focusNode : null;
         Focus.setScope(screenEl(f.screen), alt || f.focus);
     }

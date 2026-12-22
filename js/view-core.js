@@ -594,7 +594,8 @@ var ViewParts = {};
 
     function posterCard(meta, fallbackType) {
         var landscape = Stremio.getPrefs().posterShape === 'landscape';
-        var c = U.el('div', 'card focusable' + (landscape ? ' landscape' : ''));
+        var isLiveCard = !!meta._iptvLiveCard;
+        var c = U.el('div', 'card focusable' + (landscape ? ' landscape' : '') + (isLiveCard ? ' iptv-live-card' : ''));
         c.setAttribute('data-id', meta.id || '');   // lets Home put focus back on it after a rebuild
         var src = meta._cardImage || (landscape ? (meta.background || meta.thumbnail || meta.poster) : (meta.poster || meta.background));   // (_cardImage: DeArrow's, for either shape)
         src = U.cardImage(src, landscape ? 'landscape' : 'poster');   // card-sized, not full-screen artwork
@@ -610,15 +611,17 @@ var ViewParts = {};
             var fb = U.el('div', 'fallback iptv-monogram');
             fb.style.background = MONO_COLORS[h % MONO_COLORS.length];
             fb.appendChild(U.el('div', 'iptv-mono-badge', mono || 'TV'));
-            if (sub) { fb.appendChild(U.el('div', 'iptv-mono-sub', sub)); }
+            if (sub && !isLiveCard) { fb.appendChild(U.el('div', 'iptv-mono-sub', sub)); }
             return fb;
         }
+        var mediaHost = isLiveCard ? U.el('div', 'live-logo-stage') : c;
+        if (isLiveCard) { c.appendChild(mediaHost); }
         if (src) {
-            var img = U.el('img', 'poster');
+            var img = U.el('img', isLiveCard ? 'poster live-logo' : 'poster');
             img.onload = function () {
                 img.__failedPosterSrc = '';
                 img.style.display = '';
-                var fb = c.querySelector('.fallback');
+                var fb = mediaHost.querySelector('.fallback');
                 if (fb && fb.parentNode) { fb.parentNode.removeChild(fb); }
             };
             img.onerror = function () {
@@ -640,12 +643,12 @@ var ViewParts = {};
                 }
                 img.__failedPosterSrc = src;
                 img.style.display = 'none';
-                if (!c.querySelector('.fallback')) { c.appendChild(makeFallback(meta.name || meta.title || '', meta.description || '')); }
+                if (!mediaHost.querySelector('.fallback')) { mediaHost.appendChild(makeFallback(meta.name || meta.title || '', meta.description || '')); }
             };
-            c.appendChild(img);
+            mediaHost.appendChild(img);
             U.deferImage(img, src);
         } else {
-            c.appendChild(makeFallback(meta.name || meta.title || '', meta.description || ''));
+            mediaHost.appendChild(makeFallback(meta.name || meta.title || '', meta.description || ''));
         }
         c.appendChild(U.el('div', 'cap', meta.name || meta.title || ''));
         c.__meta = meta;   // shown above the rows on Home while focused
@@ -742,14 +745,15 @@ var ViewParts = {};
     // A channel card without a picture (no tvg-logo): its guide's logo, once it's known; the
     // name stays until it has loaded.
     function guideLogo(card, id) {
+        var host = card.querySelector('.live-logo-stage') || card;
         var src = !card.__guideLogo && !card.querySelector('img.poster') && EPG.logo(id);
         if (!src) { return; }
         card.__guideLogo = true;
-        var img = U.el('img', 'poster'), fb = card.querySelector('.fallback');
+        var img = U.el('img', card.className.indexOf('iptv-live-card') !== -1 ? 'poster live-logo' : 'poster'), fb = host.querySelector('.fallback');
         img.style.visibility = 'hidden';
         img.onload = function () { img.style.visibility = ''; if (fb && fb.parentNode) { fb.parentNode.removeChild(fb); } };
         img.onerror = function () { if (img.parentNode) { img.parentNode.removeChild(img); } };
-        card.insertBefore(img, card.firstChild);
+        host.insertBefore(img, host.firstChild);
         U.deferImage(img, U.cardImage(src, 'landscape'));
     }
     function redrawGuideCards() {

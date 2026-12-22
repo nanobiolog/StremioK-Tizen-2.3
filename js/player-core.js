@@ -172,8 +172,10 @@ var PlayerParts = {};
     // (paused); a stop, a leave or a jump always saves.
     var _savedSig = '';
     function saveProgress(fromTicker) {
-        if (!S.ctx || !S.dur || S.isLive || S.ctx.trailer || S.ctx.private || isNotice()) { return; }   // (a notice clip, private viewing: nothing saved, nothing removed)
-        var sig = progressKey(S.ctx) + '|' + Math.floor(S.cur) + '|' + Math.floor(S.dur);
+        var vod = isVodCtx(S.ctx);
+        if (!S.ctx || S.isLive || (!S.dur && !(vod && S.cur >= 15)) || S.ctx.trailer || S.ctx.private || isNotice()) { return; }   // (a notice clip, private viewing: nothing saved, nothing removed)
+        var dur = (S.dur && S.dur > 0 && isFinite(S.dur)) ? S.dur : 0;
+        var sig = progressKey(S.ctx) + '|' + Math.floor(S.cur) + '|' + Math.floor(dur);
         if (fromTicker && sig === _savedSig) { return; }
         _savedSig = sig;
         // Past the credits the episode is watched: its entry was removed and the next one
@@ -182,13 +184,13 @@ var PlayerParts = {};
         var all = progressAll();
         var k = progressKey(S.ctx);
         var added = all[k] && all[k].added;   // put there with "Add to Continue Watching"
-        if (S.cur / S.dur > 0.95) {
+        if (dur > 0 && S.cur / dur > 0.95) {
             delete all[k];
         } else if (S.cur < 5) {
             if (!added) { delete all[k]; }        // an added title stays until it's finished
         } else {
             all[k] = { id: S.ctx.id, type: S.ctx.type, name: S.ctx.name, poster: S.ctx.poster, background: S.ctx.background, parent: S.ctx.parent,
-                       position: Math.floor(S.cur), duration: Math.floor(S.dur), updated: Date.now(),
+                       position: Math.floor(S.cur), duration: Math.floor(dur), updated: Date.now(),
                        url: (S.ctx._nativeTorrent || S.ctx._phoneTorrent) ? undefined : (S.ctx.yt || S.ctx.url), torrent: (S.ctx._nativeTorrent || S.ctx._phoneTorrent) ? { infoHash: S.ctx.stream.infoHash, fileIdx: S.ctx.stream.fileIdx, sources: S.ctx.stream.sources, _torrentAllowLocal: S.ctx.stream._torrentAllowLocal } : undefined, headers: S.ctx._headers,   // the exact stream, to resume it directly (YouTube: its page)
                        fileHints: (P.fileHints && P.fileHints(S.ctx.subExtra)) || undefined,   // (its file, for subtitles made for it)
                        added: added || undefined };
@@ -1052,7 +1054,16 @@ var PlayerParts = {};
         if (_ticker) { clearInterval(_ticker); }
         _ticker = setInterval(function () {
             if (inBackground()) { return; }   // (saved on the way there; nothing to watch until it's back)
-            if (useAV) { try { S.cur = avplay.getCurrentTime() / 1000; } catch (e) {} onProgress(); checkStall(); }
+            if (useAV) {
+                try { S.cur = avplay.getCurrentTime() / 1000; } catch (e) {}
+                if (!(S.dur > 0)) {
+                    try {
+                        var lateDur = avplay.getDuration() / 1000;
+                        if (lateDur > 0 && isFinite(lateDur)) { S.dur = lateDur; markLiveFromDuration(); }
+                    } catch (eD) {}
+                }
+                onProgress(); checkStall();
+            }
             saveProgress(true);
         }, 5000);
     }
