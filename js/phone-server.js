@@ -349,27 +349,39 @@ var PhoneServer = (function () {
     }
 
     function adjustTvVolume(action) {
+        var ac = window.tizen && tizen.tvaudiocontrol;
+        if (!ac) {
+            if (typeof U !== 'undefined' && U.toast) { U.toast('TV audio API unavailable', 1600); }
+            return;
+        }
         try {
-            if (window.tizen && tizen.tvaudiocontrol) {
-                if (action === 'VOL_UP' || action === 'VOLUME_UP') {
-                    tizen.tvaudiocontrol.setVolumeUp();
-                    if (typeof U !== 'undefined' && U.toast) { U.toast('Volume: ' + tizen.tvaudiocontrol.getVolume(), 1200); }
-                    return;
-                }
-                if (action === 'VOL_DOWN' || action === 'VOLUME_DOWN') {
-                    tizen.tvaudiocontrol.setVolumeDown();
-                    if (typeof U !== 'undefined' && U.toast) { U.toast('Volume: ' + tizen.tvaudiocontrol.getVolume(), 1200); }
-                    return;
-                }
-                if (action === 'MUTE') {
-                    var nextMute = !tizen.tvaudiocontrol.isMute();
-                    tizen.tvaudiocontrol.setMute(nextMute);
-                    if (typeof U !== 'undefined' && U.toast) { U.toast(nextMute ? 'Muted' : 'Unmuted', 1200); }
-                    return;
-                }
+            if (action === 'VOL_UP' || action === 'VOLUME_UP') {
+                if (ac.setVolumeUp) { ac.setVolumeUp(); }
+                else { ac.setVolume(Math.min(100, (ac.getVolume ? ac.getVolume() : 0) + 1)); }
+                var vUp = '';
+                try { if (ac.getVolume) { vUp = ': ' + ac.getVolume(); } } catch (e1) {}
+                if (typeof U !== 'undefined' && U.toast) { U.toast('Volume' + vUp, 1200); }
+                return;
             }
-        } catch (e) {}
-        if (typeof U !== 'undefined' && U.toast) { U.toast('TV volume unavailable', 1400); }
+            if (action === 'VOL_DOWN' || action === 'VOLUME_DOWN') {
+                if (ac.setVolumeDown) { ac.setVolumeDown(); }
+                else { ac.setVolume(Math.max(0, (ac.getVolume ? ac.getVolume() : 0) - 1)); }
+                var vDn = '';
+                try { if (ac.getVolume) { vDn = ': ' + ac.getVolume(); } } catch (e2) {}
+                if (typeof U !== 'undefined' && U.toast) { U.toast('Volume' + vDn, 1200); }
+                return;
+            }
+            if (action === 'MUTE') {
+                var nextMute = !ac.isMute();
+                ac.setMute(nextMute);
+                if (typeof U !== 'undefined' && U.toast) { U.toast(nextMute ? 'Muted' : 'Unmuted', 1200); }
+                return;
+            }
+        } catch (e) {
+            if (typeof U !== 'undefined' && U.toast) {
+                U.toast('Volume error: ' + ((e && (e.name || e.message)) || 'denied'), 2200);
+            }
+        }
     }
 
     var _activeInputEl = null;
