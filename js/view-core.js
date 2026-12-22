@@ -622,6 +622,19 @@ var ViewParts = {};
             img.onload = function () {
                 img.__failedPosterSrc = '';
                 img.style.display = '';
+                if ((isLiveCard || isVodCard) && img.naturalWidth > 0 && img.naturalHeight > 0) {
+                    var sw = mediaHost.clientWidth || (isVodCard ? 266 : 338);
+                    var sh = mediaHost.clientHeight || (isVodCard ? 399 : 190);
+                    var imgR = img.naturalWidth / img.naturalHeight;
+                    var boxR = sw / sh;
+                    if (imgR >= boxR) {
+                        img.style.width = '100%';
+                        img.style.height = 'auto';
+                    } else {
+                        img.style.width = 'auto';
+                        img.style.height = '100%';
+                    }
+                }
                 var fb = mediaHost.querySelector('.fallback');
                 if (fb && fb.parentNode) { fb.parentNode.removeChild(fb); }
             };
