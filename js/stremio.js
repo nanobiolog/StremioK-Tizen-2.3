@@ -2115,26 +2115,47 @@ var Stremio = (function () {
         }, function () { return null; });
     }
 
-    var _posterVoteQueue = [], _posterVoteActive = 0, _posterVoteInflight = {};
+    var _posterVoteQueue = [], _posterVoteActive = 0, _posterVoteInflight = {}, _posterVoteTried = {};
+    var POSTER_VOTE_RETRY_MS = 10 * 60 * 1000;
+    function fetchVoteWithFallback(job) {
+        var step = Promise.resolve(cachedRatings(job.id));
+        if (omdbKey()) {
+            step = step.then(function (r) {
+                if (r && r.imdb > 0 && r.imdbVotes !== null) { return r; }
+                return omdbTitleData(job.id, null).then(function () { return cachedRatings(job.id); }, function () { return cachedRatings(job.id); });
+            });
+        }
+        if (getIntegrations().mdblist) {
+            step = step.then(function (r) {
+                if (r && r.imdb > 0 && r.imdbVotes !== null) { return r; }
+                return mdblistTitleData(job.type, job.id, null).then(function () { return cachedRatings(job.id); }, function () { return cachedRatings(job.id); });
+            });
+        }
+        if (tmdbKey()) {
+            step = step.then(function (r) {
+                if (r && (r.imdbVotes !== null || r.tmdbVotes !== null)) { return r; }
+                return tmdbTurkishMeta(job.type, job.id, null, job.tmdbId).then(function () { return cachedRatings(job.id); }, function () { return cachedRatings(job.id); });
+            });
+        }
+        return step;
+    }
     function pumpPosterVotes() {
-        while (_posterVoteActive < 2 && _posterVoteQueue.length) {
+        while (_posterVoteActive < 4 && _posterVoteQueue.length) {
             (function (job) {
                 _posterVoteActive++;
-                var req = omdbKey()
-                    ? omdbTitleData(job.id, null)
-                    : (getIntegrations().mdblist
-                        ? mdblistTitleData(job.type, job.id, null)
-                        : (tmdbKey() ? tmdbTurkishMeta(job.type, job.id, null, job.tmdbId).then(function () { return cachedRatings(job.id); }) : Promise.resolve(null)));
-                req.then(function () {
-                    var res = cachedRatings(job.id);
+                fetchVoteWithFallback(job).then(function (res) {
+                    if (!res || (!(res.imdb > 0) && res.imdbVotes === null && res.tmdbVotes === null)) {
+                        _posterVoteTried[job.id] = Date.now();
+                    }
                     _posterVoteActive--;
                     delete _posterVoteInflight[job.id];
-                    job.cbs.forEach(function (cb) { try { cb(res); } catch (e) {} });
+                    job.cbs.forEach(function (cb) { try { cb(res || cachedRatings(job.id)); } catch (e) {} });
                     pumpPosterVotes();
                 }, function () {
+                    _posterVoteTried[job.id] = Date.now();
                     _posterVoteActive--;
                     delete _posterVoteInflight[job.id];
-                    job.cbs.forEach(function (cb) { try { cb(null); } catch (e) {} });
+                    job.cbs.forEach(function (cb) { try { cb(cachedRatings(job.id)); } catch (e) {} });
                     pumpPosterVotes();
                 });
             }(_posterVoteQueue.shift()));
@@ -2143,8 +2164,10 @@ var Stremio = (function () {
     function fetchPosterImdb(type, imdbId, tmdbIdHint) {
         if (!imdbId || !/^tt\d+$/.test('' + imdbId)) { return Promise.resolve(null); }
         var cached = cachedRatings(imdbId);
-        if (cached && (cached.imdbVotes !== null || cached.tmdbVotes !== null)) { return Promise.resolve(cached); }
-        if (!omdbKey() && !getIntegrations().mdblist && !tmdbKey()) { return Promise.resolve(null); }
+        if (cached && cached.imdb > 0 && (cached.imdbVotes !== null || cached.tmdbVotes !== null)) { return Promise.resolve(cached); }
+        if (!omdbKey() && !getIntegrations().mdblist && !tmdbKey()) { return Promise.resolve(cached || null); }
+        var lastTried = _posterVoteTried[imdbId] || 0;
+        if (lastTried && Date.now() - lastTried < POSTER_VOTE_RETRY_MS) { return Promise.resolve(cached || null); }
         return new Promise(function (resolve) {
             if (_posterVoteInflight[imdbId]) { _posterVoteInflight[imdbId].cbs.push(resolve); return; }
             var job = { type: type, id: imdbId, tmdbId: tmdbIdHint, cbs: [resolve] };

@@ -633,7 +633,8 @@ var ViewParts = {};
         if (Stremio.getPrefs().posterRatings && (kind === 'movie' || kind === 'series')) {
             (function (card, item, itemType) {
                 var minVotes = Stremio.MIN_RATING_VOTES || 3000;
-                var catScore = parseFloat(item.imdbRating);
+                var rawScore = item.imdbRating !== undefined && item.imdbRating !== null ? ('' + item.imdbRating).replace(',', '.') : '';
+                var catScore = parseFloat(rawScore);
                 if (!(catScore > 0 && catScore <= 10)) { catScore = 0; }
                 var catVotes = Stremio.parseVotes ? Stremio.parseVotes(item.imdbVotes || item.votes || item.vote_count || item.voteCount) : null;
                 function paintPosterImdb(score, votes) {
@@ -643,20 +644,25 @@ var ViewParts = {};
                     if (votes !== null && votes !== undefined && votes < minVotes) { return; }
                     card.appendChild(U.el('div', 'card-rating', 'IMDb ' + score.toFixed(1)));
                 }
+                var isImdbId = /^tt\d+$/.test('' + (item.id || ''));
                 var cachedR = Stremio.cachedRatings ? Stremio.cachedRatings(item.id) : null;
-                if (cachedR) {
-                    var cv = cachedR.imdbVotes !== null && cachedR.imdbVotes !== undefined ? cachedR.imdbVotes : cachedR.tmdbVotes;
-                    paintPosterImdb(cachedR.imdb > 0 ? cachedR.imdb : catScore, cv !== null && cv !== undefined ? cv : catVotes);
-                } else if (catVotes !== null) {
-                    paintPosterImdb(catScore, catVotes);
-                } else if (catScore > 0 && Stremio.hasVotesApi && Stremio.hasVotesApi() && /^tt\d+$/.test('' + (item.id || ''))) {
+                var cScore = (cachedR && cachedR.imdb > 0) ? cachedR.imdb : catScore;
+                var cVotes = cachedR
+                    ? (cachedR.imdbVotes !== null && cachedR.imdbVotes !== undefined ? cachedR.imdbVotes : cachedR.tmdbVotes)
+                    : catVotes;
+                if (cVotes === null || cVotes === undefined) { cVotes = catVotes; }
+                // Paint immediately with best known IMDb score (hidden if known votes < minVotes)
+                if (cScore > 0) { paintPosterImdb(cScore, cVotes); }
+                // Fetch missing IMDb score or missing vote count in the background (even when catScore is 0)
+                var needImdb = !(cachedR && cachedR.imdb > 0);
+                var needVotes = cVotes === null || cVotes === undefined;
+                if (isImdbId && Stremio.hasVotesApi && Stremio.hasVotesApi() && (needImdb || needVotes)) {
                     Stremio.fetchPosterImdb(itemType, item.id, item.moviedb_id).then(function (r) {
                         if (!r) { return; }
-                        var rv = r.imdbVotes !== null && r.imdbVotes !== undefined ? r.imdbVotes : r.tmdbVotes;
-                        paintPosterImdb(r.imdb > 0 ? r.imdb : catScore, rv);
+                        var rv = r.imdbVotes !== null && r.imdbVotes !== undefined ? r.imdbVotes : (r.tmdbVotes !== null && r.tmdbVotes !== undefined ? r.tmdbVotes : catVotes);
+                        var rs = r.imdb > 0 ? r.imdb : catScore;
+                        if (rs > 0) { paintPosterImdb(rs, rv); }
                     }, function () {});
-                } else if (catScore > 0) {
-                    paintPosterImdb(catScore, null);
                 }
             }(c, meta, kind));
         }
