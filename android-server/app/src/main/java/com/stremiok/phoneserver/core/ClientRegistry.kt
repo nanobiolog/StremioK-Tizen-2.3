@@ -111,6 +111,19 @@ class ClientRegistry(
         )
     }
 
+    fun enqueueSetKeys(tmdb: String, mdblist: String, omdb: String): Boolean {
+        val target = selectedOrLatest() ?: return false
+        enqueueCommand(
+            target.clientId,
+            JSONObject()
+                .put("type", "set_keys")
+                .put("tmdb", tmdb.trim())
+                .put("mdblist", mdblist.trim())
+                .put("omdb", omdb.trim())
+        )
+        return true
+    }
+
     fun listActive(): List<TvClientInfo> {
         pruneStale()
         return clients.values

@@ -154,6 +154,12 @@ class TorrentServerService : Service() {
             clientRegistry = clientRegistry,
             onStateChanged = {
                 stateThreadHandler.post {
+                    if (settingsStore.hasPendingKeysPush() && clientRegistry.selectedOrLatest() != null) {
+                        val c = settingsStore.load()
+                        if (clientRegistry.enqueueSetKeys(c.tmdbKey, c.mdblistKey, c.omdbKey)) {
+                            settingsStore.setPendingKeysPush(false)
+                        }
+                    }
                     updateLocksForActivity()
                     notifyListeners()
                     updateNotification(force = false)
@@ -313,6 +319,19 @@ class TorrentServerService : Service() {
 
     fun sendToastToSelectedTv(message: String) {
         clientRegistry.enqueueToastForSelected(message)
+    }
+
+    fun sendKeysToTv(tmdb: String, mdblist: String, omdb: String): Boolean {
+        val next = settingsStore.load().copy(
+            tmdbKey = tmdb.trim(),
+            mdblistKey = mdblist.trim(),
+            omdbKey = omdb.trim()
+        )
+        settingsStore.save(next)
+        val queued = clientRegistry.enqueueSetKeys(next.tmdbKey, next.mdblistKey, next.omdbKey)
+        settingsStore.setPendingKeysPush(!queued)
+        notifyListeners()
+        return queued
     }
 
     fun stopActiveStream() {

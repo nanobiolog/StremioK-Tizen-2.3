@@ -156,6 +156,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "Önbellek temizlendi (${NetUtils.formatBytes(freed)})", Toast.LENGTH_SHORT).show()
         }
         binding.btnBatteryOpt.setOnClickListener { openBatteryOptimizationSettings() }
+        binding.btnApiKeys.setOnClickListener { showApiKeysDialog() }
     }
 
     private fun bindServerService() {
@@ -333,6 +334,10 @@ class MainActivity : AppCompatActivity() {
         binding.switchAutoClean.isChecked = state.settings.autoCleanCache
         suppressControls = false
         binding.btnClearCache.text = "Önbellek (${NetUtils.formatBytes(state.cacheBytes)})"
+        val tmdbSt = if (state.settings.tmdbKey.isNotBlank()) "TMDB ✓" else "TMDB —"
+        val mdbSt = if (state.settings.mdblistKey.isNotBlank()) "MDBList ✓" else "MDBList —"
+        val omdbSt = if (state.settings.omdbKey.isNotBlank()) "OMDb ✓" else "OMDb —"
+        binding.tvKeysStatus.text = "$tmdbSt · $mdbSt · $omdbSt"
     }
 
     private fun showTvPickerDialog() {
@@ -381,6 +386,58 @@ class MainActivity : AppCompatActivity() {
                     .show()
             }
         }
+    }
+
+    private fun showApiKeysDialog() {
+        val cfg = settingsStore.load()
+        val pad = (18 * resources.displayMetrics.density).toInt()
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val etTmdb = EditText(this).apply {
+            hint = "TMDB API Key"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setText(cfg.tmdbKey)
+        }
+        val etMdb = EditText(this).apply {
+            hint = "MDBList API Key"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setText(cfg.mdblistKey)
+        }
+        val etOmdb = EditText(this).apply {
+            hint = "OMDb API Key (isteğe bağlı)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            setText(cfg.omdbKey)
+        }
+        box.addView(etTmdb)
+        box.addView(etMdb)
+        box.addView(etOmdb)
+
+        AlertDialog.Builder(this)
+            .setTitle("TV API Anahtarları")
+            .setMessage("Anahtarlar telefonda saklanır ve yerel ağ üzerinden TV uygulamasına gönderilir:")
+            .setView(box)
+            .setPositiveButton("Kaydet ve TV’ye Gönder") { _, _ ->
+                val tmdb = etTmdb.text.toString().trim()
+                val mdb = etMdb.text.toString().trim()
+                val omdb = etOmdb.text.toString().trim()
+                val svc = serverService
+                if (svc != null) {
+                    val sent = svc.sendKeysToTv(tmdb, mdb, omdb)
+                    Toast.makeText(
+                        this,
+                        if (sent) "Anahtarlar kaydedildi ve TV’ye gönderildi" else "Kaydedildi — TV bağlanınca otomatik gönderilecek",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    settingsStore.save(cfg.copy(tmdbKey = tmdb, mdblistKey = mdb, omdbKey = omdb))
+                    settingsStore.setPendingKeysPush(true)
+                    Toast.makeText(this, "Kaydedildi — sunucu açılınca TV’ye gönderilecek", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("İptal", null)
+            .show()
     }
 
     private fun showManualTvDialog() {

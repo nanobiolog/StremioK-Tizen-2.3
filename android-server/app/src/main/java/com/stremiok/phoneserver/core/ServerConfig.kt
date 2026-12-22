@@ -98,7 +98,10 @@ data class AppSettings(
     val readAheadMb: Int = 0,     // 0 = use profile default
     val selectedClientId: String = "",
     val selectedTvIp: String = "",
-    val selectedTvName: String = ""
+    val selectedTvName: String = "",
+    val tmdbKey: String = "",
+    val mdblistKey: String = "",
+    val omdbKey: String = ""
 ) {
     companion object {
         const val DEFAULT_PORT = 18420
@@ -120,7 +123,10 @@ class SettingsStore(context: Context) {
         readAheadMb = 0,
         selectedClientId = prefs.getString("selected_client_id", "") ?: "",
         selectedTvIp = prefs.getString("selected_tv_ip", "") ?: "",
-        selectedTvName = prefs.getString("selected_tv_name", "") ?: ""
+        selectedTvName = prefs.getString("selected_tv_name", "") ?: "",
+        tmdbKey = prefs.getString("tmdb_key", "") ?: "",
+        mdblistKey = prefs.getString("mdblist_key", "") ?: "",
+        omdbKey = prefs.getString("omdb_key", "") ?: ""
     )
 
     fun save(settings: AppSettings) {
@@ -135,7 +141,15 @@ class SettingsStore(context: Context) {
             .putString("selected_client_id", settings.selectedClientId)
             .putString("selected_tv_ip", settings.selectedTvIp)
             .putString("selected_tv_name", settings.selectedTvName)
+            .putString("tmdb_key", settings.tmdbKey)
+            .putString("mdblist_key", settings.mdblistKey)
+            .putString("omdb_key", settings.omdbKey)
             .apply()
+    }
+
+    fun hasPendingKeysPush(): Boolean = prefs.getBoolean("pending_keys_push", false)
+    fun setPendingKeysPush(pending: Boolean) {
+        prefs.edit().putBoolean("pending_keys_push", pending).apply()
     }
 
     fun serverId(): String {

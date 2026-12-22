@@ -314,6 +314,17 @@ var PhoneServer = (function () {
             Player.exit();
         } else if (cmd.type === 'switch_lower_quality') {
             emitThermalSwitch({ tempC: cmd.tempC || 0, message: cmd.message || '' });
+        } else if (cmd.type === 'set_keys') {
+            if (typeof Stremio !== 'undefined' && Stremio.setIntegration) {
+                var applied = [];
+                if (typeof cmd.tmdb === 'string') { Stremio.setIntegration('tmdb', cmd.tmdb.replace(/^\s+|\s+$/g, '')); if (cmd.tmdb.replace(/^\s+|\s+$/g, '')) { applied.push('TMDB'); } }
+                if (typeof cmd.mdblist === 'string') { Stremio.setIntegration('mdblist', cmd.mdblist.replace(/^\s+|\s+$/g, '')); if (cmd.mdblist.replace(/^\s+|\s+$/g, '')) { applied.push('MDBList'); } }
+                if (typeof cmd.omdb === 'string') { Stremio.setIntegration('omdb', cmd.omdb.replace(/^\s+|\s+$/g, '')); if (cmd.omdb.replace(/^\s+|\s+$/g, '')) { applied.push('OMDb'); } }
+                if (typeof U !== 'undefined' && U.toast) {
+                    U.toast(applied.length ? ('Telefondan API anahtarları kaydedildi: ' + applied.join(', ')) : 'API anahtarları güncellendi', 4000);
+                }
+                if (typeof ViewParts !== 'undefined' && ViewParts.markHomeDirty) { ViewParts.markHomeDirty(); }
+            }
         }
     }
 

@@ -15,3 +15,6 @@ signature1.xml
 signature2.xml
 native/engine-bundle.h
 native/trust-anchors.h
+
+# Local personal API keys seed (never commit)
+js/local-keys.js
