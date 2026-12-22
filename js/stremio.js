@@ -636,7 +636,17 @@ var Stremio = (function () {
             typePrefix: 'Tür:  ', catPrefix: 'Katalog:  ', searchPh: 'Ara', personSearchPh: 'İsim ara',
             all: 'Tümü', genre: 'Tür', year: 'Yıl', clear: 'Temizle', retry: 'Tekrar dene',
             langTitle: 'Dil / Language', langSub: 'Arayüz ve metadata dili (TMDB, katalog başlıkları)',
-            langPick: 'Uygulama dilini seçin', backHint: 'Geri: filtrelere dön'
+            langPick: 'Uygulama dilini seçin', backHint: 'Geri: filtrelere dön',
+            iptvUnavailable: 'IPTV modülü kullanılamıyor.',
+            iptvNoPlaylist: 'Henüz IPTV listesi eklenmedi. Ayarlar → IPTV bölümünden kendi M3U veya Xtream Codes adresinizi girin.',
+            iptvOpenSettings: 'IPTV Ayarlarını Aç',
+            iptvLoading: 'IPTV listeniz yükleniyor…',
+            iptvNoChannels: 'Henüz kanal yüklenmedi. Durumu görmek veya kendi M3U / Xtream Codes adresinizi girmek için Ayarlar → IPTV bölümünü açın.',
+            iptvFavs: '★ IPTV Favorileri', iptvLive: 'Canlı TV', iptvMovies: 'IPTV Filmleri', iptvSeries: 'IPTV Dizileri', iptvSports: 'Spor', iptvRadio: 'Radyo',
+            iptvSettingsSub: 'Kendi M3U veya Xtream Codes listelerinizi ekleyin (Canlı TV, film ve dizi)',
+            iptvSettingsCount: ' liste · Canlı TV, film ve dizi',
+            iptvContentSub: 'M3U ve Xtream Codes listeleri (Canlı TV, VOD film ve dizi)',
+            clearRecent: 'Son aramaları temizle', clearRecentConfirm: 'Tüm son aramalar silinsin mi?', clearRecentDone: 'Son aramalar temizlendi'
         },
         en: {
             home: 'Home', iptv: 'IPTV', library: 'Library', calendar: 'Calendar', local: 'Local',
@@ -645,7 +655,17 @@ var Stremio = (function () {
             typePrefix: 'Type:  ', catPrefix: 'Catalog:  ', searchPh: 'Search', personSearchPh: 'Search people',
             all: 'All', genre: 'Genre', year: 'Year', clear: 'Clear', retry: 'Try again',
             langTitle: 'Language', langSub: 'Interface and metadata language (TMDB, catalog labels)',
-            langPick: 'Choose app language', backHint: 'Back: return to filters'
+            langPick: 'Choose app language', backHint: 'Back: return to filters',
+            iptvUnavailable: 'IPTV module unavailable.',
+            iptvNoPlaylist: 'No IPTV playlist added yet. Enter your own M3U or Xtream Codes URL in Settings → IPTV.',
+            iptvOpenSettings: 'Open IPTV Settings',
+            iptvLoading: 'Loading your IPTV playlist…',
+            iptvNoChannels: 'No channels loaded yet. Open Settings → IPTV to check status or enter your own M3U / Xtream Codes URL.',
+            iptvFavs: '★ IPTV Favorites', iptvLive: 'Live TV', iptvMovies: 'IPTV Movies', iptvSeries: 'IPTV Series', iptvSports: 'Sports', iptvRadio: 'Radio',
+            iptvSettingsSub: 'Add your own M3U or Xtream Codes playlists (Live TV, movies & series)',
+            iptvSettingsCount: ' playlist(s) · Live TV, movies & series',
+            iptvContentSub: 'M3U & Xtream Codes playlists (Live TV, VOD movies & series)',
+            clearRecent: 'Clear recent searches', clearRecentConfirm: 'Clear all recent searches?', clearRecentDone: 'Recent searches cleared'
         },
         de: {
             home: 'Startseite', iptv: 'IPTV', library: 'Mediathek', calendar: 'Kalender', local: 'Lokal',
@@ -654,7 +674,17 @@ var Stremio = (function () {
             typePrefix: 'Typ:  ', catPrefix: 'Katalog:  ', searchPh: 'Suchen', personSearchPh: 'Person suchen',
             all: 'Alle', genre: 'Genre', year: 'Jahr', clear: 'Löschen', retry: 'Erneut versuchen',
             langTitle: 'Sprache', langSub: 'Oberflächen- und Metadatensprache (TMDB, Kataloge)',
-            langPick: 'Sprache wählen', backHint: 'Zurück: zu den Filtern'
+            langPick: 'Sprache wählen', backHint: 'Zurück: zu den Filtern',
+            iptvUnavailable: 'IPTV-Modul nicht verfügbar.',
+            iptvNoPlaylist: 'Noch keine IPTV-Wiedergabeliste hinzugefügt. Gib deine eigene M3U- oder Xtream-Codes-URL unter Einstellungen → IPTV ein.',
+            iptvOpenSettings: 'IPTV-Einstellungen öffnen',
+            iptvLoading: 'IPTV-Wiedergabeliste wird geladen…',
+            iptvNoChannels: 'Noch keine Kanäle geladen. Öffne Einstellungen → IPTV, um den Status zu prüfen oder deine M3U- / Xtream-Codes-URL einzugeben.',
+            iptvFavs: '★ IPTV-Favoriten', iptvLive: 'Live-TV', iptvMovies: 'IPTV-Filme', iptvSeries: 'IPTV-Serien', iptvSports: 'Sport', iptvRadio: 'Radio',
+            iptvSettingsSub: 'Eigene M3U- oder Xtream-Codes-Listen hinzufügen (Live-TV, Filme & Serien)',
+            iptvSettingsCount: ' Liste(n) · Live-TV, Filme & Serien',
+            iptvContentSub: 'M3U- & Xtream-Codes-Listen (Live-TV, VOD-Filme & Serien)',
+            clearRecent: 'Letzte Suchen löschen', clearRecentConfirm: 'Alle letzten Suchen löschen?', clearRecentDone: 'Letzte Suchen gelöscht'
         },
         fr: {
             home: 'Accueil', iptv: 'IPTV', library: 'Bibliothèque', calendar: 'Calendrier', local: 'Local',
@@ -663,7 +693,17 @@ var Stremio = (function () {
             typePrefix: 'Type :  ', catPrefix: 'Catalogue :  ', searchPh: 'Rechercher', personSearchPh: 'Chercher un nom',
             all: 'Tous', genre: 'Genre', year: 'Année', clear: 'Effacer', retry: 'Réessayer',
             langTitle: 'Langue', langSub: 'Langue de l’interface et des métadonnées (TMDB)',
-            langPick: 'Choisissez la langue', backHint: 'Retour : filtres'
+            langPick: 'Choisissez la langue', backHint: 'Retour : filtres',
+            iptvUnavailable: 'Module IPTV indisponible.',
+            iptvNoPlaylist: 'Aucune liste IPTV ajoutée. Saisissez votre propre URL M3U ou Xtream Codes dans Paramètres → IPTV.',
+            iptvOpenSettings: 'Ouvrir les paramètres IPTV',
+            iptvLoading: 'Chargement de votre liste IPTV…',
+            iptvNoChannels: 'Aucune chaîne chargée. Ouvrez Paramètres → IPTV pour vérifier l’état ou saisir votre URL M3U / Xtream Codes.',
+            iptvFavs: '★ Favoris IPTV', iptvLive: 'TV en direct', iptvMovies: 'Films IPTV', iptvSeries: 'Séries IPTV', iptvSports: 'Sports', iptvRadio: 'Radio',
+            iptvSettingsSub: 'Ajoutez vos propres listes M3U ou Xtream Codes (TV en direct, films et séries)',
+            iptvSettingsCount: ' liste(s) · TV en direct, films et séries',
+            iptvContentSub: 'Listes M3U et Xtream Codes (TV en direct, films et séries VOD)',
+            clearRecent: 'Effacer les recherches récentes', clearRecentConfirm: 'Effacer toutes les recherches récentes ?', clearRecentDone: 'Recherches récentes effacées'
         },
         es: {
             home: 'Inicio', iptv: 'IPTV', library: 'Biblioteca', calendar: 'Calendario', local: 'Local',
@@ -672,7 +712,17 @@ var Stremio = (function () {
             typePrefix: 'Tipo:  ', catPrefix: 'Catálogo:  ', searchPh: 'Buscar', personSearchPh: 'Buscar persona',
             all: 'Todo', genre: 'Género', year: 'Año', clear: 'Limpiar', retry: 'Reintentar',
             langTitle: 'Idioma', langSub: 'Idioma de la interfaz y metadatos (TMDB)',
-            langPick: 'Elige el idioma', backHint: 'Atrás: volver a filtros'
+            langPick: 'Elige el idioma', backHint: 'Atrás: volver a filtros',
+            iptvUnavailable: 'Módulo IPTV no disponible.',
+            iptvNoPlaylist: 'Aún no hay lista IPTV. Introduce tu propia URL M3U o Xtream Codes en Ajustes → IPTV.',
+            iptvOpenSettings: 'Abrir ajustes de IPTV',
+            iptvLoading: 'Cargando tu lista IPTV…',
+            iptvNoChannels: 'Aún no se cargaron canales. Abre Ajustes → IPTV para revisar el estado o introducir tu URL M3U / Xtream Codes.',
+            iptvFavs: '★ Favoritos IPTV', iptvLive: 'TV en directo', iptvMovies: 'Películas IPTV', iptvSeries: 'Series IPTV', iptvSports: 'Deportes', iptvRadio: 'Radio',
+            iptvSettingsSub: 'Añade tus propias listas M3U o Xtream Codes (TV en directo, películas y series)',
+            iptvSettingsCount: ' lista(s) · TV en directo, películas y series',
+            iptvContentSub: 'Listas M3U y Xtream Codes (TV en directo, películas y series VOD)',
+            clearRecent: 'Borrar búsquedas recientes', clearRecentConfirm: '¿Borrar todas las búsquedas recientes?', clearRecentDone: 'Búsquedas recientes borradas'
         },
         ar: {
             home: 'الرئيسية', iptv: 'IPTV', library: 'المكتبة', calendar: 'التقويم', local: 'محلي',
@@ -681,7 +731,17 @@ var Stremio = (function () {
             typePrefix: 'النوع:  ', catPrefix: 'الفهرس:  ', searchPh: 'بحث', personSearchPh: 'بحث عن شخص',
             all: 'الكل', genre: 'التصنيف', year: 'السنة', clear: 'مسح', retry: 'إعادة المحاولة',
             langTitle: 'اللغة', langSub: 'لغة الواجهة والبيانات الوصفية (TMDB)',
-            langPick: 'اختر لغة التطبيق', backHint: 'رجوع: العودة للفلاتر'
+            langPick: 'اختر لغة التطبيق', backHint: 'رجوع: العودة للفلاتر',
+            iptvUnavailable: 'وحدة IPTV غير متوفرة.',
+            iptvNoPlaylist: 'لم تتم إضافة قائمة IPTV بعد. أدخل رابط M3U أو Xtream Codes الخاص بك في الإعدادات ← IPTV.',
+            iptvOpenSettings: 'فتح إعدادات IPTV',
+            iptvLoading: 'جارٍ تحميل قائمة IPTV…',
+            iptvNoChannels: 'لم يتم تحميل قنوات بعد. افتح الإعدادات ← IPTV للتحقق من الحالة أو إدخال رابط M3U / Xtream Codes الخاص بك.',
+            iptvFavs: '★ مفضلات IPTV', iptvLive: 'بث مباشر', iptvMovies: 'أفلام IPTV', iptvSeries: 'مسلسلات IPTV', iptvSports: 'رياضة', iptvRadio: 'راديو',
+            iptvSettingsSub: 'أضف قوائم M3U أو Xtream Codes الخاصة بك (بث مباشر وأفلام ومسلسلات)',
+            iptvSettingsCount: ' قائمة · بث مباشر وأفلام ومسلسلات',
+            iptvContentSub: 'قوائم M3U وXtream Codes (بث مباشر وأفلام ومسلسلات)',
+            clearRecent: 'مسح عمليات البحث الأخيرة', clearRecentConfirm: 'هل تريد مسح جميع عمليات البحث الأخيرة؟', clearRecentDone: 'تم مسح عمليات البحث الأخيرة'
         }
     };
     var CAT_LABELS = {

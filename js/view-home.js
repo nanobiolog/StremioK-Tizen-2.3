@@ -1547,12 +1547,12 @@
     var _iptvLoadKick = false;
     function iptvRows(rows) {
         if (typeof IPTV === 'undefined' || !IPTV.channels) {
-            rows.appendChild(U.el('div', 'row-empty', 'IPTV module unavailable.'));
+            rows.appendChild(U.el('div', 'row-empty', Stremio.t('iptvUnavailable')));
             return;
         }
         if (!hasIptv()) {
-            rows.appendChild(U.el('div', 'row-empty', 'No IPTV playlist added yet. Enter your own M3U or Xtream Codes URL in Settings → IPTV.'));
-            var setupBtn = U.el('div', 'pill focusable', 'Open IPTV Settings');
+            rows.appendChild(U.el('div', 'row-empty', Stremio.t('iptvNoPlaylist')));
+            var setupBtn = U.el('div', 'pill focusable', Stremio.t('iptvOpenSettings'));
             setupBtn.style.marginLeft = '60px';
             setupBtn.style.display = 'inline-block';
             setupBtn.__onselect = function () { App.openSettings('iptv'); };
@@ -1562,7 +1562,7 @@
         var all = IPTV.channels() || [];
         if (!all.length) {
             if (IPTV.isReady && !IPTV.isReady()) {
-                rows.appendChild(U.el('div', 'row-empty', 'Loading your IPTV playlist…'));
+                rows.appendChild(U.el('div', 'row-empty', Stremio.t('iptvLoading')));
                 if (!_iptvLoadKick) {
                     _iptvLoadKick = true;
                     IPTV.load().then(function () {
@@ -1575,8 +1575,8 @@
                 }
                 return;
             }
-            rows.appendChild(U.el('div', 'row-empty', 'No channels loaded yet. Open Settings → IPTV to check your playlist status or enter your own M3U / Xtream Codes URL.'));
-            var btn = U.el('div', 'pill focusable', 'Open IPTV Settings');
+            rows.appendChild(U.el('div', 'row-empty', Stremio.t('iptvNoChannels')));
+            var btn = U.el('div', 'pill focusable', Stremio.t('iptvOpenSettings'));
             btn.style.marginLeft = '60px';
             btn.style.display = 'inline-block';
             btn.__onselect = function () { App.openSettings('iptv'); };
@@ -1603,12 +1603,12 @@
         var series = all.filter(function (c) { return !c.guideOnly && c.vodKind === 'series'; });
         var sports = all.filter(function (c) { return !c.guideOnly && !c.vodKind && c.type === 'sport'; });
         var radio = all.filter(function (c) { return !c.guideOnly && !c.vodKind && c.type === 'radio'; });
-        addIptvRow('★ IPTV Favorites', favs, 'tv');
-        addIptvRow('Live TV', live, 'tv');
-        addIptvRow('IPTV Movies', movies, 'movie');
-        addIptvRow('IPTV Series', series, 'series');
-        addIptvRow('Sports', sports, 'tv');
-        addIptvRow('Radio', radio, 'tv');
+        addIptvRow(Stremio.t('iptvFavs'), favs, 'tv');
+        addIptvRow(Stremio.t('iptvLive'), live, 'tv');
+        addIptvRow(Stremio.t('iptvMovies'), movies, 'movie');
+        addIptvRow(Stremio.t('iptvSeries'), series, 'series');
+        addIptvRow(Stremio.t('iptvSports'), sports, 'tv');
+        addIptvRow(Stremio.t('iptvRadio'), radio, 'tv');
         if (typeof U.requeueImages === 'function') { U.requeueImages(rows); }
     }
 

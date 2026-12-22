@@ -480,7 +480,7 @@
     var SETTINGS_GROUPS = {
         content: { title: 'İçerik', rows: [
             ['Eklentiler', 'Katalog, akış ve altyazı eklentileri', 'addons'],
-            ['IPTV', 'M3U & Xtream Codes playlists (Live TV, VOD movies & series)', 'iptv'],
+            ['IPTV', '', 'iptv'],
             ['Entegrasyonlar', 'API anahtarları (OMDb, TMDB, MDBList), nerede izlenir ülkesi', 'integrations'],
 
 
@@ -605,7 +605,7 @@
         var account = typeof StremioAccount !== 'undefined' && StremioAccount.profile();
         if (typeof IPTV !== 'undefined' && Stremio.iptvGetPlaylists) {
             var iptvCnt = Stremio.iptvGetPlaylists().length;
-            wrap.appendChild(sectionRow('IPTV', iptvCnt ? (iptvCnt + ' playlist(s) · Live TV, VOD movies & series') : 'Add M3U or Xtream Codes playlists (Live TV, movies & series)', 'iptv'));
+            wrap.appendChild(sectionRow('IPTV', iptvCnt ? (iptvCnt + Stremio.t('iptvSettingsCount')) : Stremio.t('iptvSettingsSub'), 'iptv'));
         }
         wrap.appendChild(sectionRow('Stremio hesabı', account ? 'Bağlı: ' + account.label : 'QR kod ile giriş yap · kitaplığınız ve hesap eklentileriniz bu TV’de', 'account'));
         wrap.appendChild(sectionRow('İçerik', 'Eklentiler, API anahtarları, akış uygulamaları ve yapılandırma dosyası içe aktarma', 'content'));
@@ -626,7 +626,7 @@
     function settingsGroup(wrap, key) {
         var g = SETTINGS_GROUPS[key];
         wrap.appendChild(U.el('h2', null, g.title));
-        g.rows.forEach(function (row) { wrap.appendChild(sectionRow(row[0], row[1], row[2])); });
+        g.rows.forEach(function (row) { wrap.appendChild(sectionRow(row[0], row[2] === 'iptv' ? Stremio.t('iptvContentSub') : row[1], row[2])); });
         if (key === 'diagnostics') {
             if (typeof YTPlay !== 'undefined' && YTPlay.installMode && YTPlay.installMode() === 'tizenbrew') { wrap.appendChild(U.el('div', 'hint', TIZENBREW_NOTE)); }
             // How StremioK was installed, and whether its YouTube service (channels, trailers) answers

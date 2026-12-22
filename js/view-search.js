@@ -146,12 +146,12 @@
             recent.appendChild(it);
         });
         if (list.length) {
-            var clr = U.el('div', 'recent-item recent-clear focusable', 'Clear recent searches');
+            var clr = U.el('div', 'recent-item recent-clear focusable', Stremio.t('clearRecent'));
             clr.__onselect = function () {
-                confirm('Clear all recent searches?', 'Clear', function () {
+                confirm(Stremio.t('clearRecentConfirm'), Stremio.t('clear'), function () {
                     clearSearchHistory();
                     renderRecent(0);
-                    U.toast('Recent searches cleared', 2000);
+                    U.toast(Stremio.t('clearRecentDone'), 2000);
                 });
             };
             recent.appendChild(clr);
