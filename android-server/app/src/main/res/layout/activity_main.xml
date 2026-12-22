@@ -500,7 +500,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:gravity="center"
-            android:text="Stremio Sunucu v1.0.0 · Kategoriler, afişler ve altyazılar TV istemcisinde yüklenir."
+            android:text="Stremio Sunucu v1.0.1 · Kategoriler, afişler ve altyazılar TV istemcisinde yüklenir."
             android:textColor="@color/text_muted"
             android:textSize="11sp" />
     </LinearLayout>

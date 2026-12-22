@@ -173,7 +173,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnManualTv.setOnClickListener { showManualTvDialog() }
         binding.btnToggleServer.post {
             if (!isFinishing && !isDestroyed) {
-                binding.tvFooterPort.text = "Stremio Sunucu v1.0.0 · Kategoriler, afişler ve altyazılar TV istemcisinde yüklenir."
+                binding.tvFooterPort.text = "Stremio Sunucu v1.0.1 · Kategoriler, afişler ve altyazılar TV istemcisinde yüklenir."
             }
         }
     }
