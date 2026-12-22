@@ -311,6 +311,8 @@ var App = (function () {
             if (timer) { clearTimeout(timer); }
             if (styled()) { U.mark('css'); } else if (why) { U.log('display', why); }
             actualStart();
+            var splash = document.getElementById('boot-splash');
+            if (splash && splash.parentNode) { splash.parentNode.removeChild(splash); }
         }
         function check() { if (styled()) { go(); } }
         if (styled()) { go(); return; }

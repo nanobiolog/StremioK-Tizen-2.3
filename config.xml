@@ -4,7 +4,7 @@
     <tizen:application id="StrTzEs5v1.StremioK" package="StrTzEs5v1" required_version="2.3"/>
     <content src="index.html"/>
     <feature name="http://tizen.org/feature/screen.size.all"/>
-    <icon src="icon.png"/>
+    <icon src="icon.png" width="117" height="117"/>
     <name>Stremio</name>
     <tizen:privilege name="http://tizen.org/privilege/internet"/>
     <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
