@@ -150,7 +150,7 @@
     // Home rows are reloaded when Home is (re)entered and they're older than this, so
     // catalogs that change on the addon side (a library, a watchlist) stay current even
     // though the TV keeps the app running for days.
-    var HOME_MAX_AGE = 15 * 60 * 1000;
+    var HOME_MAX_AGE = 3 * 24 * 60 * 60 * 1000;   // 3 days: instant open without reloading catalogs/IPTV every launch
     var _homeLoadedAt = 0;
     var _homeLoading = false;
     var _homeGeneration = 0;
@@ -233,7 +233,7 @@
         if (U.bigStore && !_homeSaveFailed) {
             U.bigStore.set(HOME_CACHE_KEY, { sig: sig, cats: cats }).then(function (ok) { if (ok === false) { _homeSaveFailed = true; } });
         }
-        U.store.set(HOME_SNAP_KEY, { sig: sig, cats: cats.slice(0, SNAP_ROWS).map(function (c) {
+        U.store.set(HOME_SNAP_KEY, { sig: sig, at: Date.now(), cats: cats.slice(0, SNAP_ROWS).map(function (c) {
             return copyCat(c, c.metas.slice(0, SNAP_CARDS).map(function (m) {
                 var o = { id: m.id, type: m.type, name: m.name };
                 SNAP_FIELDS.forEach(function (k) { if (m[k] != null) { o[k] = m[k]; } });
@@ -246,7 +246,7 @@
         if (!c || c.sig !== sig || !c.cats || !c.cats.length) { return false; }
         var snap = c.cats;
         _homeCatalogs = snap;
-        _homeLoadedAt = 0;   // shown now, refreshed right away in the background
+        _homeLoadedAt = c.at || 0;   // keep cache fresh for HOME_MAX_AGE (3 days) so reopening the app is instant
         if (U.bigStore) {
             U.bigStore.get(HOME_CACHE_KEY).then(function (full) {   // (the whole, unless fresh rows came first)
                 if (!full || full.sig !== sig || !full.cats || !full.cats.length || _homeCatalogs !== snap) { return; }
