@@ -10,7 +10,7 @@ var Views = (function (V) {
         settingsRoot: V.settingsRoot, settingsSection: V.settingsSection, backInSettings: V.backInSettings,
         // a screen left: its downloads still running (a title page's details, Discover's
         // pages, a search's rows) stopped
-        leaveScreen: function (name) { var f = { detail: V.leaveDetail, discover: V.leaveDiscover, search: V.leaveSearch }[name]; if (f) { f(); } }, backInLocal: V.backInLocal, setHomeTab: V.setHomeTab,
+        leaveScreen: function (name) { var f = { detail: V.leaveDetail, discover: V.leaveDiscover, search: V.leaveSearch }[name]; if (f) { f(); } }, backInLocal: V.backInLocal, backInDiscover: V.backInDiscover, setHomeTab: V.setHomeTab,
         renderLive: V.renderLive,
         renderSearch: V.renderSearch, searchFor: function (q) { V.searchFor(q); }, renderDiscover: V.renderDiscover, renderEntry: V.renderEntry, backInDetail: V.backInDetail,
         homeDirty: V.homeDirty, markHomeDirty: V.markHomeDirty, clearCatalogCache: V.clearCatalogCache, refreshHomeIfStale: V.refreshHomeIfStale, alertNewEpisodes: V.alertNewEpisodes, previewTiles: V.previewTiles, withShowInfo: V.withShowInfo,

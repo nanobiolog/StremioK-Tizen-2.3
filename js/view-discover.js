@@ -575,7 +575,25 @@
         _infoTimer = setTimeout(function () { _infoTimer = null; fillInfoBox(box, node.__meta); }, 120);
     });
 
+    // BACK from the poster grid jumps straight to the filter bar (Type, Catalog, Genre/Year,
+    // Search) so the user doesn't have to scroll back to the top; pressing BACK again moves
+    // on to the top menu (via app.js toTopMenu()).
+    function backInDiscover() {
+        var s = scr('discover');
+        if (!s || !_dv) { return false; }
+        var cur = Focus.current();
+        if (!cur || !s.contains(cur)) { return false; }
+        var bar = s.querySelector('.discover-bar');
+        var head = s.querySelector('.home-header');
+        if (!bar || bar.contains(cur) || (head && head.contains(cur))) { return false; }
+        var target = bar.querySelector('.focusable');
+        if (!target) { return false; }
+        Focus.setScope(s, target);
+        return true;
+    }
+
     // ----- published for the other parts (and js/views.js) -----
     V.renderDiscover = renderDiscover;
     V.leaveDiscover = leaveDiscover;
+    V.backInDiscover = backInDiscover;
 })(ViewParts);
