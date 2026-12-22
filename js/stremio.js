@@ -630,7 +630,7 @@ var Stremio = (function () {
     ];
     var UI_STRINGS = {
         tr: {
-            home: 'Ana Sayfa', library: 'Kitaplık', calendar: 'Takvim', local: 'Yerel',
+            home: 'Ana Sayfa', iptv: 'IPTV', library: 'Kitaplık', calendar: 'Takvim', local: 'Yerel',
             discover: 'Keşfet', search: 'Ara', settings: 'Ayarlar',
             movie: 'Filmler', series: 'Diziler', tv: 'IPTV', radio: 'Radyo', channel: 'Kanallar', people: 'Kişiler',
             typePrefix: 'Tür:  ', catPrefix: 'Katalog:  ', searchPh: 'Ara', personSearchPh: 'İsim ara',
@@ -639,7 +639,7 @@ var Stremio = (function () {
             langPick: 'Uygulama dilini seçin', backHint: 'Geri: filtrelere dön'
         },
         en: {
-            home: 'Home', library: 'Library', calendar: 'Calendar', local: 'Local',
+            home: 'Home', iptv: 'IPTV', library: 'Library', calendar: 'Calendar', local: 'Local',
             discover: 'Discover', search: 'Search', settings: 'Settings',
             movie: 'Movies', series: 'Series', tv: 'IPTV', radio: 'Radio', channel: 'Channels', people: 'People',
             typePrefix: 'Type:  ', catPrefix: 'Catalog:  ', searchPh: 'Search', personSearchPh: 'Search people',
@@ -648,7 +648,7 @@ var Stremio = (function () {
             langPick: 'Choose app language', backHint: 'Back: return to filters'
         },
         de: {
-            home: 'Startseite', library: 'Mediathek', calendar: 'Kalender', local: 'Lokal',
+            home: 'Startseite', iptv: 'IPTV', library: 'Mediathek', calendar: 'Kalender', local: 'Lokal',
             discover: 'Entdecken', search: 'Suche', settings: 'Einstellungen',
             movie: 'Filme', series: 'Serien', tv: 'IPTV', radio: 'Radio', channel: 'Kanäle', people: 'Personen',
             typePrefix: 'Typ:  ', catPrefix: 'Katalog:  ', searchPh: 'Suchen', personSearchPh: 'Person suchen',
@@ -657,7 +657,7 @@ var Stremio = (function () {
             langPick: 'Sprache wählen', backHint: 'Zurück: zu den Filtern'
         },
         fr: {
-            home: 'Accueil', library: 'Bibliothèque', calendar: 'Calendrier', local: 'Local',
+            home: 'Accueil', iptv: 'IPTV', library: 'Bibliothèque', calendar: 'Calendrier', local: 'Local',
             discover: 'Découvrir', search: 'Rechercher', settings: 'Paramètres',
             movie: 'Films', series: 'Séries', tv: 'IPTV', radio: 'Radio', channel: 'Chaînes', people: 'Personnes',
             typePrefix: 'Type :  ', catPrefix: 'Catalogue :  ', searchPh: 'Rechercher', personSearchPh: 'Chercher un nom',
@@ -666,7 +666,7 @@ var Stremio = (function () {
             langPick: 'Choisissez la langue', backHint: 'Retour : filtres'
         },
         es: {
-            home: 'Inicio', library: 'Biblioteca', calendar: 'Calendario', local: 'Local',
+            home: 'Inicio', iptv: 'IPTV', library: 'Biblioteca', calendar: 'Calendario', local: 'Local',
             discover: 'Explorar', search: 'Buscar', settings: 'Ajustes',
             movie: 'Películas', series: 'Series', tv: 'IPTV', radio: 'Radio', channel: 'Canales', people: 'Personas',
             typePrefix: 'Tipo:  ', catPrefix: 'Catálogo:  ', searchPh: 'Buscar', personSearchPh: 'Buscar persona',
@@ -675,7 +675,7 @@ var Stremio = (function () {
             langPick: 'Elige el idioma', backHint: 'Atrás: volver a filtros'
         },
         ar: {
-            home: 'الرئيسية', library: 'المكتبة', calendar: 'التقويم', local: 'محلي',
+            home: 'الرئيسية', iptv: 'IPTV', library: 'المكتبة', calendar: 'التقويم', local: 'محلي',
             discover: 'اكتشف', search: 'بحث', settings: 'الإعدادات',
             movie: 'أفلام', series: 'مسلسلات', tv: 'IPTV', radio: 'راديو', channel: 'القنوات', people: 'الأشخاص',
             typePrefix: 'النوع:  ', catPrefix: 'الفهرس:  ', searchPh: 'بحث', personSearchPh: 'بحث عن شخص',

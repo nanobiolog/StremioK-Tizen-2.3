@@ -480,6 +480,7 @@
     var SETTINGS_GROUPS = {
         content: { title: 'İçerik', rows: [
             ['Eklentiler', 'Katalog, akış ve altyazı eklentileri', 'addons'],
+            ['IPTV', 'M3U & Xtream Codes playlists (Live TV, VOD movies & series)', 'iptv'],
             ['Entegrasyonlar', 'API anahtarları (OMDb, TMDB, MDBList), nerede izlenir ülkesi', 'integrations'],
 
 
@@ -528,6 +529,7 @@
         s.appendChild(wrap);
         if (_settingsSection === 'account') { settingsAccount(wrap); }
         else if (_settingsSection === 'addons') { settingsAddons(wrap); }
+        else if (_settingsSection === 'iptv') { settingsIptv(wrap); }
         else if (_settingsSection === 'integrations') { settingsIntegrations(wrap); }
         else if (_settingsSection === 'audio') { settingsAudio(wrap); }
         else if (_settingsSection === 'phone') { settingsPhone(wrap); }
@@ -601,6 +603,10 @@
             wrap.appendChild(langRow);
         }
         var account = typeof StremioAccount !== 'undefined' && StremioAccount.profile();
+        if (typeof IPTV !== 'undefined' && Stremio.iptvGetPlaylists) {
+            var iptvCnt = Stremio.iptvGetPlaylists().length;
+            wrap.appendChild(sectionRow('IPTV', iptvCnt ? (iptvCnt + ' playlist(s) · Live TV, VOD movies & series') : 'Add M3U or Xtream Codes playlists (Live TV, movies & series)', 'iptv'));
+        }
         wrap.appendChild(sectionRow('Stremio hesabı', account ? 'Bağlı: ' + account.label : 'QR kod ile giriş yap · kitaplığınız ve hesap eklentileriniz bu TV’de', 'account'));
         wrap.appendChild(sectionRow('İçerik', 'Eklentiler, API anahtarları, akış uygulamaları ve yapılandırma dosyası içe aktarma', 'content'));
         wrap.appendChild(sectionRow('Oynatma', 'Ses ve altyazılar, kaynak sıralaması, akış kaynakları, formatlar', 'playback'));

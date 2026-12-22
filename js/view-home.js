@@ -22,11 +22,13 @@
     // Home-Feeds order/visibility. A tab only appears when it has content.
     var HOME_TABS = [
         { key: 'home', icon: '', label: 'Ana Sayfa' },
+        { key: 'iptv', icon: '📡', label: 'IPTV' },
         { key: 'library', icon: '', label: 'Kitaplık' },
         { key: 'calendar', icon: '📅', label: 'Takvim' },   // (coming up, and what you watched: see calendarRows)
         { key: 'local', icon: '💾', label: 'Yerel' }   // (a USB drive plugged in: see LocalMedia)
     ];
     function hasLocal() { return typeof LocalMedia !== 'undefined' && LocalMedia.present(); }
+    function hasIptv() { return typeof IPTV !== 'undefined' && IPTV.isEnabled && IPTV.isEnabled(); }
     // The top menu's order (Settings › Appearance › Menu): Watching first and Settings last, the
     // rest (the tabs, Discover, Search) in yours. A saved order is kept as far as it goes: an
     // item it doesn't have (one added since) goes after the one it usually follows, and one
@@ -73,7 +75,13 @@
 
     function availableTabs() {
         var hidden = Stremio.getPrefs().hiddenTabs || [];
-        return HOME_TABS.filter(function (t) { return t.key === 'home' || (hidden.indexOf(t.key) === -1 && (t.key !== 'local' || hasLocal())); });
+        return HOME_TABS.filter(function (t) {
+            if (t.key === 'home') { return true; }
+            if (hidden.indexOf(t.key) !== -1) { return false; }
+            if (t.key === 'local') { return hasLocal(); }
+            if (t.key === 'iptv') { return typeof IPTV !== 'undefined'; }
+            return true;
+        });
     }
 
     // YouTube's tab: StremioK's own YouTube catalogs (whatever type you gave one: "Podcasts"),
@@ -1232,7 +1240,7 @@
         // Rows for the active tab, from the once-per-session catalog cache. Catalog tabs
         // keep their built rows, so switching back doesn't rebuild every card; Continue
         // Watching is small and changes after every playback, so it's always rebuilt.
-        var rows = (_homeTab !== 'library' && _homeTab !== 'local' && _homeTab !== 'calendar') ? _tabRows[_homeTab] : null;
+        var rows = (_homeTab !== 'library' && _homeTab !== 'local' && _homeTab !== 'calendar' && _homeTab !== 'iptv') ? _tabRows[_homeTab] : null;
         if (_homeTab !== 'calendar' && _calCancel) { _calCancel.cancel(); _calCancel = null; }   // (its titles' details still coming: not wanted)
         if (rows) {
             s.appendChild(rows);
@@ -1242,6 +1250,8 @@
             s.appendChild(rows);
             if (_homeTab === 'home') {
                 dashboardRows(rows);
+            } else if (_homeTab === 'iptv') {
+                iptvRows(rows);
             } else if (_homeTab === 'library') {
                 libraryRows(rows, keep);
             } else if (_homeTab === 'local') {
@@ -1267,7 +1277,7 @@
         if (_homeCatalogs === null || homeStale() || _reloadOnly) { loadHomeCatalogs(); }
         // No title to focus yet: try again when the rows arrive (Continue Watching and a
         // tab with no catalogs have nothing coming, so focus simply stays on the pill).
-        _focusFirstCard = (firstCard && !landed && _homeLoading && _homeTab !== 'library' && _homeTab !== 'calendar') ? 'pending' : false;
+        _focusFirstCard = (firstCard && !landed && _homeLoading && _homeTab !== 'library' && _homeTab !== 'calendar' && _homeTab !== 'iptv') ? 'pending' : false;
         _renderedSig = tabSig();
         _renderedMenu = menuSig();
         if (s.querySelector('.rows .card')) { U.mark('firstCard'); }
@@ -1534,6 +1544,74 @@
         });
         return cats;
     }
+    var _iptvLoadKick = false;
+    function iptvRows(rows) {
+        if (typeof IPTV === 'undefined' || !IPTV.channels) {
+            rows.appendChild(U.el('div', 'row-empty', 'IPTV module unavailable.'));
+            return;
+        }
+        if (!hasIptv()) {
+            rows.appendChild(U.el('div', 'row-empty', 'No IPTV playlist added yet. Enter your own M3U or Xtream Codes URL in Settings → IPTV.'));
+            var setupBtn = U.el('div', 'pill focusable', 'Open IPTV Settings');
+            setupBtn.style.marginLeft = '60px';
+            setupBtn.style.display = 'inline-block';
+            setupBtn.__onselect = function () { App.openSettings('iptv'); };
+            rows.appendChild(setupBtn);
+            return;
+        }
+        var all = IPTV.channels() || [];
+        if (!all.length) {
+            if (IPTV.isReady && !IPTV.isReady()) {
+                rows.appendChild(U.el('div', 'row-empty', 'Loading your IPTV playlist…'));
+                if (!_iptvLoadKick) {
+                    _iptvLoadKick = true;
+                    IPTV.load().then(function () {
+                        _iptvLoadKick = false;
+                        if (_homeTab === 'iptv') { renderHome(); }
+                    }, function () {
+                        _iptvLoadKick = false;
+                        if (_homeTab === 'iptv') { renderHome(); }
+                    });
+                }
+                return;
+            }
+            rows.appendChild(U.el('div', 'row-empty', 'No channels loaded yet. Open Settings → IPTV to check your playlist status or enter your own M3U / Xtream Codes URL.'));
+            var btn = U.el('div', 'pill focusable', 'Open IPTV Settings');
+            btn.style.marginLeft = '60px';
+            btn.style.display = 'inline-block';
+            btn.__onselect = function () { App.openSettings('iptv'); };
+            rows.appendChild(btn);
+            return;
+        }
+        function toMeta(c) {
+            return { id: c.id, type: c.vodKind === 'movie' ? 'movie' : (c.vodKind === 'series' ? 'series' : c.type), name: c.name || '', poster: c.logo || '', description: c.group || '' };
+        }
+        function addIptvRow(title, list, cardType) {
+            if (!list.length) { return; }
+            var sliced = list.slice(0, 60);
+            var cards = sliced.map(function (c) {
+                var m = toMeta(c);
+                var card = posterCard(m, cardType);
+                card.__onselect = function () { App.openLive(c.type || 'tv', c.id, m); };
+                return card;
+            });
+            rows.appendChild(buildRow(title, cards));
+        }
+        var favs = all.filter(function (c) { return !c.guideOnly && IPTV.isFavorite && IPTV.isFavorite(c.id); });
+        var live = all.filter(function (c) { return !c.guideOnly && !c.vodKind && c.type === 'tv'; });
+        var movies = all.filter(function (c) { return !c.guideOnly && c.vodKind === 'movie'; });
+        var series = all.filter(function (c) { return !c.guideOnly && c.vodKind === 'series'; });
+        var sports = all.filter(function (c) { return !c.guideOnly && !c.vodKind && c.type === 'sport'; });
+        var radio = all.filter(function (c) { return !c.guideOnly && !c.vodKind && c.type === 'radio'; });
+        addIptvRow('★ IPTV Favorites', favs, 'tv');
+        addIptvRow('Live TV', live, 'tv');
+        addIptvRow('IPTV Movies', movies, 'movie');
+        addIptvRow('IPTV Series', series, 'series');
+        addIptvRow('Sports', sports, 'tv');
+        addIptvRow('Radio', radio, 'tv');
+        if (typeof U.requeueImages === 'function') { U.requeueImages(rows); }
+    }
+
     function libraryRows(rows, keep) {
         var entries = continueEntries();
         if (entries.length) {
