@@ -161,6 +161,17 @@ html, body { background: #101010; }
 .phone-stat-card.ok { border-color: #16a34a; background: #102a1b; }
 .phone-stat-card.warn { border-color: #d97706; background: #2b1f09; }
 .phone-stat-card.hot { border-color: #dc2626; background: #2f1014; }
+/* Full untruncated metadata modal ("Devamını oku") */
+.meta-modal-box { width: 1220px; max-width: 1720px; text-align: left; padding: 44px 54px; background: #141923; border: 2px solid #2e384d; }
+.meta-modal-title { font-size: 46px; font-weight: bold; color: #ffffff; margin-bottom: 10px; line-height: 1.2; }
+.meta-modal-meta { font-size: 25px; color: #cbd5e1; margin-bottom: 10px; }
+.meta-modal-crew { font-size: 24px; color: #94a3b8; margin-bottom: 22px; }
+.meta-modal-desc { font-size: 31px; line-height: 1.5; color: #f1f5f9; max-height: 520px; overflow-y: auto; margin-bottom: 30px; padding-right: 12px; }
+/* Cast & director photo rows under the movie header */
+.cast-overview-panel { top: 470px; bottom: 0; }
+.cast-overview-panel .person-card { width: 220px; height: 330px; }
+.cast-overview-panel .person-card .cap-name { font-size: 21px; font-weight: bold; }
+.cast-overview-panel .person-card .cap-sub { font-size: 18px; color: #cbd5e1; }
 /* Single-row stream action bar + Discover search icon wrapper */
 .series-body .streams-actions { display: -webkit-flex; display: flex; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; -webkit-align-items: center; align-items: center; overflow: hidden; }
 .series-body .streams-actions .pill { padding: 13px 20px; font-size: 22px; margin-right: 12px; white-space: nowrap; -webkit-flex: 0 0 auto; flex: 0 0 auto; }

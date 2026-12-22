@@ -349,11 +349,15 @@
             body.className += ' more-body ratings-body';
             s.appendChild(ratingsPanel());
         } else if (_d.mode === 'streams') {
-            // no season row here: the compact text block of a series page, and the sources
-            // take the space from where a series has its seasons
+            // For movies, default to Cast/Crew & photos with the long torrent list tucked behind
+            // the "Kaynaklar (N)" toggle button (Play Best still starts the #1 optimized torrent).
             body.className += ' series-body streams-body';
             body.appendChild(streamActionsBar());
-            s.appendChild(streamsPanel());
+            if (_d.showStreams !== false) {
+                s.appendChild(streamsPanel());
+            } else {
+                s.appendChild(castOverviewPanel());
+            }
         } else if (_d.type === 'series' && meta.videos && meta.videos.length) {
             body.className += ' series-body';   // shorter text block: room for the episode rows
             if (!_d.addonType) { syncSeriesTick(meta); }
@@ -1763,8 +1767,115 @@
     // { auto } — Skip the source list (Settings › Source ranking): the top source plays once the
     // addons have answered (with nothing playable, the list shows as usual).
     var AUTO = { auto: true };
+    function showFullMetaModal(meta, descText) {
+        if (!meta) { return; }
+        var existing = document.querySelector('.modal-overlay');
+        if (existing) { existing.parentNode.removeChild(existing); }
+        var overlay = U.el('div', 'modal-overlay');
+        var box = U.el('div', 'modal-box meta-modal-box');
+        box.appendChild(U.el('div', 'meta-modal-title', meta.name || meta.title || ''));
+        var bits = [];
+        if (meta.releaseInfo) { bits.push(meta.releaseInfo); } else if (meta.year) { bits.push('' + meta.year); }
+        if (meta.runtime) { bits.push(meta.runtime); }
+        var own = addonLinks(meta);
+        var genres = (meta.genres && meta.genres.length) ? meta.genres : own.genres;
+        if (genres.length) { bits.push(genres.map(function (g) { return Stremio.trGenre ? Stremio.trGenre(g) : g; }).join(', ')); }
+        if (bits.length) { box.appendChild(U.el('div', 'meta-modal-meta', bits.join('   ·   '))); }
+        var people = [];
+        if (own.directors.length) { people.push('Yönetmen: ' + own.directors.join(', ')); }
+        if (own.writers.length) { people.push('Senaryo: ' + own.writers.slice(0, 4).join(', ')); }
+        if (people.length) { box.appendChild(U.el('div', 'meta-modal-crew', people.join('   ·   '))); }
+        var body = U.el('div', 'meta-modal-desc', descText || meta.description || '');
+        box.appendChild(body);
+        var row = U.el('div', 'modal-row');
+        var closeBtn = U.el('div', 'pill focusable modal-btn', 'Kapat');
+        closeBtn.__onselect = function () { V.closeModal(); };
+        closeBtn.__navUP = function () { body.scrollTop = Math.max(0, body.scrollTop - 160); return false; };
+        closeBtn.__navDOWN = function () { body.scrollTop = body.scrollTop + 160; return false; };
+        row.appendChild(closeBtn);
+        box.appendChild(row);
+        overlay.appendChild(box);
+        V.showModal(overlay, closeBtn);
+    }
+
+    function readMorePill() {
+        var meta = _d && _d.meta;
+        var ep = shownEpisode();
+        var text = (ep && spoilerFor(ep) === 'all') ? '' : ((ep && (ep.overview || ep.description)) || (meta && meta.description) || '');
+        if (!text || text.length <= 105) { return null; }
+        var p = U.el('div', 'pill focusable read-more-pill pill-with-ic');
+        if (U.icon) { p.appendChild(U.icon('list', 'pill-ic')); }
+        p.appendChild(U.el('span', null, 'Devamını oku'));
+        p.__onselect = function () { showFullMetaModal(meta, text); };
+        return p;
+    }
+
+    function castOverviewPanel() {
+        var panel = U.el('div', 'list-panel more-panel cast-overview-panel');
+        var rows = U.el('div', 'more-rows');
+        panel.appendChild(rows);
+        var page = _d;
+        function renderExtras(x) {
+            U.clear(rows);
+            var cast = (x && x.cast) || [];
+            if (cast.length) {
+                rows.appendChild(buildRow('Oyuncular ve Yönetmen', cast.map(personCard)));
+            }
+            var hadOwn = !cast.length && appendAddonPeople(rows, page.meta);
+            if (x && x.collection && x.collection.parts && x.collection.parts.length) {
+                rows.appendChild(buildRow(x.collection.name, x.collection.parts.map(tmdbCard)));
+            }
+            if (x && x.similar && x.similar.length) {
+                rows.appendChild(buildRow('Benzer Yapımlar', x.similar.map(tmdbCard)));
+            }
+            if (!rows.firstChild && !hadOwn) {
+                rows.appendChild(U.el('div', 'row-empty', 'Bu yapım için oyuncu bilgisi bulunamadı. Kaynakları görmek için yukarıdaki Kaynaklar butonunu kullanın.'));
+            }
+            page._castDrawn = true;
+            if (typeof U.requeueImages === 'function') { U.requeueImages(rows); }
+        }
+        if (page._castExtras) {
+            renderExtras(page._castExtras);
+            return panel;
+        }
+        if (!withTmdb()) {
+            appendAddonPeople(rows, page.meta);
+            if (!rows.firstChild) {
+                rows.appendChild(U.el('div', 'row-empty', 'Oyuncu ve yönetmen fotoğrafları için TMDB anahtarı gerekir.'));
+            }
+            page._castDrawn = true;
+            return panel;
+        }
+        rows.appendChild(U.el('div', 'row-empty', 'Oyuncular ve yönetmen yükleniyor…'));
+        Stremio.tmdbTitleExtras(page.type, page.id, pageCancel()).then(function (x) {
+            if (_d !== page) { return; }
+            page._castExtras = x || { cast: [], similar: [], collection: null };
+            if (x && x.overview && page.meta && !page.meta._trApplied) {
+                page.meta.description = x.overview;
+                page.meta._trApplied = true;
+                var dEl = document.querySelector('#screen-detail .detail-desc');
+                if (dEl) { dEl.textContent = x.overview; }
+            }
+            if (x && x.title && page.meta && x.title !== page.meta.name) {
+                page.meta.name = x.title;
+                var tEl = document.querySelector('#screen-detail .detail-title');
+                if (tEl) { tEl.textContent = x.title; }
+            }
+            if (_d.mode === 'streams' && _d.showStreams === false) { renderExtras(page._castExtras); }
+        }, function () {
+            if (_d !== page) { return; }
+            page._castExtras = { cast: [], similar: [], collection: null };
+            if (_d.mode === 'streams' && _d.showStreams === false) { renderExtras(page._castExtras); }
+        });
+        return panel;
+    }
+
     function openStreams(videoId, label, force, how) {
-        if (!force) { _d.fromStart = !!(how && how.fromStart); }   // (a re-scan keeps it)
+        if (!force) {
+            _d.fromStart = !!(how && how.fromStart);   // (a re-scan keeps it)
+            _d.showStreams = !!(_d.live || _d.embedded || _d.type !== 'movie');
+            _d._castDrawn = false;
+        }
         var auto = !force && !!(how && how.auto) && Stremio.getPrefs().skipSourceList && !_d.live;
         _d.mode = 'streams';
         _d.streamId = videoId;
@@ -1783,6 +1894,22 @@
                 if (extra.length && shown && here()) { show(shown, shownPending); }
             });
         }
+        function updateActionBarCounters() {
+            var s = scr('detail');
+            var toggleBtn = s && s.querySelector('.toggle-streams-pill span');
+            var allRows = (_d.streams && _d.streams.length) ? visibleRows(rankRowsFor(_d.streams), Stremio.getPrefs()) : [];
+            if (toggleBtn) {
+                var cnt = allRows.filter(function (r) { return r.group !== 'where'; }).length;
+                toggleBtn.textContent = 'Kaynaklar' + (cnt ? ' (' + cnt + ')' : (_d.streamsPending ? ' (…)' : ''));
+            }
+            var best = allRows.length ? bestRow(filterRows(allRows)) : null;
+            var pbBtn = s && s.querySelector('.play-best span');
+            if (best && pbBtn) {
+                pbBtn.textContent = 'En iyisini oynat' + (howHere() ? ' (baştan)' : '') + '  ·  ' + describeRow(best);
+            } else if (best && !pbBtn) {
+                drawDetail();
+            }
+        }
         function show(list, pending) {
             if (!here()) { return; }
             shown = list; shownPending = pending;
@@ -1791,9 +1918,11 @@
             _d.streams = sortStreams(extraWhere(Stremio.dedupeStreams(list), extra));
             _d.streamsPending = pending;
             if (Player.isActive()) { return; }
-            // Focus stays put only once you've moved it. Until then each answer lands it on the
-            // top again (the first addon to answer may have only "where to watch" links, which
-            // the full list then sorts to the bottom).
+            // Keep cast/director photos rock-solid while torrent addons stream in behind the scenes.
+            if (_d.showStreams === false && _d._castDrawn) {
+                updateActionBarCounters();
+                return;
+            }
             if (hadList && Focus.current() !== _d._autoFocus) { redrawKeepingFocus(); }
             else { drawDetail(); _d._autoFocus = Focus.current(); }
         }
@@ -1935,9 +2064,26 @@
             if (!_d._epFocus && !_d._keepStream) { _d._epFocus = pb; }
             row.appendChild(pb);
         }
-        if (allRows.length && !_d.live) {
+        var showingList = _d.showStreams !== false;
+        if (_d.type === 'movie' && !_d.live && !_d.embedded) {
+            var srcCount = allRows.filter(function (r) { return r.group !== 'where'; }).length;
+            var tPill = U.el('div', 'pill focusable toggle-streams-pill pill-with-ic');
+            if (U.icon) { tPill.appendChild(U.icon(showingList ? 'user' : 'layers', 'pill-ic')); }
+            tPill.appendChild(U.el('span', null, showingList ? 'Oyuncular' : ('Kaynaklar' + (srcCount ? ' (' + srcCount + ')' : (_d.streamsPending || _d.streams === null ? ' (…)' : '')))));
+            tPill.__onselect = function () {
+                _d.showStreams = !showingList;
+                _d._focusPill = 'toggle-streams';
+                drawDetail();
+            };
+            if (_d._focusPill === 'toggle-streams') { _d._epFocus = tPill; _d._focusPill = null; }
+            if (!_d._epFocus && !_d._keepStream) { _d._epFocus = tPill; }
+            row.appendChild(tPill);
+        }
+        if (showingList && allRows.length && !_d.live) {
             ['addon', 'res'].forEach(function (kind) { var fp = filterPill(kind, allRows); if (fp) { row.appendChild(fp); } });
         }
+        var rm = readMorePill();
+        if (rm) { row.appendChild(rm); }
         if (_d.type === 'movie' && _d.meta) {
             var npId = _d.meta.id || _d.id;   // (the id it's added by: see nowPlayingLabel)
             var np = U.el('div', 'pill focusable', nowPlayingLabel('movie', npId));
@@ -1945,22 +2091,25 @@
             row.appendChild(np);
             var tp = trailerPill();
             if (tp) { row.appendChild(tp); }
-            var mp = morePill();
-            if (mp) { row.appendChild(mp); }
+            if (showingList) {
+                var mp = morePill();
+                if (mp) { row.appendChild(mp); }
+            }
         } else if (shownEpisode()) {   // an episode's page: its trailer (TMDB's), its own Cast & more
             var etp = episodeTrailerPill(row, shownEpisode());
             if (etp) { row.appendChild(etp); }
             var emp = morePill();
             if (emp) { row.appendChild(emp); }
         }
-        // Pressing DOWN from any action/filter pill jumps straight into the torrent list,
-        // never sideways/wrapped into "Eklenti: Tümü".
-        var goToStreamList = function () {
-            var first = scr('detail').querySelector('.streams-panel .stream.focusable');
+        // Pressing DOWN from any action/filter pill jumps straight into the panel below
+        // (cast/director photos by default, or the torrent list when expanded).
+        var goBelow = function () {
+            var sel = showingList ? '.streams-panel .stream.focusable' : '.cast-overview-panel .focusable';
+            var first = scr('detail').querySelector(sel);
             return first || false;
         };
         var btns = row.querySelectorAll('.focusable');
-        for (var bi = 0; bi < btns.length; bi++) { btns[bi].__navDOWN = goToStreamList; }
+        for (var bi = 0; bi < btns.length; bi++) { btns[bi].__navDOWN = goBelow; }
         return row;
     }
 
