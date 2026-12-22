@@ -1953,6 +1953,14 @@
             var emp = morePill();
             if (emp) { row.appendChild(emp); }
         }
+        // Pressing DOWN from any action/filter pill jumps straight into the torrent list,
+        // never sideways/wrapped into "Eklenti: Tümü".
+        var goToStreamList = function () {
+            var first = scr('detail').querySelector('.streams-panel .stream.focusable');
+            return first || false;
+        };
+        var btns = row.querySelectorAll('.focusable');
+        for (var bi = 0; bi < btns.length; bi++) { btns[bi].__navDOWN = goToStreamList; }
         return row;
     }
 

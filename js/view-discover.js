@@ -213,38 +213,42 @@
         var s = scr('discover'), bar = s.querySelector('.discover-bar');
         U.clear(bar);
         if (!_dv.cats || !_dv.cats.length) { return; }
-        function pill(text, onSelect) {
-            var p = U.el('div', 'pill focusable', text);
+        function pill(text, onSelect, rightIcon) {
+            var p = U.el('div', 'pill focusable' + (rightIcon ? ' pill-with-ic' : ''));
+            p.appendChild(U.el('span', null, text));
+            if (rightIcon && U.icon) { p.appendChild(U.icon(rightIcon, 'pill-ic-r')); }
             p.__onselect = onSelect;
             bar.appendChild(p);
             return p;
         }
         var types = typesOf(_dv.cats);
-        pill('Tür:  ' + Stremio.prettyType(_dv.type) + '  ▾', function () {
+        pill('Tür:  ' + Stremio.prettyType(_dv.type), function () {
             pickList('Tür', types.map(function (t) { return [t, Stremio.prettyType(t)]; }), _dv.type, function (t) {
                 if (t === _dv.type) { return; }
                 choose(t); reload();
             });
-        });
+        }, 'chevron-down');
         var ofType = _dv.cats.filter(function (c) { return c.type === _dv.type; });
-        pill('Katalog:  ' + catLabel(_dv.cat) + '  ▾', function () {
+        pill('Katalog:  ' + catLabel(_dv.cat), function () {
             pickList('Katalog', ofType.map(function (c) { return [Stremio.catalogKey(c), catLabel(c)]; }), Stremio.catalogKey(_dv.cat), function (k) {
                 var c = ofType.filter(function (x) { return Stremio.catalogKey(x) === k; })[0];
                 if (!c || c === _dv.cat) { return; }
                 choose(_dv.type, c); reload();
             });
-        });
+        }, 'chevron-down');
         var f = genreFilter(_dv.cat);
         if (f) {
-            pill(f.label + ':  ' + (_dv.value ? genreLabel(_dv.value) : 'Tümü') + '  ▾', function () { genrePicker(f, false); });
+            pill(f.label + ':  ' + (_dv.value ? genreLabel(_dv.value) : 'Tümü'), function () { genrePicker(f, false); }, 'chevron-down');
         }
         // Search this catalog: type, then OK / the keyboard's Done
         var target = searchTarget(_dv.cat);
         if (target) {
+            var sWrap = U.el('span', 'discover-search-wrap');
+            if (U.icon) { sWrap.appendChild(U.icon('search', 'discover-search-ic')); }
             var input = document.createElement('input');
             input.type = 'text';
             input.className = 'focusable discover-search';
-            input.placeholder = _dv.cat.__people ? '🔍  İsim ara' : '🔍  Ara';
+            input.placeholder = _dv.cat.__people ? 'İsim ara' : 'Ara';
             input.value = _dv.query || '';
             input.__onselect = function () { input.focus(); };
             var apply = function () { setQuery(input.value); };
@@ -255,8 +259,9 @@
             input.addEventListener('blur', function () {
                 setTimeout(function () { if (Focus.current() === input && ('' + input.value).trim() !== (_dv.query || '')) { apply(); } }, 0);
             }, false);
-            bar.appendChild(input);
-            if (_dv.query) { pill('✕  Temizle', function () { setQuery(''); }); }
+            sWrap.appendChild(input);
+            bar.appendChild(sWrap);
+            if (_dv.query) { pill('Temizle', function () { setQuery(''); }); }
         }
         bar.appendChild(U.el('div', 'discover-count'));
         updateCount();
@@ -349,7 +354,9 @@
         appendCards(_dv.items.slice(_dv.offset, _dv.offset + WINDOW));
         if (_dv.done && !_dv.items.length) {
             // (addons can answer nothing when they're busy, YouTubio among them: a way to ask again)
-            var retry = U.el('div', 'pill focusable discover-retry', '↻  Tekrar dene');
+            var retry = U.el('div', 'pill focusable discover-retry pill-with-ic');
+            if (U.icon) { retry.appendChild(U.icon('refresh', 'pill-ic')); }
+            retry.appendChild(U.el('span', null, 'Tekrar dene'));
             retry.__onselect = function () { reload(); };
             var empty = U.el('div', 'discover-empty');   // (the message, then the button under it: a line of their own, not cards)
             grid.appendChild(empty);

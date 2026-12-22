@@ -154,4 +154,10 @@ html, body { background: #101010; }
 .phone-stat-card.ok { border-color: #16a34a; background: #102a1b; }
 .phone-stat-card.warn { border-color: #d97706; background: #2b1f09; }
 .phone-stat-card.hot { border-color: #dc2626; background: #2f1014; }
+/* Single-row stream action bar + Discover search icon wrapper */
+.series-body .streams-actions { display: -webkit-flex; display: flex; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; -webkit-align-items: center; align-items: center; overflow: hidden; }
+.series-body .streams-actions .pill { padding: 13px 20px; font-size: 22px; margin-right: 12px; white-space: nowrap; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.discover-search-wrap { position: relative; display: inline-block; vertical-align: middle; margin-right: 12px; }
+.discover-search-ic { position: absolute; left: 18px; top: 50%; margin-top: -11px; width: 22px; height: 22px; pointer-events: none; z-index: 2; }
+.discover-search-wrap .discover-search { margin-right: 0; padding-left: 50px; }
 /* No transitions: D-pad focus and decoding share a small CPU budget on this TV. */

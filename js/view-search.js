@@ -57,7 +57,9 @@
         input.className = 'focusable';
         input.placeholder = hasPeople() ? 'Film, dizi ve kişi ara…' : 'Film ve dizi ara…';
         input.__onselect = function () { input.focus(); };
-        var go = U.el('div', 'pill focusable search-go', 'Ara');
+        var go = U.el('div', 'pill focusable search-go pill-with-ic');
+        if (U.icon) { go.appendChild(U.icon('search', 'pill-ic')); }
+        go.appendChild(U.el('span', null, 'Ara'));
         go.__onselect = function () { runSearch(input.value); };
 
         // Enter runs the search. The keyboard's Done moves focus to Search, so one OK
@@ -77,15 +79,19 @@
         bar.appendChild(input);
         bar.appendChild(go);
         // Search words from the phone: searched as soon as they arrive (Type it: the field)
-        var fromPhone = U.el('div', 'pill focusable search-go search-phone', '▣  Telefondan');
+        var fromPhone = U.el('div', 'pill focusable search-go search-phone pill-with-ic');
+        if (U.icon) { fromPhone.appendChild(U.icon('smartphone', 'pill-ic')); }
+        fromPhone.appendChild(U.el('span', null, 'Telefondan'));
         fromPhone.__onselect = function () {
             V.phoneEntry({ title: 'Telefonunuzdan arayın', what: 'search',
                 onText: function (t) { input.value = t; runSearch(t); },
                 onType: function () { Focus.setFocus(input); } });
         };
         bar.appendChild(fromPhone);
-        // ▶ Play a link: typed, or sent from the phone (its QR)
-        var link = U.el('div', 'pill focusable search-go play-link', '▶  Bağlantı oynat');
+        // Play a link: typed, or sent from the phone (its QR)
+        var link = U.el('div', 'pill focusable search-go play-link pill-with-ic');
+        if (U.icon) { link.appendChild(U.icon('play', 'pill-ic')); }
+        link.appendChild(U.el('span', null, 'Bağlantı oynat'));
         link.__onselect = function () {
             V.phoneEntry({ title: 'Bağlantı oynat', what: 'link', typeTitle: 'Bağlantı oynat', placeholder: 'https://…/film.mkv',
                 hint: 'Bir videonun doğrudan bağlantısı (MKV veya MP4 dosyası, HLS .m3u8). Olduğu gibi oynatılır ve hiçbir bilgi kaydedilmez.',
