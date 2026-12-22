@@ -42,6 +42,9 @@
     function forgetSearch(q) {
         U.store.set(SEARCH_HIST_KEY, searchHistory().filter(function (x) { return x !== q; }));
     }
+    function clearSearchHistory() {
+        U.store.set(SEARCH_HIST_KEY, []);
+    }
 
     function renderSearch() {
         var s = scr('search');
@@ -142,8 +145,19 @@
             };
             recent.appendChild(it);
         });
+        if (list.length) {
+            var clr = U.el('div', 'recent-item recent-clear focusable', 'Clear recent searches');
+            clr.__onselect = function () {
+                confirm('Clear all recent searches?', 'Clear', function () {
+                    clearSearchHistory();
+                    renderRecent(0);
+                    U.toast('Recent searches cleared', 2000);
+                });
+            };
+            recent.appendChild(clr);
+        }
         if (focusIdx >= 0) {
-            var items = recent.querySelectorAll('.recent-item');
+            var items = recent.querySelectorAll('.recent-item:not(.recent-clear)');
             Focus.setFocus(items[Math.min(focusIdx, items.length - 1)] || _search.input);
         }
     }
