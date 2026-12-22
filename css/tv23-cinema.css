@@ -1,22 +1,22 @@
 /* TV23 cinema: static CSS, local Feather icons (MIT), no animation or extra framework. */
 html, body { background: #101010; }
-.home-header { height: 108px; padding: 14px 48px 0 48px; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; white-space: nowrap; }
+.home-header { height: 112px; padding: 14px 44px 0 44px; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; white-space: nowrap; }
 .home-header .tabbar-inline { -webkit-flex: 0 0 auto; flex: 0 0 auto; white-space: nowrap; }
-.home-header .tab-pill, .home-header .hchip { -webkit-flex: 0 0 auto; flex: 0 0 auto; background: transparent; border-radius: 0; border-width: 3px; padding: 12px 10px; margin-right: 6px; font-size: 21px; color: #c7cbd4; }
+.home-header .tab-pill, .home-header .hchip { -webkit-flex: 0 0 auto; flex: 0 0 auto; background: transparent; border-radius: 0; border-width: 3px; padding: 12px 11px; margin-right: 4px; font-size: 26px; font-weight: bold; color: #dbe2ec; }
 .home-header .tab-pill.active, .home-header .hchip.active { background: transparent; border-bottom-color: #ffffff; color: #ffffff; }
 .home-header .tab-pill.focusable.focused, .home-header .hchip.focusable.focused { background: #292929; color: #ffffff; border-color: #ffffff; box-shadow: none; }
-.tab-ic { width: 25px; height: 25px; margin: 0 10px 0 0; -webkit-flex: 0 0 25px; flex: 0 0 25px; }
-.brand { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; color: #f8fafc; font-family: 'Nunito', 'Roboto', Arial, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: 0.8px; line-height: 1; }
-.brand-icon { width: 38px; height: 38px; border-radius: 10px; margin-right: 11px; display: block; box-shadow: 0 2px 12px rgba(229, 9, 20, 0.42); }
-.brand-txt { color: #f8fafc; font-family: 'Nunito', 'Roboto', Arial, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: 0.8px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55); }
+.tab-ic { width: 28px; height: 28px; margin: 0 8px 0 0; -webkit-flex: 0 0 28px; flex: 0 0 28px; }
+.brand { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; color: #f8fafc; font-family: 'Nunito', 'Roboto', Arial, sans-serif; font-size: 34px; font-weight: 800; letter-spacing: 0.8px; line-height: 1; }
+.brand-icon { width: 42px; height: 42px; border-radius: 11px; margin-right: 11px; display: block; box-shadow: 0 2px 12px rgba(229, 9, 20, 0.42); }
+.brand-txt { color: #f8fafc; font-family: 'Nunito', 'Roboto', Arial, sans-serif; font-size: 34px; font-weight: 800; letter-spacing: 0.8px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55); }
 .brand.private .brand-txt { -webkit-text-fill-color: transparent; -webkit-text-stroke-width: 1.5px; -webkit-text-stroke-color: #f8fafc; }
 .recent-clear { color: #f87171; background: rgba(229, 9, 20, 0.12); border-color: rgba(248, 113, 113, 0.3); text-align: center; font-weight: bold; margin-top: 8px; }
 .recent-clear.focusable.focused { background: #e50914; color: #ffffff; border-color: #ffffff; }
 .iptv-browser { padding: 8px 28px 60px 44px; }
 .iptv-modebar { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap; margin-bottom: 12px; }
 .iptv-prefixbar { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap; padding: 2px 0 10px 0; margin-bottom: 12px; }
-.iptv-prefixbar .iptv-chip { padding: 7px 14px; font-size: 18px; margin-right: 8px; background: #141822; }
-.iptv-chip { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: inline-block; padding: 10px 16px; margin-right: 10px; border-radius: 999px; background: #181c27; color: #d1d5db; font-size: 19px; font-weight: bold; border: 3px solid transparent; }
+.iptv-prefixbar .iptv-chip { padding: 8px 15px; font-size: 21px; margin-right: 9px; background: #141822; }
+.iptv-chip { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: inline-block; padding: 10px 17px; margin-right: 10px; border-radius: 999px; background: #181c27; color: #e2e8f0; font-size: 23px; font-weight: bold; border: 3px solid transparent; }
 .iptv-chip.active { background: #262c3d; color: #ffffff; border-color: #e50914; }
 .iptv-chip.focusable.focused { background: #e50914; color: #ffffff; border-color: #ffffff; }
 .iptv-search-chip { background: #1f2433; }
@@ -25,9 +25,9 @@ html, body { background: #101010; }
 .iptv-clear-chip { background: rgba(229, 9, 20, 0.24); color: #fca5a5; padding: 10px 14px; }
 .iptv-split { display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start; }
 .iptv-sidebar { -webkit-flex: 0 0 320px; flex: 0 0 320px; width: 320px; max-height: 820px; overflow-y: auto; padding: 6px 10px 40px 0; margin-right: 22px; border-right: 2px solid rgba(255, 255, 255, 0.08); }
-.iptv-cat-item { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 13px 16px; margin-bottom: 6px; border-radius: 10px; background: #141822; color: #cbd5e1; font-size: 20px; border: 3px solid transparent; }
+.iptv-cat-item { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; padding: 15px 16px; margin-bottom: 7px; border-radius: 10px; background: #141822; color: #e2e8f0; font-size: 24px; border: 3px solid transparent; }
 .iptv-cat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 10px; }
-.iptv-cat-count { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 16px; color: #94a3b8; background: rgba(255, 255, 255, 0.08); padding: 2px 8px; border-radius: 999px; }
+.iptv-cat-count { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 19px; color: #cbd5e1; background: rgba(255, 255, 255, 0.1); padding: 3px 9px; border-radius: 999px; }
 .iptv-cat-item.active { background: #232a3c; color: #ffffff; border-color: #e50914; font-weight: bold; }
 .iptv-cat-item.active .iptv-cat-count { background: #e50914; color: #ffffff; }
 .iptv-cat-item.focusable.focused { background: #e50914; color: #ffffff; border-color: #ffffff; font-weight: bold; }
@@ -43,12 +43,12 @@ html, body { background: #101010; }
 .iptv-ep-badge { position: absolute; top: 10px; right: 10px; padding: 5px 10px; border-radius: 6px; background: rgba(11, 13, 19, 0.88); color: #fde047; font-size: 18px; font-weight: bold; border: 1px solid rgba(253, 224, 71, 0.45); }
 .iptv-more-wrap { padding: 14px 0 24px 0; text-align: center; }
 .iptv-more-btn { padding: 14px 36px; background: #1e2433; color: #ffffff; border-color: rgba(255, 255, 255, 0.2); }
-#screen-home .home-info { top: 126px; left: 60px; right: 60px; height: 204px; padding: 4px 0; border: 0; border-radius: 0; }
+#screen-home .home-info { top: 130px; left: 60px; right: 60px; height: 204px; padding: 4px 0; border: 0; border-radius: 0; }
 #screen-home .home-info.on { background: none; }
 #screen-home .home-info-title { font-size: 56px; line-height: 66px; height: 66px; }
 #screen-home .home-info-meta { font-size: 29px; line-height: 38px; margin: 6px 0 8px; color: #cbd5e1; }
 #screen-home .home-info-desc { font-size: 31px; line-height: 41px; max-height: 82px; color: #e2e8f0; max-width: 1760px; }
-#screen-home .home-info + .rows { top: 336px; }
+#screen-home .home-info + .rows { top: 342px; }
 .row-title { color: #f1f1f1; font-size: 32px; font-weight: bold; margin-bottom: 4px; }
 .row { margin-bottom: 24px; }
 .row-scroller { padding: 18px 32px 18px 56px; }
@@ -66,9 +66,15 @@ html, body { background: #101010; }
 #screen-discover .home-info-meta { font-size: 27px; line-height: 34px; margin: 4px 0 6px; color: #cbd5e1; }
 #screen-discover .home-info-desc { font-size: 28px; line-height: 38px; max-height: 38px; color: #e2e8f0; max-width: 1760px; }
 #screen-discover .discover-grid { top: 356px; }
-.settings-wrap .addon-item { background: #1d1d1d; }
-.settings-wrap .addon-item .a-url { font-size: 19px; line-height: 1.4; margin-top: 6px; }
-.settings-wrap .hint { font-size: 22px; line-height: 1.5; }
+.settings-wrap { top: 128px; }
+.settings-wrap h2 { font-size: 40px; font-weight: bold; margin-bottom: 22px; color: #ffffff; }
+.settings-wrap .addon-item { background: #1d1d1d; padding: 20px 26px; margin-bottom: 14px; }
+.settings-wrap .addon-item .a-name { font-size: 31px; font-weight: bold; line-height: 1.25; color: #f8fafc; }
+.settings-wrap .addon-item .a-url { font-size: 25px; line-height: 1.42; margin-top: 6px; color: #cbd5e1; }
+.settings-wrap .hint { font-size: 26px; line-height: 1.5; color: #cbd5e1; }
+.settings-version { font-size: 22px; color: #94a3b8; }
+.modal-msg { font-size: 32px; }
+.modal-btn { font-size: 26px; }
 .settings-wrap .addon-item.focusable.focused { border-color: #ffffff; box-shadow: 0 0 0 2px #ffffff; background: #292929; color: #ffffff; }
 /* Use full width of the 1920px TV screen and enlarge text/controls for living-room viewing */
 .detail-title { font-size: 62px; line-height: 1.15; margin-bottom: 12px; }
@@ -134,7 +140,7 @@ html, body { background: #101010; }
 .ep.focusable.focused .ep-airs { border-color: #f1f5f9; color: #ffffff; }
 .stream.stream-best.focusable.focused { border-color: #ffffff; background: #15803d; }
 .stream-badges { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin-bottom: 6px; }
-.s-badge { display: inline-block; padding: 3px 12px; margin: 0 8px 4px 0; border-radius: 6px; font-size: 16px; font-weight: bold; letter-spacing: 0.5px; background: #262f42; color: #e2e8f0; }
+.s-badge { display: inline-block; padding: 4px 13px; margin: 0 8px 4px 0; border-radius: 6px; font-size: 19px; font-weight: bold; letter-spacing: 0.5px; background: #262f42; color: #e2e8f0; }
 .s-badge-best { background: #15803d; color: #ffffff; }
 .s-badge-res { background: #1e3a8a; color: #dbeafe; }
 .s-badge-x264 { background: #14532d; color: #86efac; }
@@ -188,7 +194,7 @@ html, body { background: #101010; }
 #toast { font-size: 28px; padding: 18px 34px; }
 .hint { font-size: 23px; }
 /* Phone torrent server status chip in the top menu (Tizen 2.3 safe, static) */
-.phone-chip { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-right: 12px; padding: 11px 16px; border: 3px solid transparent; border-radius: 6px; font-size: 20px; color: #c7cbd4; background: rgba(255,255,255,0.06); white-space: nowrap; }
+.phone-chip { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-right: 10px; padding: 10px 14px; border: 3px solid transparent; border-radius: 6px; font-size: 23px; font-weight: bold; color: #dbe2ec; background: rgba(255,255,255,0.08); white-space: nowrap; }
 .phone-chip.connected { color: #bbf7d0; background: rgba(20,83,45,0.55); }
 .phone-chip.scanning { color: #fef08a; background: rgba(113,63,18,0.45); }
 .phone-chip.focusable.focused { background: #292929; color: #ffffff; border-color: #ffffff; }
