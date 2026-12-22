@@ -75,6 +75,16 @@ class ClientRegistry(
         }
     }
 
+    fun touchByIpOrId(clientId: String, ip: String) {
+        val now = System.currentTimeMillis()
+        val existing = when {
+            clientId.isNotBlank() && clients.containsKey(clientId) -> clients[clientId]
+            ip.isNotBlank() -> clients.values.firstOrNull { it.ip == ip }
+            else -> null
+        } ?: return
+        clients[existing.clientId] = existing.copy(lastSeenMs = now, selected = isMatch(existing.clientId, existing.ip))
+    }
+
     fun enqueueCommand(clientId: String, cmd: JSONObject) {
         val queue = commands.getOrPut(clientId) { ConcurrentLinkedQueue() }
         if (queue.size < 8) queue.offer(cmd)

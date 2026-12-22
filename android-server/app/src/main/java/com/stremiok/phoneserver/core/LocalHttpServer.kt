@@ -98,7 +98,7 @@ class LocalHttpServer(
         val localIp = NetUtils.getLocalIpv4Addresses().firstOrNull() ?: ""
         return JSONObject()
             .put("app", "stremio-phone-server")
-            .put("version", "1.0.2")
+            .put("version", "1.0.3")
             .put("serverId", serverId)
             .put("name", deviceName)
             .put("model", Build.MODEL ?: "Android")
@@ -115,6 +115,7 @@ class LocalHttpServer(
             .put("peers", sess.peers)
             .put("downBps", sess.downBps)
             .put("upBps", sess.upBps)
+            .put("tvSendBps", sess.tvSendBps)
             .put("bufferPct", sess.bufferPct)
             .put("title", sess.title)
     }
@@ -190,6 +191,7 @@ class LocalHttpServer(
                         writeJson(output, 200, "OK", resp)
                     }
                     method == "GET" && pathOnly == "/api/status" -> {
+                        clientRegistry.touchByIpOrId(query["clientId"] ?: "", remoteIp)
                         val sess = torrentEngine.snapshot()
                         val resp = JSONObject()
                             .put("ok", true)
@@ -224,6 +226,8 @@ class LocalHttpServer(
                                 peers.add(peerArr.optString(i))
                             }
                         }
+                        val cid = json.optString("clientId")
+                        clientRegistry.touchByIpOrId(cid, remoteIp)
                         val snap = torrentEngine.prepare(
                             PrepareRequest(
                                 infoHash = infoHash,
@@ -231,7 +235,7 @@ class LocalHttpServer(
                                 sources = sources,
                                 peers = peers,
                                 title = json.optString("title"),
-                                clientId = json.optString("clientId")
+                                clientId = cid
                             ),
                             localBaseUrl
                         )
@@ -323,10 +327,16 @@ class LocalHttpServer(
         if (isHead) return
 
         sess.activeReaders.incrementAndGet()
+        clientRegistry.touchByIpOrId("", (sock.inetAddress?.hostAddress ?: "").removePrefix("::ffff:"))
         onStateChanged()
         try {
             sock.soTimeout = 0
-            // Ensure initial requested byte is available before opening file
+            try {
+                sock.sendBufferSize = 512 * 1024
+            } catch (_: Exception) {
+            }
+            // Do NOT let a tiny tail probe (< 256 KB near EOF) hijack the sequential playback window!
+            val isTinyTailProbe = range.length in 1L..(256L * 1024L) && range.start > (fileSize - 4L * 1024L * 1024L)
             if (!torrentEngine.waitForByte(sess, range.start, { sock.isClosed || !running.get() })) {
                 return
             }
@@ -338,10 +348,12 @@ class LocalHttpServer(
             if (!file.exists()) return
 
             RandomAccessFile(file, "r").use { raf ->
-                val buf = ByteArray(128 * 1024)
+                val buf = ByteArray(256 * 1024)
                 var pos = range.start
                 var remaining = range.length
-                torrentEngine.onSeekOrRead(sess, pos, force = true)
+                if (!isTinyTailProbe) {
+                    torrentEngine.onSeekOrRead(sess, pos, force = true)
+                }
 
                 while (remaining > 0L && !sess.cancelled && running.get() && !sock.isClosed) {
                     if (!torrentEngine.waitForByte(sess, pos, { sock.isClosed || !running.get() })) {
@@ -354,14 +366,17 @@ class LocalHttpServer(
                     raf.seek(pos)
                     val read = raf.read(buf, 0, toRead)
                     if (read <= 0) {
-                        Thread.sleep(80L)
+                        Thread.sleep(60L)
                         continue
                     }
                     output.write(buf, 0, read)
                     output.flush()
                     pos += read.toLong()
                     remaining -= read.toLong()
-                    sess.lastOffsetBytes = pos
+                    sess.recordTvBytesSent(read.toLong())
+                    if (!isTinyTailProbe) {
+                        sess.lastOffsetBytes = pos
+                    }
                 }
             }
         } catch (_: IOException) {
@@ -390,6 +405,7 @@ class LocalHttpServer(
         .put("seeds", s.seeds)
         .put("downBps", s.downBps)
         .put("upBps", s.upBps)
+        .put("tvSendBps", s.tvSendBps)
         .put("streamUrl", s.streamUrl)
         .put("error", s.error)
         .put("pieceLength", s.pieceLength)

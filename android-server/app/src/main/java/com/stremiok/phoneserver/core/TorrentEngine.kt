@@ -54,6 +54,7 @@ data class SessionSnapshot(
     val seeds: Int = 0,
     val downBps: Long = 0L,
     val upBps: Long = 0L,
+    val tvSendBps: Long = 0L,
     val streamUrl: String = "",
     val error: String = "",
     val pieceLength: Int = 0,
@@ -91,7 +92,24 @@ class ActiveStreamSession(
     @Volatile var lastOffsetBytes: Long = 0L
     @Volatile var lastWindowCenterPiece: Int = -1
     @Volatile var lastWindowUpdateMs: Long = 0L
+    @Volatile var lastDeadlinePiece: Int = -1
     val activeReaders = AtomicLong(0L)
+    val tvBytesSent = AtomicLong(0L)
+    @Volatile var tvRateWindowStartMs: Long = System.currentTimeMillis()
+    @Volatile var tvRateLastBytes: Long = 0L
+    @Volatile var tvSendBps: Long = 0L
+    @Volatile var lastPrioritizedCenterPiece: Int = -1
+
+    fun recordTvBytesSent(bytes: Long) {
+        val total = tvBytesSent.addAndGet(bytes)
+        val now = System.currentTimeMillis()
+        val dt = now - tvRateWindowStartMs
+        if (dt >= 1000L) {
+            tvSendBps = (((total - tvRateLastBytes) * 1000L) / dt).coerceAtLeast(0L)
+            tvRateLastBytes = total
+            tvRateWindowStartMs = now
+        }
+    }
 }
 
 class TorrentEngine(
@@ -453,15 +471,19 @@ class TorrentEngine(
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (sess.cancelled || stopping || isCancelled()) return false
-            val ready = synchronized(ltLock) {
-                if (!started || stopping || sess.cancelled) return@synchronized null
-                val h = findValidHandleLocked(sess.infoHash) ?: return@synchronized null
-                try {
-                    h.havePiece(piece)
-                } catch (_: Throwable) {
-                    null
-                }
-            }
+                    val ready = synchronized(ltLock) {
+                        if (!started || stopping || sess.cancelled) return@synchronized null
+                        val h = findValidHandleLocked(sess.infoHash) ?: return@synchronized null
+                        try {
+                            val have = h.havePiece(piece)
+                            if (!have && System.currentTimeMillis() - sess.lastWindowUpdateMs > 2500L) {
+                                updateSlidingWindowLocked(sess, h, byteOffset, force = true)
+                            }
+                            have
+                        } catch (_: Throwable) {
+                            null
+                        }
+                    }
             if (ready == true) return true
             if (ready == null) return false
             try {
@@ -547,6 +569,7 @@ class TorrentEngine(
             seeds = seeds,
             downBps = downBps,
             upBps = upBps,
+            tvSendBps = if (sess.activeReaders.get() > 0L) sess.tvSendBps else 0L,
             streamUrl = streamUrl,
             error = sess.error,
             pieceLength = sess.pieceLength,
@@ -644,44 +667,70 @@ class TorrentEngine(
         if (sess.pieceLength <= 0 || sess.fileSize <= 0L || sess.numPieces <= 0) return
         val curPiece = pieceForFileByte(sess, byteOffset)
         val now = System.currentTimeMillis()
-        if (!force && curPiece == sess.lastWindowCenterPiece && now - sess.lastWindowUpdateMs < 1_000L) {
+        val pieceDelta = kotlin.math.abs(curPiece - sess.lastWindowCenterPiece)
+        if (!force && curPiece == sess.lastWindowCenterPiece && now - sess.lastWindowUpdateMs < 1_500L) {
             return
         }
+        val isSeek = sess.lastPrioritizedCenterPiece < 0 || kotlin.math.abs(curPiece - sess.lastPrioritizedCenterPiece) >= 4
         sess.lastWindowCenterPiece = curPiece
         sess.lastWindowUpdateMs = now
 
         val readAheadBytes = effectiveReadAheadBytes()
-        val windowPieces = max(4, ceil(readAheadBytes.toDouble() / sess.pieceLength.toDouble()).toInt())
+        val windowPieces = max(6, ceil(readAheadBytes.toDouble() / sess.pieceLength.toDouble()).toInt())
         val windowEnd = min(sess.lastPiece, curPiece + windowPieces)
         val headEnd = min(sess.lastPiece, sess.firstPiece + 1)
         val tailStart = max(sess.firstPiece, sess.lastPiece - 1)
 
         try {
-            val priorities = Array(sess.numPieces) { p ->
-                if (p < sess.firstPiece || p > sess.lastPiece) {
-                    Priority.IGNORE
-                } else {
-                    val inHead = p in sess.firstPiece..headEnd
-                    val inTail = p in tailStart..sess.lastPiece
-                    val inWindow = p in curPiece..windowEnd
-                    if (inWindow || inHead || inTail) Priority.DEFAULT else Priority.IGNORE
+            // Re-prioritize the full torrent array ONLY on first metadata or when moving >= 4 pieces
+            // (seek or major progress) — avoids thrashing libtorrent's picker and dropping peer requests!
+            if (isSeek || pieceDelta >= 2) {
+                sess.lastPrioritizedCenterPiece = curPiece
+                val priorities = Array(sess.numPieces) { p ->
+                    if (p < sess.firstPiece || p > sess.lastPiece) {
+                        Priority.IGNORE
+                    } else {
+                        val inHead = p in sess.firstPiece..headEnd
+                        val inTail = p in tailStart..sess.lastPiece
+                        val inWindow = p in curPiece..windowEnd
+                        val alreadyHave = h.havePiece(p)
+                        when {
+                            alreadyHave -> Priority.DEFAULT // keep downloadedBytes accurate (never drop backwards)
+                            p == curPiece || p == curPiece + 1 -> Priority.TOP_PRIORITY
+                            inWindow || inHead || inTail -> Priority.DEFAULT
+                            else -> Priority.IGNORE
+                        }
+                    }
                 }
+                h.prioritizePieces(priorities)
             }
-            // Single JNI call instead of N per-piece calls -> huge CPU/battery savings!
-            h.prioritizePieces(priorities)
-            h.clearPieceDeadlines()
 
-            var d = 0
-            for (p in curPiece..min(windowEnd, curPiece + 10)) {
-                if (!h.havePiece(p)) {
-                    h.setPieceDeadline(p, d * 250)
-                    d++
-                }
+            // Clear deadlines ONLY on an actual seek; otherwise focus ALL bandwidth on the
+            // very next 1–3 missing pieces so each 4 MB piece completes FAST instead of splitting
+            // bandwidth 11 ways (which causes 100 KB/s stalls per piece on AVPlay!).
+            if (isSeek) {
+                h.clearPieceDeadlines()
+                sess.lastDeadlinePiece = -1
             }
-            for (p in tailStart..sess.lastPiece) {
-                if (!h.havePiece(p)) {
-                    h.setPieceDeadline(p, max(200, (d + 1) * 250))
-                    d++
+            if (isSeek || curPiece != sess.lastDeadlinePiece) {
+                sess.lastDeadlinePiece = curPiece
+                var missingIdx = 0
+                for (p in curPiece..min(windowEnd, curPiece + 3)) {
+                    if (!h.havePiece(p)) {
+                        h.piecePriority(p, if (missingIdx == 0) Priority.TOP_PRIORITY else Priority.DEFAULT)
+                        h.setPieceDeadline(p, missingIdx * 1800)
+                        missingIdx++
+                        if (missingIdx >= 3) break
+                    }
+                }
+                // Keep tail piece prioritized gently only before playback has buffered past head
+                if (!sess.bufferReady) {
+                    for (p in tailStart..sess.lastPiece) {
+                        if (!h.havePiece(p)) {
+                            h.setPieceDeadline(p, 2500)
+                            break
+                        }
+                    }
                 }
             }
         } catch (_: Throwable) {
@@ -718,8 +767,8 @@ class TorrentEngine(
     }
 
     private fun initialBufferTargetBytes(fileSize: Long): Long {
-        if (fileSize <= 0L) return 6L * 1024L * 1024L
-        return min(fileSize, 8L * 1024L * 1024L)
+        if (fileSize <= 0L) return 8L * 1024L * 1024L
+        return min(fileSize, 12L * 1024L * 1024L)
     }
 
     private fun effectiveReadAheadBytes(): Long {

@@ -87,6 +87,16 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Edge-to-edge safe insets so Android 16 status bar & camera cutout never overlap the header!
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val bars = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                    androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+            )
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+        binding.root.clipToPadding = false
         settingsStore = SettingsStore(this)
 
         setupControls()
@@ -173,7 +183,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnManualTv.setOnClickListener { showManualTvDialog() }
         binding.btnToggleServer.post {
             if (!isFinishing && !isDestroyed) {
-                binding.tvFooterPort.text = "Stremio Sunucu v1.0.2 · Kategoriler, afişler ve altyazılar TV istemcisinde yüklenir."
+                binding.tvFooterPort.text = "Stremio Sunucu v1.0.3 · Kategoriler, afişler ve altyazılar TV istemcisinde yüklenir."
             }
         }
     }
@@ -294,7 +304,11 @@ class MainActivity : AppCompatActivity() {
             }
             binding.progressBuffer.progress = sess.bufferPct.coerceIn(0, 100)
             binding.tvSpeedDown.text = "↓ ${NetUtils.formatSpeed(sess.downBps)}"
-            binding.tvSpeedUp.text = "↑ ${NetUtils.formatSpeed(sess.upBps)}"
+            binding.tvSpeedUp.text = if (sess.tvSendBps > 0L) {
+                "TV → ${NetUtils.formatSpeed(sess.tvSendBps)}"
+            } else {
+                "↑ ${NetUtils.formatSpeed(sess.upBps)}"
+            }
             binding.tvPeers.text = "${sess.peers} eş (${sess.seeds} kaynak)"
             binding.btnStopStream.visibility = View.VISIBLE
         } else {
