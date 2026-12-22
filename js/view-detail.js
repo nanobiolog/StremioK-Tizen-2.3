@@ -576,7 +576,25 @@
         cap.appendChild(U.el('div', 'cap-name', name));
         if (role) { cap.appendChild(U.el('div', 'cap-sub', role)); }
         c.appendChild(cap);
-        c.__onselect = function () { App.openSearch(); searchFor(name); };
+        c.__onselect = function () {
+            if (Stremio.hasTmdb && Stremio.hasTmdb() && Stremio.tmdbPeople) {
+                var page = _d;
+                U.spinner(true);
+                Stremio.tmdbPeople(name, 1, pageCancel()).then(function (r) {
+                    U.spinner(false);
+                    if (_d !== page) { return; }
+                    var hit = r && r.people && r.people[0];
+                    if (hit && hit.id) { App.openPerson(hit.id, hit.name || name); }
+                    else { App.openSearch(); searchFor(name); }
+                }, function () {
+                    U.spinner(false);
+                    if (_d !== page) { return; }
+                    App.openSearch(); searchFor(name);
+                });
+                return;
+            }
+            App.openSearch(); searchFor(name);
+        };
         return c;
     }
     // Rows that arrive after the page is drawn: focus their first card (or, coming back to
@@ -676,17 +694,35 @@
         body.appendChild(U.el('div', 'detail-title', (p && p.name) || _d.meta.name));
         body.appendChild(U.el('div', 'detail-meta', (p && p.meta) || ''));
         body.appendChild(U.el('div', 'detail-desc', (p && p.bio) || ''));
-        s.appendChild(body);
-        var panel = U.el('div', 'list-panel more-panel');
+        var panel = U.el('div', 'list-panel more-panel person-panel');
         var rows = U.el('div', 'more-rows');
+        if (p && p.bio && p.bio.length > 140) {
+            var bRow = U.el('div', 'btn-row person-actions');
+            var bioBtn = U.el('div', 'pill focusable read-more-pill pill-with-ic');
+            if (U.icon) { bioBtn.appendChild(U.icon('list', 'pill-ic')); }
+            bioBtn.appendChild(U.el('span', null, 'Biyografiyi Oku'));
+            bioBtn.__onselect = function () { showFullMetaModal({ name: p.name, year: p.meta }, p.bio); };
+            bioBtn.__navDOWN = function () {
+                var firstCard = rows.querySelector('.focusable');
+                if (firstCard) { Focus.setFocus(firstCard); return true; }
+                return false;
+            };
+            bRow.appendChild(bioBtn);
+            body.appendChild(bRow);
+        }
+        s.appendChild(body);
         panel.appendChild(rows);
         s.appendChild(panel);
         if (p) {
-            if (p.movies.length) { rows.appendChild(buildRow('Filmler', p.movies.map(tmdbCard))); }
-            if (p.series.length) { rows.appendChild(buildRow('Diziler', p.series.map(tmdbCard))); }
-            if (!p.movies.length && !p.series.length) { rows.appendChild(U.el('div', 'row-empty', 'TMDB’de listelenen yapım yok.')); }
+            if (p.directed && p.directed.length) { rows.appendChild(buildRow('Yönettiği Yapımlar', p.directed.map(tmdbCard))); }
+            if (p.movies && p.movies.length) { rows.appendChild(buildRow('Filmler', p.movies.map(tmdbCard))); }
+            if (p.series && p.series.length) { rows.appendChild(buildRow('Diziler', p.series.map(tmdbCard))); }
+            if ((!p.directed || !p.directed.length) && (!p.movies || !p.movies.length) && (!p.series || !p.series.length)) {
+                rows.appendChild(U.el('div', 'row-empty', 'TMDB’de listelenen yapım yok.'));
+            }
+            if (typeof U.requeueImages === 'function') { U.requeueImages(rows); }
         }
-        Focus.setScope(s, rows.querySelector('.focusable') || undefined);
+        Focus.setScope(s, rows.querySelector('.focusable') || body.querySelector('.focusable') || undefined);
         restoreFocusKey(s);
     }
 

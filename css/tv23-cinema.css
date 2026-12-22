@@ -172,6 +172,12 @@ html, body { background: #101010; }
 .cast-overview-panel .person-card { width: 220px; height: 330px; }
 .cast-overview-panel .person-card .cap-name { font-size: 21px; font-weight: bold; }
 .cast-overview-panel .person-card .cap-sub { font-size: 18px; color: #cbd5e1; }
+/* Actor / actress / director filmography page */
+.person-body { right: 340px; max-height: 336px; overflow: hidden; }
+.person-body .detail-desc { max-height: 112px; margin-bottom: 12px; }
+.person-actions { margin-top: 4px; padding: 2px; }
+.person-photo { top: 120px; right: 64px; width: 220px; height: 320px; }
+.person-panel { top: 472px; bottom: 0; }
 /* Single-row stream action bar + Discover search icon wrapper */
 .series-body .streams-actions { display: -webkit-flex; display: flex; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; -webkit-align-items: center; align-items: center; overflow: hidden; }
 .series-body .streams-actions .pill { padding: 13px 20px; font-size: 22px; margin-right: 12px; white-space: nowrap; -webkit-flex: 0 0 auto; flex: 0 0 auto; }

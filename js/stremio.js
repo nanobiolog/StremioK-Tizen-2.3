@@ -1401,7 +1401,8 @@ var Stremio = (function () {
                 .concat((d.created_by || []).map(function (c) { return { id: c.id, name: c.name, job: 'Creator', profile_path: c.profile_path }; }));
             lead.slice(0, 3).reverse().forEach(function (c) {
                 if (!out.cast.some(function (x) { return x.id === c.id; })) {
-                    out.cast.unshift({ id: c.id, name: c.name, character: c.job, photo: tmdbImg(c.profile_path, 'w185') });
+                    var trRole = c.job === 'Director' ? 'Yönetmen' : (c.job === 'Creator' ? 'Yaratıcı' : c.job);
+                    out.cast.unshift({ id: c.id, name: c.name, character: trRole, photo: tmdbImg(c.profile_path, 'w185') });
                 }
             });
             var coll = d.belongs_to_collection;
@@ -1514,9 +1515,21 @@ var Stremio = (function () {
     var SELF_ROLE = /^(Himself|Herself|Self|Themselves)\b|archive footage/i;
     var PERSON_MAX = 60;   // per list (movies, series): the most rated
     function byVotes(a, b) { return (b.votes - a.votes) || (b.popularity - a.popularity) || ((b.year || '') > (a.year || '') ? 1 : (b.year || '') < (a.year || '') ? -1 : 0); }
+    var DEPT_TR = {
+        Acting: 'Oyuncu', Directing: 'Yönetmen', Writing: 'Senarist', Production: 'Yapımcı',
+        Sound: 'Müzik / Ses', Camera: 'Görüntü Yönetmeni', Editing: 'Kurgu', Art: 'Sanat Yönetimi',
+        'Visual Effects': 'Görsel Efekt', 'Costume & Make-Up': 'Kostüm ve Makyaj', Crew: 'Ekip', Creator: 'Yaratıcı'
+    };
     function tmdbPerson(personId, cancel) {
         return tmdbGet('/person/' + personId, '&append_to_response=combined_credits', cancel).then(function (p) {
-            var cc = p.combined_credits || {}, seen = {}, credits = [];
+            var cc = p.combined_credits || {}, seen = {}, seenDir = {}, credits = [], directed = [];
+            (cc.crew || []).forEach(function (r) {
+                if (!r || r.job !== 'Director' || !r.poster_path || (r.media_type !== 'movie' && r.media_type !== 'tv')) { return; }
+                var dk = r.media_type + ':' + r.id;
+                if (seenDir[dk]) { return; }
+                seenDir[dk] = 1;
+                directed.push(tmdbItem(r, r.media_type));
+            });
             (cc.cast || []).concat(cc.crew || []).forEach(function (r) {
                 var k = r.media_type + ':' + r.id;
                 if (seen[k] || !r.poster_path || (r.media_type !== 'movie' && r.media_type !== 'tv')) { return; }
@@ -1526,10 +1539,11 @@ var Stremio = (function () {
                 credits.push(tmdbItem(r, r.media_type));
             });
             var bits = [];
-            if (p.known_for_department) { bits.push(p.known_for_department); }
+            if (p.known_for_department) { bits.push(DEPT_TR[p.known_for_department] || p.known_for_department); }
             if (p.birthday) { bits.push('Doğum ' + p.birthday.slice(0, 4) + (p.deathday ? ' – ' + p.deathday.slice(0, 4) : '')); }
             if (p.place_of_birth) { bits.push(p.place_of_birth); }
             return { name: p.name || '', photo: tmdbImg(p.profile_path, 'w342'), bio: p.biography || '', meta: bits.join('   ·   '),
+                directed: directed.sort(byVotes).slice(0, PERSON_MAX),
                 movies: credits.filter(function (c) { return c.kind === 'movie'; }).sort(byVotes).slice(0, PERSON_MAX),
                 series: credits.filter(function (c) { return c.kind === 'tv'; }).sort(byVotes).slice(0, PERSON_MAX) };
         });
@@ -1546,7 +1560,7 @@ var Stremio = (function () {
         var extra = (query ? '&query=' + encodeURIComponent(query) + '&include_adult=false' : '') + '&page=' + page;
         return tmdbGet(path, extra, cancel).then(function (r) {
             var people = ((r && r.results) || []).filter(function (p) { return p && p.id && p.name && !p.adult; }).map(function (p) {
-                return { id: p.id, name: p.name, photo: tmdbImg(p.profile_path, 'w185'), dept: p.known_for_department || '',
+                return { id: p.id, name: p.name, photo: tmdbImg(p.profile_path, 'w185'), dept: DEPT_TR[p.known_for_department] || p.known_for_department || '',
                     knownFor: (p.known_for || []).filter(function (k) { return k && (k.title || k.name); }).slice(0, 4).map(function (k) {
                         var y = (k.release_date || k.first_air_date || '').slice(0, 4);
                         return (k.title || k.name) + (y ? ' (' + y + ')' : '');
