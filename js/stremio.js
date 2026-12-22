@@ -651,7 +651,8 @@ var Stremio = (function () {
             iptvPickEpisode: 'Bölüm seçin', iptvNoPlayable: 'Bu kanal için oynatılabilir kaynak yok',
             iptvAllCats: 'Tüm Kategoriler', iptvSortDefault: 'Varsayılan', iptvSortAZ: 'A–Z', iptvSortYear: 'Yıl', iptvAllRegions: 'Tümü', iptvSort: 'Sırala',
             iptvOpenInfo: '★ Dizi Bilgileri (IMDb / TMDB / Oyuncular)', iptvMatching: 'IMDb / TMDB eşleştiriliyor…', iptvNoMetaMatch: 'Metadata eşleşmesi bulunamadı — doğrudan oynatılıyor',
-            clearRecent: 'Son aramaları temizle', clearRecentConfirm: 'Tüm son aramalar silinsin mi?', clearRecentDone: 'Son aramalar temizlendi'
+            clearRecent: 'Son aramaları temizle', clearRecentConfirm: 'Tüm son aramalar silinsin mi?', clearRecentDone: 'Son aramalar temizlendi',
+            iptvNoOverview: 'Açıklama ve IMDb puanı için içerik seçildiğinde otomatik eşleştirilir.'
         },
         en: {
             home: 'Home', iptv: 'IPTV', library: 'Library', calendar: 'Calendar', local: 'Local',
@@ -675,7 +676,8 @@ var Stremio = (function () {
             iptvPickEpisode: 'Select episode', iptvNoPlayable: 'No playable source for this channel',
             iptvAllCats: 'All Categories', iptvSortDefault: 'Default', iptvSortAZ: 'A–Z', iptvSortYear: 'Year', iptvAllRegions: 'All', iptvSort: 'Sort',
             iptvOpenInfo: '★ Series Info (IMDb / TMDB / Cast)', iptvMatching: 'Matching IMDb / TMDB metadata…', iptvNoMetaMatch: 'No metadata match found — playing directly',
-            clearRecent: 'Clear recent searches', clearRecentConfirm: 'Clear all recent searches?', clearRecentDone: 'Recent searches cleared'
+            clearRecent: 'Clear recent searches', clearRecentConfirm: 'Clear all recent searches?', clearRecentDone: 'Recent searches cleared',
+            iptvNoOverview: 'Matches IMDb / TMDB metadata automatically when selected.'
         },
         de: {
             home: 'Startseite', iptv: 'IPTV', library: 'Mediathek', calendar: 'Kalender', local: 'Lokal',
@@ -699,7 +701,8 @@ var Stremio = (function () {
             iptvPickEpisode: 'Folge wählen', iptvNoPlayable: 'Keine abspielbare Quelle für diesen Kanal',
             iptvAllCats: 'Alle Kategorien', iptvSortDefault: 'Standard', iptvSortAZ: 'A–Z', iptvSortYear: 'Jahr', iptvAllRegions: 'Alle', iptvSort: 'Sortieren',
             iptvOpenInfo: '★ Serien-Infos (IMDb / TMDB / Besetzung)', iptvMatching: 'Suche IMDb-/TMDB-Metadaten…', iptvNoMetaMatch: 'Kein Metadaten-Treffer — spiele direkt ab',
-            clearRecent: 'Letzte Suchen löschen', clearRecentConfirm: 'Alle letzten Suchen löschen?', clearRecentDone: 'Letzte Suchen gelöscht'
+            clearRecent: 'Letzte Suchen löschen', clearRecentConfirm: 'Alle letzten Suchen löschen?', clearRecentDone: 'Letzte Suchen gelöscht',
+            iptvNoOverview: 'IMDb-/TMDB-Metadaten werden beim Auswählen automatisch abgeglichen.'
         },
         fr: {
             home: 'Accueil', iptv: 'IPTV', library: 'Bibliothèque', calendar: 'Calendrier', local: 'Local',
@@ -723,7 +726,8 @@ var Stremio = (function () {
             iptvPickEpisode: 'Choisir un épisode', iptvNoPlayable: 'Aucune source lisible pour cette chaîne',
             iptvAllCats: 'Toutes les catégories', iptvSortDefault: 'Défaut', iptvSortAZ: 'A–Z', iptvSortYear: 'Année', iptvAllRegions: 'Tous', iptvSort: 'Trier',
             iptvOpenInfo: '★ Infos série (IMDb / TMDB / Casting)', iptvMatching: 'Recherche IMDb / TMDB…', iptvNoMetaMatch: 'Aucune fiche trouvée — lecture directe',
-            clearRecent: 'Effacer les recherches récentes', clearRecentConfirm: 'Effacer toutes les recherches récentes ?', clearRecentDone: 'Recherches récentes effacées'
+            clearRecent: 'Effacer les recherches récentes', clearRecentConfirm: 'Effacer toutes les recherches récentes ?', clearRecentDone: 'Recherches récentes effacées',
+            iptvNoOverview: 'Les métadonnées IMDb / TMDB sont récupérées automatiquement à la sélection.'
         },
         es: {
             home: 'Inicio', iptv: 'IPTV', library: 'Biblioteca', calendar: 'Calendario', local: 'Local',
@@ -747,7 +751,8 @@ var Stremio = (function () {
             iptvPickEpisode: 'Elegir episodio', iptvNoPlayable: 'No hay fuente reproducible para este canal',
             iptvAllCats: 'Todas las categorías', iptvSortDefault: 'Defecto', iptvSortAZ: 'A–Z', iptvSortYear: 'Año', iptvAllRegions: 'Todo', iptvSort: 'Ordenar',
             iptvOpenInfo: '★ Info de la serie (IMDb / TMDB / Reparto)', iptvMatching: 'Buscando datos IMDb / TMDB…', iptvNoMetaMatch: 'Sin coincidencia — reproduciendo directo',
-            clearRecent: 'Borrar búsquedas recientes', clearRecentConfirm: '¿Borrar todas las búsquedas recientes?', clearRecentDone: 'Búsquedas recientes borradas'
+            clearRecent: 'Borrar búsquedas recientes', clearRecentConfirm: '¿Borrar todas las búsquedas recientes?', clearRecentDone: 'Búsquedas recientes borradas',
+            iptvNoOverview: 'Los datos de IMDb / TMDB se vinculan automáticamente al seleccionar.'
         },
         ar: {
             home: 'الرئيسية', iptv: 'IPTV', library: 'المكتبة', calendar: 'التقويم', local: 'محلي',
@@ -771,7 +776,8 @@ var Stremio = (function () {
             iptvPickEpisode: 'اختر حلقة', iptvNoPlayable: 'لا يوجد مصدر قابل للتشغيل لهذه القناة',
             iptvAllCats: 'جميع الفئات', iptvSortDefault: 'افتراضي', iptvSortAZ: 'أ–ي', iptvSortYear: 'السنة', iptvAllRegions: 'الكل', iptvSort: 'ترتيب',
             iptvOpenInfo: '★ تفاصيل المسلسل (IMDb / TMDB / الطاقم)', iptvMatching: 'جارٍ البحث في IMDb / TMDB…', iptvNoMetaMatch: 'لا توجد مطابقة — جارٍ التشغيل مباشرة',
-            clearRecent: 'مسح عمليات البحث الأخيرة', clearRecentConfirm: 'هل تريد مسح جميع عمليات البحث الأخيرة؟', clearRecentDone: 'تم مسح عمليات البحث الأخيرة'
+            clearRecent: 'مسح عمليات البحث الأخيرة', clearRecentConfirm: 'هل تريد مسح جميع عمليات البحث الأخيرة؟', clearRecentDone: 'تم مسح عمليات البحث الأخيرة',
+            iptvNoOverview: 'يتم جلب بيانات IMDb / TMDB تلقائيًا عند التحديد.'
         }
     };
     var CAT_LABELS = {
@@ -1898,11 +1904,12 @@ var Stremio = (function () {
     var _vodMatchCache = U.lru(80);
     function cleanVodQuery(raw) {
         var s = '' + (raw || '');
-        s = s.replace(/\[[^\]]*\]|\([^\)]*\)/g, ' ');
-        s = s.replace(/^\s*(?:\|[A-Za-z0-9]{1,5}\|\s*)+/, '');
+        s = s.replace(/^\s*(?:\|[A-Za-z0-9]{1,6}\|\s*)+/, '');
+        s = s.replace(/^\s*(?:\[[^\]]*\]\s*)+/, '');
         s = s.replace(/^\s*(?:[A-Za-z]{2,4}\s*[:|\-•>\/]\s*)+/, '');
+        s = s.replace(/\[[^\]]*\]|\([^\)]*\)/g, ' ');
         s = s.replace(/\s*(?:S\d{1,2}[\s._-]*E\d{1,3}|\d{1,2}x\d{1,3}).*$/i, '');
-        s = s.replace(/\b(TR|EN|ENG|TUR|DE|FR|ES|MULTI|DUAL|DUBLAJ|TURKCE|ALTYAZI|ALTYAZILI|TEK\s*PARCA|SANSURSUZ|SUB|DUB|4K|UHD|FHD|HD|SD|HEVC|X264|X265|H264|H265|1080P|720P|2160P|480P|WEB-?DL|WEBRIP|BLURAY|BDRIP|DVDRIP|CAM|TS|HDR|DV|REMUX)\b/gi, ' ');
+        s = s.replace(/\b(TR|EN|ENG|TUR|DE|FR|ES|MULTI|DUAL|DUBLAJ|TURKCE|ALTYAZI|ALTYAZILI|TEK\s*PARCA|SANSURSUZ|SUB|DUB|4K|UHD|FHD|HD|SD|HEVC|X264|X265|H264|H265|1080P|720P|2160P|480P|WEB-?DL|WEBRIP|BLURAY|BDRIP|DVDRIP|CAM|TS|HDR|DV|REMUX|IMAX|EXTENDED|REMASTERED)\b/gi, ' ');
         s = s.replace(/\b(19\d{2}|20\d{2})\b/g, ' ');
         return s.replace(/[._]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-:|]+|[\s\-:|]+$/g, '').trim();
     }
@@ -1910,7 +1917,8 @@ var Stremio = (function () {
         var type = vodKind === 'series' ? 'series' : 'movie';
         var tmdbKind = type === 'series' ? 'tv' : 'movie';
         var query = cleanVodQuery(rawTitle);
-        var yearNum = parseInt(('' + (rawYear || '')).slice(0, 4), 10) || 0;
+        var ym = ('' + (rawTitle || '')).match(/\b(19\d{2}|20\d{2})\b/);
+        var yearNum = parseInt(('' + (rawYear || (ym && ym[1]) || '')).slice(0, 4), 10) || 0;
         if (!query || query.length < 2) { return Promise.resolve(null); }
         var ck = type + '|' + uiLang() + '|' + plainTitle(query) + '|' + yearNum;
         var kept = _vodMatchCache.get(ck);
@@ -1985,17 +1993,26 @@ var Stremio = (function () {
             return U.getJSON(url, 8000, 524288, cancel).then(function (r) {
                 var list = (r && r.metas) || [];
                 var qPlain = plainTitle(query);
-                var hit = null;
-                for (var i = 0; i < Math.min(list.length, 8); i++) {
+                var hit = null, bestSc = -999;
+                for (var i = 0; i < Math.min(list.length, 10); i++) {
                     var it = list[i];
-                    if (it && it.id && /^tt\d+$/.test('' + it.id) && plainTitle(it.name) === qPlain) {
-                        if (!yearNum || yearScore(it.releaseInfo || it.year) >= 0) { hit = it; break; }
-                    }
+                    if (!it || !it.id || !/^tt\d+$/.test('' + it.id)) { continue; }
+                    var np = plainTitle(it.name);
+                    var sc = 0;
+                    if (np === qPlain) { sc += 12; }
+                    else if (np.indexOf(qPlain) === 0 || qPlain.indexOf(np) === 0) { sc += 6; }
+                    else if (np.indexOf(qPlain) !== -1 || qPlain.indexOf(np) !== -1) { sc += 3; }
+                    else { continue; }
+                    sc += yearScore(it.releaseInfo || it.year);
+                    if (sc > bestSc) { bestSc = sc; hit = it; }
                 }
-                if (!hit) { return null; }
+                if (!hit || bestSc < 4) { return null; }
+                var ir = parseFloat(('' + (hit.imdbRating || '')).replace(',', '.'));
+                if (ir > 0) { saveRatingsEntry(hit.id, { imdb: Math.round(ir * 10) / 10 }); }
                 return {
                     id: hit.id, type: type, name: hit.name || query, _origName: hit.name || query,
                     description: hit.description || '', poster: hit.poster || '', background: hit.background || '',
+                    genres: hit.genres || [],
                     year: ('' + (hit.releaseInfo || hit.year || '')).slice(0, 4),
                     releaseInfo: hit.releaseInfo || hit.year || '', imdbRating: hit.imdbRating
                 };

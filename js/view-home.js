@@ -1866,50 +1866,72 @@
         var content = U.el('div', 'iptv-content');
         var activeCatLabel = _iptvState.cat === '__all__' ? Stremio.t('iptvAllCats') : (_iptvState.prefix === '__all__' ? _iptvState.cat : iptvCleanCat(_iptvState.cat));
         var vodInfoBox = null, vodInfoTimer = null;
+        function applyVodBadge(meta, cardEl) {
+            if (!cardEl || !document.documentElement.contains(cardEl) || !meta._extId || !Stremio.cachedRatings) { return; }
+            var minVotes = Stremio.MIN_RATING_VOTES || 3000;
+            var rc = Stremio.cachedRatings(meta._extId);
+            var sc = rc && (rc.imdb > 0 ? rc.imdb : (rc.tmdb > 0 ? rc.tmdb : 0));
+            var vt = rc && (rc.imdbVotes !== null && rc.imdbVotes !== undefined ? rc.imdbVotes : rc.tmdbVotes);
+            if (sc > 0 && (vt === null || vt === undefined || vt >= minVotes) && !cardEl.querySelector('.card-rating')) {
+                cardEl.appendChild(U.el('div', 'card-rating', 'IMDb ' + sc.toFixed(1)));
+            }
+        }
+        function enrichVodItem(meta, cardEl, onDone) {
+            if (!meta || meta._extChecked || !Stremio.resolveExternalMeta) { if (onDone) { onDone(); } return; }
+            meta._extChecked = true;
+            Stremio.resolveExternalMeta(meta.vodKind || 'movie', meta.vodTitle || meta.name, meta.vodYear).then(function (match) {
+                if (!match || !match.id) { if (onDone) { onDone(); } return; }
+                meta._extId = match.id;
+                if (match.name) { meta.name = match.name; }
+                if (match.description) { meta.description = match.description; }
+                if (match.releaseInfo) { meta.releaseInfo = match.releaseInfo; }
+                if (Array.isArray(match.genres) && match.genres.length) { meta.genres = match.genres; }
+                if (match.background) { meta.background = match.background; }
+                applyVodBadge(meta, cardEl);
+                if (vodInfoBox && vodInfoBox.__metaId === (meta.id || '')) {
+                    paintVodInfo(meta, cardEl);
+                }
+                if (Stremio.hasTmdbKey && Stremio.hasTmdbKey() && /^tt\d+$/.test('' + match.id) && Stremio.tmdbTurkishMeta) {
+                    Stremio.tmdbTurkishMeta(meta.vodKind || 'movie', match.id, null, match.moviedb_id).then(function (tr) {
+                        if (!tr) { return; }
+                        if (tr.title) { meta.name = tr.title; }
+                        if (tr.overview) { meta.description = tr.overview; }
+                        if (vodInfoBox && vodInfoBox.__metaId === (meta.id || '')) {
+                            paintVodInfo(meta, cardEl);
+                        }
+                    }, function () {});
+                }
+                if (onDone) { onDone(); }
+            }, function () { if (onDone) { onDone(); } });
+        }
         function paintVodInfo(meta, cardEl) {
             if (!vodInfoBox || !meta) { return; }
             var keyId = meta.id || '';
             vodInfoBox.__metaId = keyId;
             var title = meta.name || meta.title || activeCatLabel;
-            var desc = meta.description || '';
+            var desc = meta.description || Stremio.t('iptvNoOverview');
             var bits = [];
             if (meta.releaseInfo || meta.vodYear) { bits.push('' + (meta.releaseInfo || meta.vodYear)); }
-            if (meta._catLabel) { bits.push(meta._catLabel); }
             var minVotes = Stremio.MIN_RATING_VOTES || 3000;
             var rCached = (Stremio.cachedRatings && meta._extId) ? Stremio.cachedRatings(meta._extId) : null;
             var rScore = (rCached && rCached.imdb > 0) ? rCached.imdb : (rCached && rCached.tmdb > 0 ? rCached.tmdb : 0);
             var rVotes = rCached && rCached.imdbVotes !== null && rCached.imdbVotes !== undefined ? rCached.imdbVotes : (rCached ? rCached.tmdbVotes : null);
             if (rScore > 0 && (rVotes === null || rVotes === undefined || rVotes >= minVotes)) {
                 bits.push('IMDb ' + rScore.toFixed(1));
-                if (cardEl && !cardEl.querySelector('.card-rating')) {
-                    cardEl.appendChild(U.el('div', 'card-rating', 'IMDb ' + rScore.toFixed(1)));
-                }
+                applyVodBadge(meta, cardEl);
+            }
+            if (Array.isArray(meta.genres) && meta.genres.length) {
+                bits.push(meta.genres.slice(0, 3).map(function (g) { return Stremio.trGenre ? Stremio.trGenre(g) : g; }).join(', '));
+            } else if (meta._catLabel) {
+                bits.push(meta._catLabel);
             }
             if (meta._epCount > 1) { bits.push(meta._epCount + ' ' + Stremio.t('iptvEpisodes')); }
             vodInfoBox.children[0].textContent = title;
             vodInfoBox.children[1].textContent = bits.join('   ·   ');
             vodInfoBox.children[2].textContent = desc;
-            if (!meta._extChecked && Stremio.resolveExternalMeta) {
-                meta._extChecked = true;
-                Stremio.resolveExternalMeta(meta.vodKind || 'movie', meta.vodTitle || meta.name, meta.vodYear).then(function (match) {
-                    if (!match || !match.id) { return; }
-                    meta._extId = match.id;
-                    if (match.name) { meta.name = match.name; }
-                    if (match.description) { meta.description = match.description; }
-                    if (match.releaseInfo) { meta.releaseInfo = match.releaseInfo; }
-                    if (vodInfoBox && vodInfoBox.__metaId === keyId) {
-                        paintVodInfo(meta, cardEl);
-                    } else if (cardEl && document.documentElement.contains(cardEl) && Stremio.cachedRatings) {
-                        var rc2 = Stremio.cachedRatings(match.id);
-                        var sc2 = rc2 && (rc2.imdb > 0 ? rc2.imdb : (rc2.tmdb > 0 ? rc2.tmdb : 0));
-                        var vt2 = rc2 && (rc2.imdbVotes !== null && rc2.imdbVotes !== undefined ? rc2.imdbVotes : rc2.tmdbVotes);
-                        if (sc2 > 0 && (vt2 === null || vt2 === undefined || vt2 >= minVotes) && !cardEl.querySelector('.card-rating')) {
-                            cardEl.appendChild(U.el('div', 'card-rating', 'IMDb ' + sc2.toFixed(1)));
-                        }
-                    }
-                }, function () {});
-            }
+            if (!meta._extChecked) { enrichVodItem(meta, cardEl); }
         }
+        var vodQueue = [];
         if (isVod) {
             vodInfoBox = U.el('div', 'iptv-vod-info');
             vodInfoBox.appendChild(U.el('div', 'iptv-vod-info-title', activeCatLabel));
@@ -2029,10 +2051,31 @@
                 }
             }
             if (!firstGridCard) { firstGridCard = card; }
+            if (isVod && vodQueue.length < 10 && card && card.__meta) { vodQueue.push({ meta: card.__meta, card: card }); }
             gridCards.push(card);
             grid.appendChild(card);
         });
         content.appendChild(grid);
+        // Auto-enrich the first 10 visible IPTV movie/series cards gently (2 concurrent) so
+        // IMDb badges & Turkish synopses appear immediately just like torrent titles on Home.
+        if (isVod && vodQueue.length) {
+            paintVodInfo(vodQueue[0].meta, vodQueue[0].card);
+            (function runQueue() {
+                var active = 0, qIdx = 0;
+                function pump() {
+                    while (active < 2 && qIdx < vodQueue.length) {
+                        var job = vodQueue[qIdx++];
+                        if (!document.documentElement.contains(job.card)) { continue; }
+                        active++;
+                        enrichVodItem(job.meta, job.card, function () {
+                            active--;
+                            if (document.documentElement.contains(content)) { pump(); }
+                        });
+                    }
+                }
+                setTimeout(pump, 250);
+            }());
+        }
 
         if (items.length > shown.length) {
             var moreWrap = U.el('div', 'iptv-more-wrap');
