@@ -621,11 +621,11 @@ var Stremio = (function () {
     // ---- UI & Metadata Language (onboarding + Settings) ----
     var LANG_KEY = 'stremiok.lang', LANG_SET_KEY = 'stremiok.lang.set';
     var LANGS = [
-        ['tr', 'Türkçe', 'tr-TR'],
         ['en', 'English', 'en-US'],
-        ['de', 'Deutsch', 'de-DE'],
-        ['fr', 'Français', 'fr-FR'],
         ['es', 'Español', 'es-ES'],
+        ['fr', 'Français', 'fr-FR'],
+        ['de', 'Deutsch', 'de-DE'],
+        ['tr', 'Türkçe', 'tr-TR'],
         ['ar', 'العربية', 'ar-SA']
     ];
     var UI_STRINGS = {

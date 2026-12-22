@@ -791,12 +791,14 @@
         body.__noScroll = true;
         body.appendChild(U.el('div', 'detail-title', (p && p.name) || _d.meta.name));
         body.appendChild(U.el('div', 'detail-meta', (p && p.meta) || ''));
-        body.appendChild(U.el('div', 'detail-desc', (p && p.bio) || ''));
+        var descEl = U.el('div', 'detail-desc', (p && p.bio) || '');
+        body.appendChild(descEl);
         var panel = U.el('div', 'list-panel more-panel person-panel');
         var rows = U.el('div', 'more-rows');
-        if (p && p.bio && p.bio.length > 140) {
-            var bRow = U.el('div', 'btn-row person-actions');
-            var bioBtn = U.el('div', 'pill focusable read-more-pill pill-with-ic');
+        var bioRow = null, bioBtn = null;
+        if (p && p.bio) {
+            bioRow = U.el('div', 'btn-row person-actions');
+            bioBtn = U.el('div', 'pill focusable read-more-pill pill-with-ic');
             if (U.icon) { bioBtn.appendChild(U.icon('list', 'pill-ic')); }
             bioBtn.appendChild(U.el('span', null, 'Biyografiyi Oku'));
             bioBtn.__onselect = function () { showFullMetaModal({ name: p.name, year: p.meta }, p.bio); };
@@ -805,8 +807,24 @@
                 if (firstCard) { Focus.setFocus(firstCard); return true; }
                 return false;
             };
-            bRow.appendChild(bioBtn);
-            body.appendChild(bRow);
+            bioRow.style.display = 'none';
+            bioRow.appendChild(bioBtn);
+            body.appendChild(bioRow);
+            (function (dEl, bRow, btn) {
+                setTimeout(function () {
+                    if (!document.documentElement.contains(dEl)) { return; }
+                    if (dEl.scrollHeight > dEl.clientHeight + 4) {
+                        bRow.style.display = '';
+                    } else if (bRow.parentNode) {
+                        var wasF = Focus.current() === btn;
+                        bRow.parentNode.removeChild(bRow);
+                        if (wasF) {
+                            var fallback = rows.querySelector('.focusable');
+                            if (fallback) { Focus.setFocus(fallback); }
+                        }
+                    }
+                }, 0);
+            }(descEl, bioRow, bioBtn));
         }
         s.appendChild(body);
         panel.appendChild(rows);
@@ -1936,6 +1954,7 @@
         row.appendChild(closeBtn);
         box.appendChild(row);
         overlay.appendChild(box);
+        document.body.appendChild(overlay);
         V.showModal(overlay, closeBtn);
     }
 
@@ -1943,8 +1962,9 @@
         var meta = _d && _d.meta;
         var ep = shownEpisode();
         var text = (ep && spoilerFor(ep) === 'all') ? '' : ((ep && (ep.overview || ep.description)) || (meta && meta.description) || '');
-        if (!text || text.length <= 105) { return null; }
+        if (!text) { return null; }
         var p = U.el('div', 'pill focusable read-more-pill pill-with-ic');
+        p.style.display = 'none';
         if (U.icon) { p.appendChild(U.icon('list', 'pill-ic')); }
         p.appendChild(U.el('span', null, 'Devamını oku'));
         p.__onselect = function () {
@@ -1953,6 +1973,24 @@
             var latest = (curEp && spoilerFor(curEp) === 'all') ? '' : ((curEp && (curEp.overview || curEp.description)) || (curMeta && curMeta.description) || text);
             showFullMetaModal(curMeta || meta, latest);
         };
+        (function (btn, page) {
+            setTimeout(function () {
+                if (_d !== page || !document.documentElement.contains(btn)) { return; }
+                var dEl = document.querySelector('#screen-detail .detail-desc');
+                var isTruncated = !!(dEl && dEl.scrollHeight > dEl.clientHeight + 4);
+                if (isTruncated) {
+                    btn.style.display = '';
+                } else {
+                    var wasF = Focus.current() === btn;
+                    var parent = btn.parentNode;
+                    if (parent) { parent.removeChild(btn); }
+                    if (wasF && parent) {
+                        var sib = parent.querySelector('.focusable');
+                        if (sib) { Focus.setFocus(sib); }
+                    }
+                }
+            }, 0);
+        }(p, _d));
         return p;
     }
 

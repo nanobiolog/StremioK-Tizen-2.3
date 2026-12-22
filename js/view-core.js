@@ -143,6 +143,7 @@ var ViewParts = {};
     // Show `overlay` (already in the page) as the modal: focus moves into it, and
     // closeModal() returns focus to where it was on the screen underneath.
     function showModal(overlay, focusNode) {
+        if (overlay && !overlay.parentNode) { document.body.appendChild(overlay); }
         _modalPrevFocus = Focus.current();
         _modalScope = _current();          // remember which screen is under the modal
         _modalOpen = true;
