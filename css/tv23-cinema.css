@@ -38,6 +38,10 @@ html, body { background: #101010; }
 .iptv-cat-item.focusable.focused .iptv-cat-count { background: rgba(0, 0, 0, 0.35); color: #ffffff; }
 .iptv-content { position: absolute; top: 0; bottom: 0; left: 428px; right: 0; overflow-y: auto; overflow-x: hidden; padding: 0 8px 64px 0; box-sizing: border-box; }
 .iptv-content-hdr { display: block; position: relative; margin: 0 0 16px 0; height: 60px; line-height: 60px; padding: 0 110px 0 22px; border-radius: 12px; background: #12151e; border: 1px solid rgba(255, 255, 255, 0.08); white-space: nowrap; overflow: hidden; }
+.iptv-vod-info { margin: 0 0 16px 0; padding: 14px 22px; border-radius: 14px; background: #12151e; border: 1px solid rgba(255, 255, 255, 0.08); border-left: 5px solid #e50914; min-height: 128px; max-height: 152px; overflow: hidden; }
+.iptv-vod-info-title { font-size: 32px; font-weight: bold; color: #f8fafc; line-height: 1.18; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iptv-vod-info-meta { font-size: 21px; color: #facc15; font-weight: bold; margin: 5px 0 6px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iptv-vod-info-desc { font-size: 21px; line-height: 1.32; color: #cbd5e1; max-height: 56px; overflow: hidden; }
 .iptv-hdr-title { font-size: 27px; font-weight: bold; color: #f8fafc; }
 .iptv-hdr-count { position: absolute; right: 16px; top: 50%; margin-top: -17px; height: 34px; line-height: 34px; font-size: 19px; font-weight: bold; color: #ffffff; background: #e50914; padding: 0 14px; border-radius: 999px; }
 .iptv-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: stretch; align-items: stretch; }

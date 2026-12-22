@@ -124,6 +124,12 @@
         }
         Stremio.getMeta(type, id, pageCancel()).then(function (meta) {
             if (!still()) { return; }
+            if (_d.preview && Array.isArray(_d.preview.videos) && _d.preview.videos.length && (!Array.isArray(meta.videos) || !meta.videos.length)) {
+                meta = Object.assign({}, meta, { videos: _d.preview.videos });
+            }
+            if (_d.preview && _d.preview.description && !meta.description) {
+                meta = Object.assign({}, meta, { description: _d.preview.description });
+            }
             _d.meta = meta;
             if (type === 'series' && typeof StremioAccount !== 'undefined' && StremioAccount.hydrateWatched) { StremioAccount.hydrateWatched(meta); }
             waitTurkishThen(meta, function () {

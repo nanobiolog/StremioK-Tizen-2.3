@@ -1336,6 +1336,7 @@
     }
     Focus.onFocus(function (node) {
         if (!node || !node.__meta || !scr('home').contains(node)) { return; }
+        if (node.__onVodFocus) { node.__onVodFocus(); return; }
         if (_homeInfoTimer) { clearTimeout(_homeInfoTimer); }
         _homeInfoTimer = setTimeout(function () { _homeInfoTimer = null; fillHomeInfo(node.__meta); }, 120);
     });
@@ -1864,10 +1865,63 @@
 
         var content = U.el('div', 'iptv-content');
         var activeCatLabel = _iptvState.cat === '__all__' ? Stremio.t('iptvAllCats') : (_iptvState.prefix === '__all__' ? _iptvState.cat : iptvCleanCat(_iptvState.cat));
-        var contentHdr = U.el('div', 'iptv-content-hdr');
-        contentHdr.appendChild(U.el('span', 'iptv-hdr-title', activeCatLabel));
-        contentHdr.appendChild(U.el('span', 'iptv-hdr-count', '' + items.length));
-        content.appendChild(contentHdr);
+        var vodInfoBox = null, vodInfoTimer = null;
+        function paintVodInfo(meta, cardEl) {
+            if (!vodInfoBox || !meta) { return; }
+            var keyId = meta.id || '';
+            vodInfoBox.__metaId = keyId;
+            var title = meta.name || meta.title || activeCatLabel;
+            var desc = meta.description || '';
+            var bits = [];
+            if (meta.releaseInfo || meta.vodYear) { bits.push('' + (meta.releaseInfo || meta.vodYear)); }
+            if (meta._catLabel) { bits.push(meta._catLabel); }
+            var minVotes = Stremio.MIN_RATING_VOTES || 3000;
+            var rCached = (Stremio.cachedRatings && meta._extId) ? Stremio.cachedRatings(meta._extId) : null;
+            var rScore = (rCached && rCached.imdb > 0) ? rCached.imdb : (rCached && rCached.tmdb > 0 ? rCached.tmdb : 0);
+            var rVotes = rCached && rCached.imdbVotes !== null && rCached.imdbVotes !== undefined ? rCached.imdbVotes : (rCached ? rCached.tmdbVotes : null);
+            if (rScore > 0 && (rVotes === null || rVotes === undefined || rVotes >= minVotes)) {
+                bits.push('IMDb ' + rScore.toFixed(1));
+                if (cardEl && !cardEl.querySelector('.card-rating')) {
+                    cardEl.appendChild(U.el('div', 'card-rating', 'IMDb ' + rScore.toFixed(1)));
+                }
+            }
+            if (meta._epCount > 1) { bits.push(meta._epCount + ' ' + Stremio.t('iptvEpisodes')); }
+            vodInfoBox.children[0].textContent = title;
+            vodInfoBox.children[1].textContent = bits.join('   ·   ');
+            vodInfoBox.children[2].textContent = desc;
+            if (!meta._extChecked && Stremio.resolveExternalMeta) {
+                meta._extChecked = true;
+                Stremio.resolveExternalMeta(meta.vodKind || 'movie', meta.vodTitle || meta.name, meta.vodYear).then(function (match) {
+                    if (!match || !match.id) { return; }
+                    meta._extId = match.id;
+                    if (match.name) { meta.name = match.name; }
+                    if (match.description) { meta.description = match.description; }
+                    if (match.releaseInfo) { meta.releaseInfo = match.releaseInfo; }
+                    if (vodInfoBox && vodInfoBox.__metaId === keyId) {
+                        paintVodInfo(meta, cardEl);
+                    } else if (cardEl && document.documentElement.contains(cardEl) && Stremio.cachedRatings) {
+                        var rc2 = Stremio.cachedRatings(match.id);
+                        var sc2 = rc2 && (rc2.imdb > 0 ? rc2.imdb : (rc2.tmdb > 0 ? rc2.tmdb : 0));
+                        var vt2 = rc2 && (rc2.imdbVotes !== null && rc2.imdbVotes !== undefined ? rc2.imdbVotes : rc2.tmdbVotes);
+                        if (sc2 > 0 && (vt2 === null || vt2 === undefined || vt2 >= minVotes) && !cardEl.querySelector('.card-rating')) {
+                            cardEl.appendChild(U.el('div', 'card-rating', 'IMDb ' + sc2.toFixed(1)));
+                        }
+                    }
+                }, function () {});
+            }
+        }
+        if (isVod) {
+            vodInfoBox = U.el('div', 'iptv-vod-info');
+            vodInfoBox.appendChild(U.el('div', 'iptv-vod-info-title', activeCatLabel));
+            vodInfoBox.appendChild(U.el('div', 'iptv-vod-info-meta', '' + items.length));
+            vodInfoBox.appendChild(U.el('div', 'iptv-vod-info-desc', ''));
+            content.appendChild(vodInfoBox);
+        } else {
+            var contentHdr = U.el('div', 'iptv-content-hdr');
+            contentHdr.appendChild(U.el('span', 'iptv-hdr-title', activeCatLabel));
+            contentHdr.appendChild(U.el('span', 'iptv-hdr-count', '' + items.length));
+            content.appendChild(contentHdr);
+        }
         if (!items.length) {
             content.appendChild(U.el('div', 'row-empty', Stremio.t('iptvNoMatches')));
             split.appendChild(content);
@@ -1887,41 +1941,46 @@
             if (_iptvState.mode === 'series') {
                 var sg = entry;
                 var sm = toMeta(sg.first, sg.name);
+                sm._catLabel = iptvCleanCat(sg.group || '');
+                sm._epCount = sg.episodes.length;
+                sm.videos = sg.episodes.map(function (ep, ei) {
+                    return {
+                        id: ep.id,
+                        season: ep.vodSeason || 1,
+                        episode: ep.vodEpisode || (ei + 1),
+                        title: ep.name || ('Bölüm ' + (ei + 1)),
+                        thumbnail: ep.logo || sg.logo || ''
+                    };
+                });
                 card = posterCard(sm, 'series');
                 if (sg.episodes.length > 1) {
                     card.appendChild(U.el('div', 'iptv-ep-badge', sg.episodes.length + ' ' + Stremio.t('iptvEpisodes')));
                 }
+                card.__onVodFocus = function () {
+                    if (vodInfoTimer) { clearTimeout(vodInfoTimer); }
+                    vodInfoTimer = setTimeout(function () { vodInfoTimer = null; paintVodInfo(sm, card); }, 160);
+                };
                 card.__onlongpress = function () {
                     App.openLive(sg.first.type || 'tv', sg.first.id, toMeta(sg.first));
                 };
                 card.__onselect = function () {
-                    var opts = [['__info__', Stremio.t('iptvOpenInfo')]];
-                    sg.episodes.forEach(function (ep, ei) {
-                        var lbl = (ep.vodSeason && ep.vodEpisode) ? ('S' + (ep.vodSeason < 10 ? '0' : '') + ep.vodSeason + 'E' + (ep.vodEpisode < 10 ? '0' : '') + ep.vodEpisode + ' · ' + (ep.name || '')) : (ep.name || ('Episode ' + (ei + 1)));
-                        opts.push([ei, lbl]);
-                    });
-                    pickList(sg.name + ' · ' + Stremio.t('iptvPickEpisode'), opts, '__info__', function (val) {
-                        if (val === '__info__') {
-                            if (Stremio.resolveExternalMeta) {
-                                var sDone = false;
-                                var sGuard = setTimeout(function () { if (!sDone) { sDone = true; U.spinner(false); U.toast(Stremio.t('iptvNoMetaMatch'), 2000); App.openLive(sg.first.type || 'tv', sg.first.id, toMeta(sg.first)); } }, 4000);
-                                U.spinner(true, Stremio.t('iptvMatching'));
-                                Stremio.resolveExternalMeta('series', sg.name, sg.vodYear).then(function (match) {
-                                    if (sDone) { return; } sDone = true; clearTimeout(sGuard); U.spinner(false);
-                                    if (match && match.id) { App.openDetail('series', match.id, match); }
-                                    else { U.toast(Stremio.t('iptvNoMetaMatch'), 2500); App.openLive(sg.first.type || 'tv', sg.first.id, toMeta(sg.first)); }
-                                }, function () {
-                                    if (sDone) { return; } sDone = true; clearTimeout(sGuard); U.spinner(false);
-                                    App.openLive(sg.first.type || 'tv', sg.first.id, toMeta(sg.first));
-                                });
-                            } else {
-                                App.openLive(sg.first.type || 'tv', sg.first.id, toMeta(sg.first));
-                            }
-                            return;
-                        }
-                        var ep = sg.episodes[val];
-                        if (ep) { App.openLive('series', ep.id, toMeta(ep, null, sg)); }
-                    });
+                    if (Stremio.resolveExternalMeta) {
+                        var sDone = false;
+                        var sGuard = setTimeout(function () {
+                            if (!sDone) { sDone = true; U.spinner(false); App.openDetail('series', sg.first.id, sm); }
+                        }, 3500);
+                        U.spinner(true, Stremio.t('iptvMatching'));
+                        Stremio.resolveExternalMeta('series', sg.name, sg.vodYear).then(function (match) {
+                            if (sDone) { return; } sDone = true; clearTimeout(sGuard); U.spinner(false);
+                            if (match && match.id) { App.openDetail('series', match.id, match); }
+                            else { App.openDetail('series', sg.first.id, sm); }
+                        }, function () {
+                            if (sDone) { return; } sDone = true; clearTimeout(sGuard); U.spinner(false);
+                            App.openDetail('series', sg.first.id, sm);
+                        });
+                    } else {
+                        App.openDetail('series', sg.first.id, sm);
+                    }
                 };
             } else {
                 var c = entry;
@@ -1935,32 +1994,38 @@
                         };
                     }(idx, c, m));
                 } else {
-                    (function (mvItem, mvMeta) {
-                        card.__onlongpress = function () {
+                    (function (mvItem, mvMeta, mvCard) {
+                        mvMeta._catLabel = iptvCleanCat(mvItem.group || '');
+                        mvCard.__onVodFocus = function () {
+                            if (vodInfoTimer) { clearTimeout(vodInfoTimer); }
+                            vodInfoTimer = setTimeout(function () { vodInfoTimer = null; paintVodInfo(mvMeta, mvCard); }, 160);
+                        };
+                        mvCard.__onlongpress = function () {
                             App.openLive(mvItem.type || 'tv', mvItem.id, mvMeta);
                         };
-                        card.__onselect = function () {
+                        mvCard.__onselect = function () {
                             if (Stremio.resolveExternalMeta && mvItem.vodKind === 'movie') {
                                 var mDone = false;
-                                var mGuard = setTimeout(function () { if (!mDone) { mDone = true; U.spinner(false); U.toast(Stremio.t('iptvNoMetaMatch'), 2000); App.openLive(mvItem.type || 'tv', mvItem.id, mvMeta); } }, 4000);
+                                var mGuard = setTimeout(function () {
+                                    if (!mDone) { mDone = true; U.spinner(false); App.openDetail('movie', mvItem.id, mvMeta); }
+                                }, 3500);
                                 U.spinner(true, Stremio.t('iptvMatching'));
                                 Stremio.resolveExternalMeta('movie', mvItem.name || mvMeta.name, mvItem.vodYear).then(function (match) {
                                     if (mDone) { return; } mDone = true; clearTimeout(mGuard); U.spinner(false);
                                     if (match && match.id) {
                                         App.openDetail('movie', match.id, match);
                                     } else {
-                                        U.toast(Stremio.t('iptvNoMetaMatch'), 2000);
-                                        App.openLive(mvItem.type || 'tv', mvItem.id, mvMeta);
+                                        App.openDetail('movie', mvItem.id, mvMeta);
                                     }
                                 }, function () {
                                     if (mDone) { return; } mDone = true; clearTimeout(mGuard); U.spinner(false);
-                                    App.openLive(mvItem.type || 'tv', mvItem.id, mvMeta);
+                                    App.openDetail('movie', mvItem.id, mvMeta);
                                 });
                             } else {
-                                App.openLive(mvItem.type || 'tv', mvItem.id, mvMeta);
+                                App.openDetail('movie', mvItem.id, mvMeta);
                             }
                         };
-                    }(c, m));
+                    }(c, m, card));
                 }
             }
             if (!firstGridCard) { firstGridCard = card; }
