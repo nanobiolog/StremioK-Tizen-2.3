@@ -102,7 +102,7 @@
         if (pick.peers > 0) { descParts.push(pick.peers + ' gönderen'); }
         var detail = 'Önerilen: ' + (descParts.join(' · ') || 'Daha hızlı kaynak') + '  (kaldığınız yer, altyazı ve ses korunur)';
         _peer = {
-            title: 'Eş sayısı düşük (' + curPeers + ' eş). Daha iyi kaynağa geçilsin mi?',
+            title: 'Yayın yavaşladı (' + curPeers + ' eş). Daha hızlı kaynağa geçilsin mi?',
             detail: detail,
             idx: 0,
             timer: null,

@@ -82,10 +82,11 @@ var PlayerParts = {};
     var _phoneMonitorTimer = null;
     var _phoneBgCancel = null;
     var _lastThermalSwitchAt = 0;
-    var _phoneLowPeerTicks = 0;
     var _phoneLowPeerDismissed = false;
     var _phoneSessionStartedAt = 0;
     var _lastPeerPromptAt = 0;
+    var _bufEvents = [];
+    var _bufStartedAt = 0;
     var _prefetchedNext = false; // the next episode's sources were requested
     var _lastTickMs = null;  // this attempt's last play time, and how much it has actually played (2 s: the
     var _playedMs = 0;       // source counts as played, reportStart; a seek's jump doesn't count)
@@ -510,11 +511,32 @@ var PlayerParts = {};
         });
     }
 
+    function isPlaybackStruggling(sess, now) {
+        if (!sess || !S.playing || isPaused()) { return false; }
+        if (now - _phoneSessionStartedAt < 25000) { return false; }
+        // Ignore buffering right after a user seek.
+        var recentSeek = (now - (S.lastSeekAt || 0)) < 8000;
+        // Healthy buffer ahead or solid download speed -> smooth, never prompt.
+        var ahead = typeof sess.bufferedAheadBytes === 'number' ? sess.bufferedAheadBytes : 0;
+        var downBps = typeof sess.downBps === 'number' ? sess.downBps : 0;
+        var peers = typeof sess.peers === 'number' ? sess.peers : 0;
+        if (ahead >= 16 * 1024 * 1024) { return false; }
+        if (!S.buffering && downBps >= 350 * 1024) { return false; }
+        if (peers > 5) { return false; }
+        // Prune stall history older than 75 s.
+        _bufEvents = _bufEvents.filter(function (ts) { return now - ts < 75000; });
+        var longBuffer = S.buffering && !recentSeek && _bufStartedAt > 0 && (now - _bufStartedAt >= 5000);
+        var repeatedStalls = _bufEvents.length >= 2;
+        if (!longBuffer && !repeatedStalls) { return false; }
+        return ahead < 10 * 1024 * 1024 && downBps < 280 * 1024;
+    }
+
     function startPhoneThermalMonitor() {
         stopPhoneThermalMonitor();
-        _phoneLowPeerTicks = 0;
         _phoneLowPeerDismissed = false;
         _phoneSessionStartedAt = Date.now();
+        _bufEvents = [];
+        _bufStartedAt = 0;
         if (!S.ctx || !S.ctx._phoneTorrent || typeof PhoneServer === 'undefined') { return; }
         _phoneMonitorTimer = setInterval(function () {
             if (!S.active || !S.ctx || !S.ctx._phoneTorrent || inBackground()) { return; }
@@ -525,18 +547,10 @@ var PlayerParts = {};
                     return;
                 }
                 var sess = body && body.session;
-                if (sess && typeof sess.peers === 'number' && S.playing && !isPaused() &&
-                    (Date.now() - _phoneSessionStartedAt > 20000)) {
-                    var low = sess.peers <= 3 || (sess.peers <= 5 && (sess.downBps || 0) < 180000);
-                    if (low) {
-                        _phoneLowPeerTicks++;
-                        if (_phoneLowPeerTicks >= 3) {
-                            _phoneLowPeerTicks = 0;
-                            maybePromptLowPeers(sess.peers);
-                        }
-                    } else {
-                        _phoneLowPeerTicks = 0;
-                    }
+                var now = Date.now();
+                if (sess && isPlaybackStruggling(sess, now)) {
+                    _bufEvents = [];
+                    maybePromptLowPeers(sess.peers || 0);
                 }
             }, function () {});
         }, 6000);
@@ -836,11 +850,22 @@ var PlayerParts = {};
             avplay.setListener({
                 onbufferingstart: function () {
                     if (!S.active || token !== _playToken) { return; }
-                    S.buffering = true; U.spinner(true, S.playStarted ? 'Arabelleğe alınıyor…' : undefined);
+                    var now = Date.now();
+                    S.buffering = true;
+                    if (S.playing && !isPaused() && (now - (S.lastSeekAt || 0) >= 8000)) {
+                        _bufStartedAt = now;
+                        _bufEvents.push(now);
+                        if (_bufEvents.length > 10) { _bufEvents.shift(); }
+                    } else {
+                        _bufStartedAt = 0;
+                    }
+                    U.spinner(true, S.playStarted ? 'Arabelleğe alınıyor…' : undefined);
                 },
                 onbufferingcomplete: function () {
                     if (!S.active || token !== _playToken) { return; }
-                    S.buffering = false; U.spinner(false);
+                    S.buffering = false;
+                    _bufStartedAt = 0;
+                    U.spinner(false);
                     if (S.pendingSeek != null) { var pt = S.pendingSeek; S.pendingSeek = null; doAVSeek(pt, 0); }
                 },
                 onstreamcompleted: function () {
