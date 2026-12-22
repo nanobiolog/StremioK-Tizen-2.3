@@ -13,12 +13,12 @@ html, body { background: #101010; }
 #screen-home .home-info-meta { font-size: 29px; line-height: 38px; margin: 6px 0 8px; color: #cbd5e1; }
 #screen-home .home-info-desc { font-size: 31px; line-height: 41px; max-height: 82px; color: #e2e8f0; max-width: 1760px; }
 #screen-home .home-info + .rows { top: 336px; }
-.row-title { color: #f1f1f1; font-size: 29px; margin-bottom: 2px; }
-.row { margin-bottom: 22px; }
+.row-title { color: #f1f1f1; font-size: 32px; font-weight: bold; margin-bottom: 4px; }
+.row { margin-bottom: 24px; }
 .row-scroller { padding-top: 18px; padding-bottom: 18px; }
 .card { width: 240px; height: 360px; border-radius: 5px; margin-right: 26px; background: #242424; }
 .card .poster { object-fit: cover; }
-.card .cap { padding: 8px 14px 12px; font-size: 21px; line-height: 1.3; max-height: 96px; }
+.card .cap { padding: 10px 14px 12px; font-size: 24px; font-weight: bold; line-height: 1.28; max-height: 108px; }
 .card .prog, .ep-prog { background: #e50914; }
 .card.landscape { width: 348px; height: 204px; }
 .discover-grid .card { margin-right: 26px; }
@@ -49,13 +49,13 @@ html, body { background: #101010; }
 .rate-badge.rate-mc-good { background: #16a34a; color: #ffffff; }
 .rate-badge.rate-mc-mid { background: #d97706; color: #111827; }
 .rate-badge.rate-mc-bad { background: #dc2626; color: #ffffff; }
-.card .card-rating { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 4px 10px; border-radius: 6px; background: rgba(245,197,24,0.96); color: #111827; font-size: 16px; font-weight: bold; letter-spacing: 0.2px; }
+.card .card-rating { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 5px 11px; border-radius: 6px; background: rgba(245,197,24,0.96); color: #111827; font-size: 19px; font-weight: bold; letter-spacing: 0.2px; }
 .pill { padding: 16px 34px; font-size: 26px; }
-.ep, .stream { padding: 18px 26px; font-size: 26px; }
-.ep .ep-sub, .stream .s-sub { font-size: 22px; line-height: 1.4; color: #b8c0d0; }
-.ep-line { font-size: 30px; }
-.ep-rating { font-size: 28px; }
-.ep-ov { font-size: 26px; line-height: 1.38; color: #cbd5e1; }
+.ep, .stream { padding: 18px 26px; font-size: 27px; }
+.ep .ep-sub, .stream .s-sub { font-size: 23px; line-height: 1.4; color: #cbd5e1; }
+.ep-line { font-size: 31px; font-weight: bold; }
+.ep-rating { font-size: 28px; font-weight: bold; }
+.ep-ov { font-size: 27px; line-height: 1.4; color: #dbe4f0; max-height: 76px; }
 /* Source rows: 2-column full-width layout with big peer & GB badges on the right side */
 .stream-flex { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: space-between; justify-content: space-between; }
 .stream-left { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; padding-right: 28px; }
@@ -90,7 +90,9 @@ html, body { background: #101010; }
 .rescan-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
 /* High-contrast focus states so white text & white SVG icons stay crisp on Tizen 2.3 */
 .pill.focusable.focused, .stream.focusable.focused, .ep.focusable.focused { background: #3730a3; color: #ffffff; border-color: #ffffff; }
-.stream.focusable.focused .s-sub, .ep.focusable.focused .ep-sub { color: #e2e8f0; }
+.stream.focusable.focused .s-sub, .ep.focusable.focused .ep-sub, .ep.focusable.focused .ep-ov { color: #f1f5f9; }
+.ep.focusable.focused .ep-rating { color: #fde047; }
+.ep.focusable.focused .ep-airs { border-color: #f1f5f9; color: #ffffff; }
 .stream.stream-best.focusable.focused { border-color: #ffffff; background: #15803d; }
 .stream-badges { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin-bottom: 6px; }
 .s-badge { display: inline-block; padding: 3px 12px; margin: 0 8px 4px 0; border-radius: 6px; font-size: 16px; font-weight: bold; letter-spacing: 0.5px; background: #262f42; color: #e2e8f0; }
@@ -169,9 +171,12 @@ html, body { background: #101010; }
 .meta-modal-desc { font-size: 31px; line-height: 1.5; color: #f1f5f9; max-height: 520px; overflow-y: auto; margin-bottom: 30px; padding-right: 12px; }
 /* Cast & director photo rows under the movie header */
 .cast-overview-panel { top: 470px; bottom: 0; }
-.cast-overview-panel .person-card { width: 220px; height: 330px; }
-.cast-overview-panel .person-card .cap-name { font-size: 21px; font-weight: bold; }
-.cast-overview-panel .person-card .cap-sub { font-size: 18px; color: #cbd5e1; }
+.cast-overview-panel .person-card { width: 230px; height: 344px; }
+.cast-overview-panel .person-card .cap-name { font-size: 23px; font-weight: bold; }
+.cast-overview-panel .person-card .cap-sub { font-size: 20px; color: #e2e8f0; }
+.ep-row { height: 158px; }
+.ep-title { font-size: 31px; font-weight: bold; }
+.card .card-rating.rate-tmdb-card { background: rgba(1,180,228,0.95); color: #082f49; }
 /* Actor / actress / director filmography page */
 .person-body { right: 340px; max-height: 336px; overflow: hidden; }
 .person-body .detail-desc { max-height: 112px; margin-bottom: 12px; }

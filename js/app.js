@@ -244,6 +244,13 @@ var App = (function () {
         setTimeout(function () { if (Views.alertNewEpisodes && !Player.isActive()) { Views.alertNewEpisodes(); } }, 30000);
         showScreen('home');
         Views.renderHome();
+        if (Stremio.isLangSet && !Stremio.isLangSet() && Views.showLangOnboarding) {
+            setTimeout(function () {
+                if (!Player.isActive() && !Views.isModalOpen()) {
+                    Views.showLangOnboarding(function () { Views.renderHome(); });
+                }
+            }, 350);
+        }
         function syncAccount() {
             if (typeof StremioAccount === 'undefined' || !StremioAccount.isConnected()) { return; }
             if (document.hidden) { return; }

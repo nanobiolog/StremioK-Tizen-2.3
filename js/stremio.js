@@ -618,12 +618,154 @@ var Stremio = (function () {
         return '';
     }
 
+    // ---- UI & Metadata Language (onboarding + Settings) ----
+    var LANG_KEY = 'stremiok.lang', LANG_SET_KEY = 'stremiok.lang.set';
+    var LANGS = [
+        ['tr', 'Türkçe', 'tr-TR'],
+        ['en', 'English', 'en-US'],
+        ['de', 'Deutsch', 'de-DE'],
+        ['fr', 'Français', 'fr-FR'],
+        ['es', 'Español', 'es-ES'],
+        ['ar', 'العربية', 'ar-SA']
+    ];
+    var UI_STRINGS = {
+        tr: {
+            home: 'Ana Sayfa', library: 'Kitaplık', calendar: 'Takvim', local: 'Yerel',
+            discover: 'Keşfet', search: 'Ara', settings: 'Ayarlar',
+            movie: 'Filmler', series: 'Diziler', tv: 'IPTV', radio: 'Radyo', channel: 'Kanallar', people: 'Kişiler',
+            typePrefix: 'Tür:  ', catPrefix: 'Katalog:  ', searchPh: 'Ara', personSearchPh: 'İsim ara',
+            all: 'Tümü', genre: 'Tür', year: 'Yıl', clear: 'Temizle', retry: 'Tekrar dene',
+            langTitle: 'Dil / Language', langSub: 'Arayüz ve metadata dili (TMDB, katalog başlıkları)',
+            langPick: 'Uygulama dilini seçin', backHint: 'Geri: filtrelere dön'
+        },
+        en: {
+            home: 'Home', library: 'Library', calendar: 'Calendar', local: 'Local',
+            discover: 'Discover', search: 'Search', settings: 'Settings',
+            movie: 'Movies', series: 'Series', tv: 'IPTV', radio: 'Radio', channel: 'Channels', people: 'People',
+            typePrefix: 'Type:  ', catPrefix: 'Catalog:  ', searchPh: 'Search', personSearchPh: 'Search people',
+            all: 'All', genre: 'Genre', year: 'Year', clear: 'Clear', retry: 'Try again',
+            langTitle: 'Language', langSub: 'Interface and metadata language (TMDB, catalog labels)',
+            langPick: 'Choose app language', backHint: 'Back: return to filters'
+        },
+        de: {
+            home: 'Startseite', library: 'Mediathek', calendar: 'Kalender', local: 'Lokal',
+            discover: 'Entdecken', search: 'Suche', settings: 'Einstellungen',
+            movie: 'Filme', series: 'Serien', tv: 'IPTV', radio: 'Radio', channel: 'Kanäle', people: 'Personen',
+            typePrefix: 'Typ:  ', catPrefix: 'Katalog:  ', searchPh: 'Suchen', personSearchPh: 'Person suchen',
+            all: 'Alle', genre: 'Genre', year: 'Jahr', clear: 'Löschen', retry: 'Erneut versuchen',
+            langTitle: 'Sprache', langSub: 'Oberflächen- und Metadatensprache (TMDB, Kataloge)',
+            langPick: 'Sprache wählen', backHint: 'Zurück: zu den Filtern'
+        },
+        fr: {
+            home: 'Accueil', library: 'Bibliothèque', calendar: 'Calendrier', local: 'Local',
+            discover: 'Découvrir', search: 'Rechercher', settings: 'Paramètres',
+            movie: 'Films', series: 'Séries', tv: 'IPTV', radio: 'Radio', channel: 'Chaînes', people: 'Personnes',
+            typePrefix: 'Type :  ', catPrefix: 'Catalogue :  ', searchPh: 'Rechercher', personSearchPh: 'Chercher un nom',
+            all: 'Tous', genre: 'Genre', year: 'Année', clear: 'Effacer', retry: 'Réessayer',
+            langTitle: 'Langue', langSub: 'Langue de l’interface et des métadonnées (TMDB)',
+            langPick: 'Choisissez la langue', backHint: 'Retour : filtres'
+        },
+        es: {
+            home: 'Inicio', library: 'Biblioteca', calendar: 'Calendario', local: 'Local',
+            discover: 'Explorar', search: 'Buscar', settings: 'Ajustes',
+            movie: 'Películas', series: 'Series', tv: 'IPTV', radio: 'Radio', channel: 'Canales', people: 'Personas',
+            typePrefix: 'Tipo:  ', catPrefix: 'Catálogo:  ', searchPh: 'Buscar', personSearchPh: 'Buscar persona',
+            all: 'Todo', genre: 'Género', year: 'Año', clear: 'Limpiar', retry: 'Reintentar',
+            langTitle: 'Idioma', langSub: 'Idioma de la interfaz y metadatos (TMDB)',
+            langPick: 'Elige el idioma', backHint: 'Atrás: volver a filtros'
+        },
+        ar: {
+            home: 'الرئيسية', library: 'المكتبة', calendar: 'التقويم', local: 'محلي',
+            discover: 'اكتشف', search: 'بحث', settings: 'الإعدادات',
+            movie: 'أفلام', series: 'مسلسلات', tv: 'IPTV', radio: 'راديو', channel: 'القنوات', people: 'الأشخاص',
+            typePrefix: 'النوع:  ', catPrefix: 'الفهرس:  ', searchPh: 'بحث', personSearchPh: 'بحث عن شخص',
+            all: 'الكل', genre: 'التصنيف', year: 'السنة', clear: 'مسح', retry: 'إعادة المحاولة',
+            langTitle: 'اللغة', langSub: 'لغة الواجهة والبيانات الوصفية (TMDB)',
+            langPick: 'اختر لغة التطبيق', backHint: 'رجوع: العودة للفلاتر'
+        }
+    };
+    var CAT_LABELS = {
+        tr: {
+            'new': 'Yeni', 'featured': 'Öne Çıkanlar', 'popular': 'Popüler', 'top': 'En İyiler',
+            'top rated': 'En Yüksek Puanlı', 'trending': 'Trendler', 'new & popular': 'Yeni ve Popüler',
+            'new and popular': 'Yeni ve Popüler', 'latest': 'En Yeni', 'recently added': 'Son Eklenenler',
+            'in theaters': 'Vizyonda', 'calendar': 'Takvim', 'last videos': 'Son Videolar',
+            'search': 'Ara', 'year': 'Yıl', 'genre': 'Tür', 'all': 'Tümü',
+            'movies': 'Filmler', 'series': 'Diziler', 'shows': 'Diziler', 'anime': 'Anime',
+            'documentaries': 'Belgeseller', 'recommended': 'Önerilenler', 'this week': 'Bu Hafta',
+            'imdb rating': 'IMDb Puanı', 'by year': 'Yıla Göre', 'by genre': 'Türe Göre',
+            'award winners': 'Ödüllüler', 'classics': 'Klasikler', 'most popular': 'En Popüler',
+            'popular movies': 'Popüler Filmler', 'popular series': 'Popüler Diziler',
+            'top movies': 'En İyi Filmler', 'top series': 'En İyi Diziler',
+            'new movies': 'Yeni Filmler', 'new series': 'Yeni Diziler',
+            'featured movies': 'Öne Çıkan Filmler', 'featured series': 'Öne Çıkan Diziler'
+        },
+        de: { 'new': 'Neu', 'featured': 'Empfohlen', 'popular': 'Beliebt', 'top': 'Top', 'top rated': 'Bestbewertet', 'trending': 'Im Trend', 'new & popular': 'Neu & Beliebt', 'latest': 'Aktuell', 'year': 'Jahr', 'search': 'Suche' },
+        fr: { 'new': 'Nouveautés', 'featured': 'À la une', 'popular': 'Populaires', 'top': 'Top', 'top rated': 'Mieux notés', 'trending': 'Tendances', 'new & popular': 'Nouveautés & Populaires', 'latest': 'Récents', 'year': 'Année', 'search': 'Recherche' },
+        es: { 'new': 'Nuevo', 'featured': 'Destacados', 'popular': 'Populares', 'top': 'Top', 'top rated': 'Mejor valorados', 'trending': 'Tendencias', 'new & popular': 'Nuevo y Popular', 'latest': 'Recientes', 'year': 'Año', 'search': 'Buscar' },
+        ar: { 'new': 'جديد', 'featured': 'مميز', 'popular': 'شائع', 'top': 'الأفضل', 'top rated': 'الأعلى تقييماً', 'trending': 'رائج', 'new & popular': 'جديد وشائع', 'latest': 'الأحدث', 'year': 'السنة', 'search': 'بحث' }
+    };
+    function uiLang() {
+        var v = U.store.get(LANG_KEY, 'tr');
+        for (var i = 0; i < LANGS.length; i++) { if (LANGS[i][0] === v) { return v; } }
+        return 'tr';
+    }
+    function isLangSet() { return !!U.store.get(LANG_SET_KEY, 0); }
+    function metaLang() {
+        var code = uiLang();
+        for (var i = 0; i < LANGS.length; i++) { if (LANGS[i][0] === code) { return LANGS[i][2]; } }
+        return 'tr-TR';
+    }
+    function t(key) {
+        var l = uiLang(), dict = UI_STRINGS[l] || UI_STRINGS.tr;
+        return (dict && dict[key]) || UI_STRINGS.tr[key] || UI_STRINGS.en[key] || key;
+    }
+    function trCatalogLabel(label) {
+        var s = '' + (label || '');
+        if (!s) { return s; }
+        var l = uiLang();
+        if (l === 'en') { return s; }
+        var dict = CAT_LABELS[l] || {};
+        var k = s.replace(/^\s+|\s+$/g, '').toLowerCase();
+        if (dict[k]) { return dict[k]; }
+        // Handle composite names like "Top · New" or "New Releases"
+        if (l === 'tr') {
+            return s.replace(/\bFeatured\b/gi, 'Öne Çıkanlar')
+                .replace(/\bPopular\b/gi, 'Popüler')
+                .replace(/\bTrending\b/gi, 'Trendler')
+                .replace(/\bTop Rated\b/gi, 'En Yüksek Puanlı')
+                .replace(/\bRecently Added\b/gi, 'Son Eklenenler')
+                .replace(/\bNew Releases\b/gi, 'Yeni Çıkanlar')
+                .replace(/\bNew\b/gi, 'Yeni')
+                .replace(/\bLatest\b/gi, 'En Yeni')
+                .replace(/\bYear\b/gi, 'Yıl');
+        }
+        return s;
+    }
+    var _tmdbSeasonCache = {}, _tmdbTvIdCache = {}, _tmdbImdbCache = {};
+    function setUiLang(code) {
+        var valid = 'tr';
+        for (var i = 0; i < LANGS.length; i++) { if (LANGS[i][0] === code) { valid = code; break; } }
+        U.store.set(LANG_KEY, valid);
+        U.store.set(LANG_SET_KEY, 1);
+        _tmdbCache = U.lru(60);
+        _tmdbSeasonCache = {};
+        _tmdbTrMem = { map: {}, order: [] };
+        U.store.set(TMDB_TR_KEY, _tmdbTrMem);
+        return valid;
+    }
+    function langLabel(code) {
+        code = code || uiLang();
+        for (var i = 0; i < LANGS.length; i++) { if (LANGS[i][0] === code) { return LANGS[i][1]; } }
+        return 'Türkçe';
+    }
+
     // ---- Catalogs ----
     // Returns list of {addon, type, id, name} across all addons.
     var TYPE_LABELS = { movie: 'Filmler', series: 'Diziler', tv: 'IPTV', radio: 'Radyo', channel: 'Kanallar', people: 'Kişiler' };
-    function prettyType(t) {
-        if (TYPE_LABELS[t]) { return TYPE_LABELS[t]; }
-        return t ? (t.charAt(0).toUpperCase() + t.slice(1)) : '';
+    function prettyType(tKey) {
+        if (TYPE_LABELS[tKey]) { return t(tKey); }
+        return tKey ? (tKey.charAt(0).toUpperCase() + tKey.slice(1)) : '';
     }
 
     function supportsContent(type, id) {
@@ -637,7 +779,7 @@ var Stremio = (function () {
                 var cs = addon.manifest.catalogs || [];
                 cs.forEach(function (c) {
                     if (!c.type || !c.id || !supportsContent(c.type, c.id)) { return; }
-                    var label = c.name || c.id;
+                    var label = trCatalogLabel(c.name || c.id);
                     // Include the type so per-type catalogs sharing a name (e.g. Cinemeta's
                     // "Popular" for both movie & series) don't look like duplicates.
                     cats.push({ addon: addon, type: c.type, id: c.id, def: c, label: label,
@@ -1215,6 +1357,7 @@ var Stremio = (function () {
     };
     function trGenre(g) {
         var s = '' + (g || '');
+        if (uiLang() !== 'tr') { return s; }
         var k = s.replace(/^\s+|\s+$/g, '').toLowerCase();
         return GENRE_TR[k] || s;
     }
@@ -1222,16 +1365,20 @@ var Stremio = (function () {
     function tmdbGet(path, extra, cancel) {
         var key = tmdbKey();
         if (!key) { return Promise.reject(new Error('no TMDB key')); }
-        var lang = (/\/watch\/providers$|\/videos$/.test(path) || /[?&]language=/.test(extra || '')) ? '' : '&language=tr-TR';
+        var lang = (/\/watch\/providers$|\/videos$|\/external_ids$/.test(path) || /[?&]language=/.test(extra || '')) ? '' : ('&language=' + metaLang());
         return U.cachedJSON(_tmdbCache, 'https://api.themoviedb.org/3' + path + '?api_key=' + encodeURIComponent(key) + lang + (extra || ''), 12000, cancel);
     }
 
     // imdb id (tt..) -> TMDB id of a 'movie' or 'tv' title (null: not on TMDB, or unreachable).
     function tmdbFind(imdbId, kind, cancel) {
         if (!tmdbKey() || !imdbId) { return Promise.resolve(null); }
+        var ck = kind + ':' + imdbId;
+        if (_tmdbTvIdCache[ck]) { return Promise.resolve(_tmdbTvIdCache[ck]); }
         return tmdbGet('/find/' + encodeURIComponent(imdbId), '&external_source=imdb_id', cancel).then(function (r) {
             var list = r && (kind === 'tv' ? r.tv_results : r.movie_results);
-            return (list && list[0]) ? list[0].id : null;
+            var id = (list && list[0]) ? list[0].id : null;
+            if (id) { _tmdbTvIdCache[ck] = id; }
+            return id;
         }, function () { return null; });
     }
     function tmdbFindTvId(imdbId, cancel) { return tmdbFind(imdbId, 'tv', cancel); }
@@ -1374,7 +1521,10 @@ var Stremio = (function () {
         var date = r.release_date || r.first_air_date || '';
         return { tmdbId: r.id, kind: kind, type: kind === 'tv' ? 'series' : 'movie',
             name: r.title || r.name || '', poster: tmdbImg(r.poster_path, 'w342'),
-            background: tmdbImg(r.backdrop_path, 'w780'), year: date.slice(0, 4), popularity: r.popularity || 0, votes: r.vote_count || 0 };
+            background: tmdbImg(r.backdrop_path, 'w780'), year: date.slice(0, 4),
+            popularity: r.popularity || 0, votes: r.vote_count || 0,
+            tmdbScore: (typeof r.vote_average === 'number') ? r.vote_average : 0,
+            tmdbVotes: (typeof r.vote_count === 'number') ? r.vote_count : 0 };
     }
     function tmdbTitleExtras(type, imdbId, cancel) {
         var kind = type === 'series' ? 'tv' : 'movie';
@@ -1640,9 +1790,18 @@ var Stremio = (function () {
             });
         });
     }
-    // TMDB title -> IMDb id (what the addons use), cached.
+    // TMDB title -> IMDb id (what the addons use), cached in memory.
+    function cachedImdbId(kind, tmdbId) {
+        return _tmdbImdbCache[kind + ':' + tmdbId] || null;
+    }
     function tmdbImdbId(kind, tmdbId, cancel) {
-        return tmdbGet('/' + kind + '/' + tmdbId + '/external_ids', '', cancel).then(function (r) { return (r && r.imdb_id) || null; });
+        var ck = kind + ':' + tmdbId;
+        if (_tmdbImdbCache[ck]) { return Promise.resolve(_tmdbImdbCache[ck]); }
+        return tmdbGet('/' + kind + '/' + tmdbId + '/external_ids', '', cancel).then(function (r) {
+            var id = (r && r.imdb_id) || null;
+            if (id) { _tmdbImdbCache[ck] = id; }
+            return id;
+        });
     }
 
     // A film known only by a TV guide's program (the Guide's guide-only channels): { title (as
@@ -1726,14 +1885,20 @@ var Stremio = (function () {
     }
 
     // One request per season → { episodeNumber: {still, rating, overview, name} }.
+    function cachedSeasonEpisodes(tvId, season) {
+        return _tmdbSeasonCache[metaLang() + ':' + tvId + ':' + season] || null;
+    }
     function tmdbSeasonEpisodes(tvId, season, cancel) {
         if (!tmdbKey() || !tvId) { return Promise.resolve(null); }
+        var ck = metaLang() + ':' + tvId + ':' + season;
+        if (_tmdbSeasonCache[ck]) { return Promise.resolve(_tmdbSeasonCache[ck]); }
         return tmdbGet('/tv/' + tvId + '/season/' + season, '', cancel).then(function (r) {
             var map = {};
             ((r && r.episodes) || []).forEach(function (ep) {
                 map[ep.episode_number] = { still: tmdbImg(ep.still_path, 'w300'),
                     rating: ep.vote_average, overview: ep.overview, name: ep.name };
             });
+            _tmdbSeasonCache[ck] = map;
             return map;
         }, function () { return null; });
     }
@@ -2512,14 +2677,15 @@ var Stremio = (function () {
         getAddonUrls: getAddonUrls, manifestProblem: function (url) { return _manifestProblem[url] || ''; }, manifestDetail: function (url) { return _manifestDetail[url] || ''; }, addAddon: addAddon, removeAddon: removeAddon, moveAddon: moveAddon, streamNotes: streamNotes, keepSource: keepSource, forgetSource: forgetSource, sourceId: sourceId, hasStreamAddons: hasStreamAddons, thirdPartyNote: thirdPartyNote, refreshAddons: refreshAddons, refreshAddon: refreshAddon,
         getIntegrations: getIntegrations, setIntegration: setIntegration, getPrefs: getPrefs, setPref: setPref, addonLogo: addonLogo,
         getIntroSegments: getIntroSegments,
-        trGenre: trGenre,
+        trGenre: trGenre, trCatalogLabel: trCatalogLabel,
+        LANGS: LANGS, uiLang: uiLang, setUiLang: setUiLang, metaLang: metaLang, isLangSet: isLangSet, langLabel: langLabel, t: t,
         hasTmdbKey: function () { return !!tmdbKey(); },
         hasVotesApi: function () { return !!(omdbKey() || getIntegrations().mdblist || tmdbKey()); },
         MIN_RATING_VOTES: MIN_RATING_VOTES, parseVotes: parseVotes,
         cachedRatings: cachedRatings, getAllRatings: getAllRatings, omdbTitleData: omdbTitleData, fetchPosterImdb: fetchPosterImdb,
         tmdbTurkishMeta: tmdbTurkishMeta, cachedTurkishMeta: cachedTurkishMeta,
         tmdbValidate: tmdbValidate, mdblistValidate: mdblistValidate, omdbValidate: omdbValidate,
-        tmdbFindTvId: tmdbFindTvId, tmdbSeasonEpisodes: tmdbSeasonEpisodes, tmdbImg: tmdbImg,
+        tmdbFindTvId: tmdbFindTvId, tmdbSeasonEpisodes: tmdbSeasonEpisodes, cachedSeasonEpisodes: cachedSeasonEpisodes, cachedImdbId: cachedImdbId, tmdbImg: tmdbImg,
         tmdbTitleExtras: tmdbTitleExtras, tmdbExtrasById: tmdbExtrasById, tmdbEpisodeCast: tmdbEpisodeCast, tmdbEpisodeTrailer: tmdbEpisodeTrailer, setHideWords: setHideWords, hideWordHit: hideWordHit, normalizeAddonUrl: normalizeManifestUrl, debridOf: debridOf, addonOrigin: addonOrigin, setAddonOrigin: setAddonOrigin, parseSetupList: parseSetupList, applySetupEntries: applySetupEntries, sizeLimitHit: sizeLimitHit, setSizeLimit: setSizeLimit, gbText: gbText, runtimeMinutes: runtimeMinutes, tmdbPeople: tmdbPeople, tmdbPerson: tmdbPerson, tmdbBrowse: tmdbBrowse, tmdbTitleTrailers: tmdbTitleTrailers, tmdbProviders: tmdbProviders, tmdbProvidersKept: tmdbProvidersKept, tmdbGenres: tmdbGenres, tmdbWhereToWatch: tmdbWhereToWatch, watchRegion: watchRegion, autoWatchRegion: autoWatchRegion, tmdbImdbId: tmdbImdbId, findFilm: findFilm, hasTmdb: function () { return !!tmdbKey(); },
         mdblistRatings: mdblistRatings,
         omdbSeasonRatings: omdbSeasonRatings,

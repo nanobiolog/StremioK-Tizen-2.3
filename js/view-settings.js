@@ -586,7 +586,20 @@
     // another module you install can read what StremioK saves (see the README).
     var TIZENBREW_NOTE = '⚠ TizenBrew ile yüklendi: diğer TizenBrew modülleri, API anahtarları ve belirteçli eklenti bağlantıları dahil StremioK’nin kaydettiği verileri okuyabilir. Yalnızca güvendiğiniz modülleri yükleyin; doğrudan yüklenen (sideload) uygulama verilerini izole tutar.';
     function settingsMenu(wrap) {
-        wrap.appendChild(U.el('h2', null, 'Ayarlar'));
+        wrap.appendChild(U.el('h2', null, Stremio.t ? Stremio.t('settings') : 'Ayarlar'));
+        if (Stremio.LANGS && Stremio.setUiLang) {
+            var langRow = U.el('div', 'addon-item focusable');
+            langRow.appendChild(U.el('div', 'a-name', Stremio.t('langTitle') + ':  ' + Stremio.langLabel()));
+            langRow.appendChild(U.el('div', 'a-url', Stremio.t('langSub')));
+            langRow.__onselect = function () {
+                V.showLangOnboarding(function () {
+                    markHomeDirty();
+                    renderSettings();
+                    U.toast(Stremio.langLabel(), 2000);
+                });
+            };
+            wrap.appendChild(langRow);
+        }
         var account = typeof StremioAccount !== 'undefined' && StremioAccount.profile();
         wrap.appendChild(sectionRow('Stremio hesabı', account ? 'Bağlı: ' + account.label : 'QR kod ile giriş yap · kitaplığınız ve hesap eklentileriniz bu TV’de', 'account'));
         wrap.appendChild(sectionRow('İçerik', 'Eklentiler, API anahtarları, akış uygulamaları ve yapılandırma dosyası içe aktarma', 'content'));

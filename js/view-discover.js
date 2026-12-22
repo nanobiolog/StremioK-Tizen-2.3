@@ -90,7 +90,7 @@
         if (!opts && def.genres) { opts = def.genres; required = (def.extraRequired || []).indexOf('genre') !== -1; }
         if (!opts || !opts.length) { return null; }
         var years = opts.every(function (o) { return /^\d{4}$/.test('' + o); });
-        return { options: opts, required: required, label: years ? 'Yıl' : 'Tür' };
+        return { options: opts, required: required, label: years ? Stremio.t('year') : Stremio.t('genre') };
     }
     // Where a search in this catalog goes: the catalog itself when it takes an optional
     // search (IPTV's do), else its addon's search catalog for the same type (a genre doesn't
@@ -222,15 +222,15 @@
             return p;
         }
         var types = typesOf(_dv.cats);
-        pill('Tür:  ' + Stremio.prettyType(_dv.type), function () {
-            pickList('Tür', types.map(function (t) { return [t, Stremio.prettyType(t)]; }), _dv.type, function (t) {
+        pill(Stremio.t('typePrefix') + Stremio.prettyType(_dv.type), function () {
+            pickList(Stremio.t('genre'), types.map(function (t) { return [t, Stremio.prettyType(t)]; }), _dv.type, function (t) {
                 if (t === _dv.type) { return; }
                 choose(t); reload();
             });
         }, 'chevron-down');
         var ofType = _dv.cats.filter(function (c) { return c.type === _dv.type; });
-        pill('Katalog:  ' + catLabel(_dv.cat), function () {
-            pickList('Katalog', ofType.map(function (c) { return [Stremio.catalogKey(c), catLabel(c)]; }), Stremio.catalogKey(_dv.cat), function (k) {
+        pill(Stremio.t('catPrefix') + catLabel(_dv.cat), function () {
+            pickList(Stremio.t('catPrefix').replace(/:\s*$/, ''), ofType.map(function (c) { return [Stremio.catalogKey(c), catLabel(c)]; }), Stremio.catalogKey(_dv.cat), function (k) {
                 var c = ofType.filter(function (x) { return Stremio.catalogKey(x) === k; })[0];
                 if (!c || c === _dv.cat) { return; }
                 choose(_dv.type, c); reload();
@@ -238,7 +238,7 @@
         }, 'chevron-down');
         var f = genreFilter(_dv.cat);
         if (f) {
-            pill(f.label + ':  ' + (_dv.value ? genreLabel(_dv.value) : 'Tümü'), function () { genrePicker(f, false); }, 'chevron-down');
+            pill(f.label + ':  ' + (_dv.value ? genreLabel(_dv.value) : Stremio.t('all')), function () { genrePicker(f, false); }, 'chevron-down');
         }
         // Search this catalog: type, then OK / the keyboard's Done
         var target = searchTarget(_dv.cat);
@@ -248,7 +248,7 @@
             var input = document.createElement('input');
             input.type = 'text';
             input.className = 'focusable discover-search';
-            input.placeholder = _dv.cat.__people ? 'İsim ara' : 'Ara';
+            input.placeholder = _dv.cat.__people ? Stremio.t('personSearchPh') : Stremio.t('searchPh');
             input.value = _dv.query || '';
             input.__onselect = function () { input.focus(); };
             var apply = function () { setQuery(input.value); };
@@ -261,7 +261,7 @@
             }, false);
             sWrap.appendChild(input);
             bar.appendChild(sWrap);
-            if (_dv.query) { pill('Temizle', function () { setQuery(''); }); }
+            if (_dv.query) { pill(Stremio.t('clear'), function () { setQuery(''); }); }
         }
         bar.appendChild(U.el('div', 'discover-count'));
         updateCount();
@@ -272,7 +272,7 @@
         var gone = emptyGenres(), ck = Stremio.catalogKey(_dv.cat) + '|';
         var left = all ? [] : f.options.filter(function (o) { return leftOut(gone[ck + o]) && '' + o !== _dv.value; });
         var shown = f.options.filter(function (o) { return left.indexOf(o) === -1; });
-        var opts = (f.required ? [] : [['', 'Tümü']]).concat(shown.map(function (o) { return ['' + o, genreLabel(o)]; }));
+        var opts = (f.required ? [] : [['', Stremio.t('all')]]).concat(shown.map(function (o) { return ['' + o, genreLabel(o)]; }));
         if (left.length) { opts.push([SHOW_ALL, 'Gizlenen ' + left.length + ' öğeyi göster (son zamanlarda boş)']); }
         pickList(f.label, opts, _dv.value || '', function (v) {
             if (v === SHOW_ALL) { genrePicker(f, true); return; }

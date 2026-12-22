@@ -513,12 +513,12 @@ var ViewParts = {};
             into.appendChild(p);
         }
         menuItems().forEach(function (m) {
-            if (m.tab) { item('tab-pill', m.key, m.tab.label, m.tab.icon, function () { App.goHome(m.key); }, tabbar); }
-            else if (m.key === 'discover') { item('tab-pill', 'discover', 'Keşfet', '🔭', function () { App.openDiscover(); }, tabbar); }
-            else if (m.key === 'search') { item('hchip', 'search', 'Ara', '🔍', function () { App.openSearch(); }, tabbar); }
+            if (m.tab) { item('tab-pill', m.key, Stremio.t ? Stremio.t(m.key) : m.tab.label, m.tab.icon, function () { App.goHome(m.key); }, tabbar); }
+            else if (m.key === 'discover') { item('tab-pill', 'discover', Stremio.t ? Stremio.t('discover') : 'Keşfet', '🔭', function () { App.openDiscover(); }, tabbar); }
+            else if (m.key === 'search') { item('hchip', 'search', Stremio.t ? Stremio.t('search') : 'Ara', '🔍', function () { App.openSearch(); }, tabbar); }
         });
         head.appendChild(tabbar);
-        item('hchip', 'settings', 'Ayarlar', '⚙', function () { App.openSettings(); }, head);
+        item('hchip', 'settings', Stremio.t ? Stremio.t('settings') : 'Ayarlar', '⚙', function () { App.openSettings(); }, head);
         if (typeof PhoneServer !== 'undefined' && PhoneServer.getPrefs().showBadge) {
             var pChip = U.el('div', 'phone-chip focusable');
             var pDot = U.el('span', 'phone-dot');
@@ -901,6 +901,15 @@ var ViewParts = {};
     // ----- published for the other parts (and js/views.js) -----
     V._current = _current;
     V.addonActions = addonActions;
+    function showLangOnboarding(onDone) {
+        if (!Stremio.LANGS) { return; }
+        pickList(Stremio.t('langPick'), Stremio.LANGS.map(function (l) { return [l[0], l[1]]; }), Stremio.uiLang(), function (code) {
+            Stremio.setUiLang(code);
+            clearCatalogCache();
+            if (onDone) { onDone(code); }
+        });
+    }
+    V.showLangOnboarding = showLangOnboarding;
     V.buildTopMenu = buildTopMenu;
     V.closeModal = closeModal;
     V.confirm = confirm;

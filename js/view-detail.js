@@ -305,6 +305,48 @@
         if (!ep) { fillRatings(ratings); }   // (the show's: not the episode's)
         var descNode = U.el('div', 'detail-desc', (ep && spoilerFor(ep) === 'all') ? SPOILER_TEXT : (ep && (ep.overview || ep.description)) || meta.description || '');
         body.appendChild(descNode);
+        if (ep && !ep._trApplied && Stremio.hasTmdb && Stremio.hasTmdb() && Stremio.tmdbFindTvId && Stremio.tmdbSeasonEpisodes && /^tt\d+$/.test('' + _d.id)) {
+            (function (page, curEp, dNode, bNode, sc) {
+                var epCancel = pageCancel();
+                var sn = curEp.season !== undefined ? curEp.season : 1;
+                Stremio.tmdbFindTvId(page.id, epCancel).then(function (tvId) {
+                    if (!tvId || _d !== page) { return; }
+                    return Stremio.tmdbSeasonEpisodes(tvId, sn, epCancel).then(function (map) {
+                        if (!map || _d !== page) { return; }
+                        var loc = map[curEp.episode];
+                        if (!loc) { return; }
+                        var changed = false;
+                        if (loc.name) {
+                            curEp.title = loc.name;
+                            curEp.name = loc.name;
+                            changed = true;
+                        }
+                        if (loc.overview) {
+                            curEp.overview = loc.overview;
+                            curEp.description = loc.overview;
+                            curEp._trApplied = true;
+                            if (spoilerFor(curEp) !== 'all' && dNode.textContent !== loc.overview) {
+                                dNode.textContent = loc.overview;
+                            }
+                            changed = true;
+                        }
+                        if (changed) {
+                            var mEl = bNode.querySelector('.detail-meta');
+                            if (mEl) {
+                                var mb = [];
+                                mb.push(epCode(curEp) + ((curEp.title || curEp.name) ? '  “' + (curEp.title || curEp.name) + '”' : ''));
+                                var ar = airsAt(curEp);
+                                if (ar > 0) { mb.push((ar > Date.now() ? 'Yayın: ' : 'Yayınlandı: ') + U.dayLabel(ar)); }
+                                if (curEp.rating && !isNaN(parseFloat(curEp.rating))) { mb.push('★ ' + curEp.rating); }
+                                if (page.meta && page.meta._from) { mb.push('Detaylar: ' + page.meta._from); }
+                                mEl.textContent = mb.join('   ·   ');
+                            }
+                            if (typeof fitPanel === 'function') { fitPanel(sc, bNode); }
+                        }
+                    });
+                }, function () {});
+            }(_d, ep, descNode, body, s));
+        }
         if (!ep && !meta._trApplied && Stremio.hasTmdbKey && Stremio.hasTmdbKey() && Stremio.tmdbTurkishMeta && /^tt\d+$/.test('' + _d.id)) {
             (function (page, dNode, bNode, sc) {
                 Stremio.tmdbTurkishMeta(page.type, page.id, pageCancel(), page.meta && page.meta.moviedb_id).then(function (tr) {
@@ -638,10 +680,66 @@
     }
 
     // A TMDB title (collection, recommendations, filmography): opened through its IMDb id,
-    // which is what the addons know it by.
+    // which is what the addons know it by. Also shows IMDb score badge (>= 3000 votes) via
+    // a small throttled lookup queue, falling back to TMDB score when votes >= 3000.
+    var _tmdbRateQueue = [], _tmdbRateActive = 0, TMDB_RATE_MAX = 3;
+    function pumpTmdbRates() {
+        while (_tmdbRateActive < TMDB_RATE_MAX && _tmdbRateQueue.length) {
+            var job = _tmdbRateQueue.shift();
+            if (!document.documentElement.contains(job.card)) { continue; }
+            _tmdbRateActive++;
+            (function (j) {
+                var fin = function () { _tmdbRateActive--; pumpTmdbRates(); };
+                Stremio.tmdbImdbId(j.item.kind, j.item.tmdbId, pageCancel()).then(function (imdb) {
+                    if (!imdb || !Stremio.fetchPosterImdb) { j.done(null); fin(); return; }
+                    return Stremio.fetchPosterImdb(j.item.type, imdb, j.item.tmdbId).then(function (r) {
+                        j.done(r);
+                        fin();
+                    }, function () { j.done(null); fin(); });
+                }, function () { j.done(null); fin(); });
+            }(job));
+        }
+    }
+    function paintTmdbCardBadge(card, text, isTmdb) {
+        if (!text) { return; }
+        var old = card.querySelector('.card-rating');
+        if (old && old.parentNode) { old.parentNode.removeChild(old); }
+        card.appendChild(U.el('div', 'card-rating' + (isTmdb ? ' rate-tmdb-card' : ''), text));
+    }
     function tmdbCard(item) {
         var c = posterCard({ id: 'tmdb:' + item.kind + ':' + item.tmdbId, type: item.type,
             name: item.name + (item.year ? '  (' + item.year + ')' : ''), poster: item.poster, background: item.background }, item.type);
+        if (Stremio.getPrefs().posterRatings) {
+            var minV = Stremio.MIN_RATING_VOTES || 3000;
+            var fallbackText = (item.tmdbScore > 0 && item.tmdbVotes >= minV) ? ('TMDb ' + (Math.round(item.tmdbScore * 10) / 10).toFixed(1)) : '';
+            var cachedImdb = Stremio.cachedImdbId ? Stremio.cachedImdbId(item.kind, item.tmdbId) : null;
+            var cachedR = (cachedImdb && Stremio.cachedRatings) ? Stremio.cachedRatings(cachedImdb) : null;
+            if (cachedR && cachedR.imdb > 0) {
+                var cv = cachedR.imdbVotes !== null && cachedR.imdbVotes !== undefined ? cachedR.imdbVotes : cachedR.tmdbVotes;
+                if (cv === null || cv === undefined || cv >= minV) {
+                    paintTmdbCardBadge(c, 'IMDb ' + cachedR.imdb.toFixed(1), false);
+                }
+            } else if (fallbackText) {
+                paintTmdbCardBadge(c, fallbackText, true);
+            }
+            if (!cachedR && Stremio.hasTmdb && Stremio.hasTmdb() && Stremio.hasVotesApi && Stremio.hasVotesApi()) {
+                _tmdbRateQueue.push({
+                    card: c,
+                    item: item,
+                    done: function (r) {
+                        if (!r || !document.documentElement.contains(c)) { return; }
+                        var rv = r.imdbVotes !== null && r.imdbVotes !== undefined ? r.imdbVotes : r.tmdbVotes;
+                        if (r.imdb > 0 && (rv === null || rv === undefined || rv >= minV)) {
+                            paintTmdbCardBadge(c, 'IMDb ' + r.imdb.toFixed(1), false);
+                        } else if (rv !== null && rv !== undefined && rv < minV) {
+                            var old = c.querySelector('.card-rating');
+                            if (old && old.parentNode) { old.parentNode.removeChild(old); }
+                        }
+                    }
+                });
+                pumpTmdbRates();
+            }
+        }
         c.__onselect = function () { openTmdbTitle(item); };
         // hold OK: the menu any poster has (Details, Continue Watching, watched), on the title
         // by its IMDb id (what the addons, Continue Watching and watched marks know it by)
@@ -1425,7 +1523,7 @@
             e.__onlongpress = function () { if (_d.collection) { collectionMenu(meta, v); } else { episodeMenu(meta, v); } };
             if (_d.target && v.id === _d.target) { _d._epFocus = e; }
             listScroll.appendChild(e);
-            epRefs.push({ num: v.episode, watched: watched, titleEl: title, thumb: thumb, rating: rating, ov: ov, hasThumb: !!v.thumbnail, hideThumb: !!hide, hideOv: hide === 'all' });
+            epRefs.push({ v: v, num: v.episode, watched: watched, titleEl: title, thumb: thumb, rating: rating, ov: ov, hasThumb: !!v.thumbnail, hideThumb: !!hide, hideOv: hide === 'all' });
         });
         panel.appendChild(listScroll);
 
@@ -1443,25 +1541,32 @@
                 });
             });
         }
-        if (integ.tmdb) {
+        if ((Stremio.hasTmdb && Stremio.hasTmdb()) || integ.tmdb) {
             var epCancel = pageCancel();
+            var applySeasonMap = function (map) {
+                if (!map || _d.season !== seasonAtFetch) { return; }
+                epRefs.forEach(function (r) {
+                    var ep = map[r.num];
+                    if (!ep) { return; }
+                    if (ep.still && !r.hideThumb && !r.hasThumb) { r.hasThumb = true; U.deferBg(r.thumb, U.cardImage(ep.still, 'still')); }
+                    // Fill the rating only if OMDb didn't provide one for this episode
+                    // (OMDb's dataset is missing IMDb ratings for some episodes).
+                    if (ep.rating && !r.rating.textContent) { r.rating.textContent = '★ ' + (Math.round(ep.rating * 10) / 10) + ' TMDb'; }
+                    if (ep.name && !_d.collection) {
+                        if (r.v) { r.v.title = ep.name; r.v.name = ep.name; }
+                        if (r.titleEl) { r.titleEl.textContent = (r.watched ? '✓ ' : '') + 'E' + (r.num || '?') + '  ' + ep.name; }
+                    }
+                    if (ep.overview) {
+                        if (r.v) { r.v.overview = ep.overview; r.v.description = ep.overview; r.v._trApplied = true; }
+                        if (!r.hideOv) { r.ov.textContent = ep.overview; }
+                    }
+                });
+            }
             Stremio.tmdbFindTvId(_d.id, epCancel).then(function (tvId) {
                 if (!tvId || _d.season !== seasonAtFetch) { return; }
-                return Stremio.tmdbSeasonEpisodes(tvId, seasonAtFetch, epCancel).then(function (map) {
-                    if (!map || _d.season !== seasonAtFetch) { return; }
-                    epRefs.forEach(function (r) {
-                        var ep = map[r.num];
-                        if (!ep) { return; }
-                        if (ep.still && !r.hideThumb && !r.hasThumb) { r.hasThumb = true; U.deferBg(r.thumb, U.cardImage(ep.still, 'still')); }
-                        // Fill the rating only if OMDb didn't provide one for this episode
-                        // (OMDb's dataset is missing IMDb ratings for some episodes).
-                        if (ep.rating && !r.rating.textContent) { r.rating.textContent = '★ ' + (Math.round(ep.rating * 10) / 10) + ' TMDb'; }
-                        if (ep.name && r.titleEl && !_d.collection) {
-                            r.titleEl.textContent = (r.watched ? '✓ ' : '') + 'E' + (r.num || '?') + '  ' + ep.name;
-                        }
-                        if (ep.overview && !r.hideOv) { r.ov.textContent = ep.overview; }
-                    });
-                });
+                var cachedMap = Stremio.cachedSeasonEpisodes ? Stremio.cachedSeasonEpisodes(tvId, seasonAtFetch) : null;
+                if (cachedMap) { applySeasonMap(cachedMap); return; }
+                return Stremio.tmdbSeasonEpisodes(tvId, seasonAtFetch, epCancel).then(applySeasonMap);
             });
         }
         return panel;
@@ -1842,7 +1947,12 @@
         var p = U.el('div', 'pill focusable read-more-pill pill-with-ic');
         if (U.icon) { p.appendChild(U.icon('list', 'pill-ic')); }
         p.appendChild(U.el('span', null, 'Devamını oku'));
-        p.__onselect = function () { showFullMetaModal(meta, text); };
+        p.__onselect = function () {
+            var curEp = shownEpisode();
+            var curMeta = _d && _d.meta;
+            var latest = (curEp && spoilerFor(curEp) === 'all') ? '' : ((curEp && (curEp.overview || curEp.description)) || (curMeta && curMeta.description) || text);
+            showFullMetaModal(curMeta || meta, latest);
+        };
         return p;
     }
 

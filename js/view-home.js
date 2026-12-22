@@ -1484,7 +1484,8 @@
         var built = [];
         for (var i = from; i < to; i++) {
             var c = cats[i];
-            var row = buildRow(c.name, c.metas.map(function (m) { return posterCard(m, c.type); }));
+            var rowTitle = (Stremio.trCatalogLabel && c.name) ? Stremio.trCatalogLabel(c.name) : c.name;
+            var row = buildRow(rowTitle, c.metas.map(function (m) { return posterCard(m, c.type); }));
             if (c.loading) { row.className += ' row-loading'; row.appendChild(U.el('div', 'row-empty', 'Yükleniyor…')); }   // (its place kept: nothing to focus)
             rows.appendChild(row);
             built.push(row);
