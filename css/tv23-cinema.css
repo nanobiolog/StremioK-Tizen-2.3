@@ -30,7 +30,19 @@ html, body { background: #101010; }
 /* Use full width of the 1920px TV screen and enlarge text/controls for living-room viewing */
 .detail-meta { max-width: none; font-size: 26px; }
 .detail-desc { max-width: none; font-size: 26px; line-height: 1.45; }
-.detail-ratings { max-width: none; font-size: 25px; line-height: 30px; height: 30px; }
+.detail-ratings { max-width: none; height: auto; min-height: 44px; overflow: visible; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin: 2px 0 18px; }
+.rate-badge { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; padding: 6px 14px; margin: 0 12px 8px 0; border-radius: 8px; font-size: 22px; font-weight: bold; line-height: 1.1; background: #1e293b; color: #f8fafc; }
+.rate-badge .rb-k { margin-right: 8px; opacity: 0.88; font-size: 18px; letter-spacing: 0.4px; }
+.rate-badge .rb-v { font-size: 23px; font-weight: bold; }
+.rate-badge .rb-votes { margin-left: 8px; font-size: 16px; opacity: 0.78; font-weight: normal; }
+.rate-badge.rate-imdb { background: #f5c518; color: #111827; }
+.rate-badge.rate-tmdb { background: #01b4e4; color: #082f49; }
+.rate-badge.rate-rt { background: #15803d; color: #ffffff; }
+.rate-badge.rate-rt-bad { background: #b91c1c; color: #ffffff; }
+.rate-badge.rate-mc-good { background: #16a34a; color: #ffffff; }
+.rate-badge.rate-mc-mid { background: #d97706; color: #111827; }
+.rate-badge.rate-mc-bad { background: #dc2626; color: #ffffff; }
+.card .card-rating { position: absolute; top: 8px; left: 8px; z-index: 2; padding: 4px 10px; border-radius: 6px; background: rgba(245,197,24,0.96); color: #111827; font-size: 16px; font-weight: bold; letter-spacing: 0.2px; }
 .pill { padding: 16px 34px; font-size: 26px; }
 .ep, .stream { padding: 18px 26px; font-size: 26px; }
 .ep .ep-sub, .stream .s-sub { font-size: 22px; line-height: 1.4; color: #b8c0d0; }

@@ -593,8 +593,36 @@ var ViewParts = {};
         c.__meta = meta;   // shown above the rows on Home while focused
         var kind = meta.type || fallbackType;
         if ((kind === 'movie' || kind === 'series') && meta.id && Player.isWatched(kind, meta.id)) { c.appendChild(U.el('div', 'card-watched', '✓')); }
-        var rating = parseFloat(meta.imdbRating);   // (Ratings on posters: the catalog's own, nothing downloaded)
-        if (rating > 0 && rating <= 10 && Stremio.getPrefs().posterRatings) { c.appendChild(U.el('div', 'card-rating', '★ ' + rating.toFixed(1))); }   // (a series: marked watched whole, see setTitleWatched / the title page)
+        if (Stremio.getPrefs().posterRatings && (kind === 'movie' || kind === 'series')) {
+            (function (card, item, itemType) {
+                var minVotes = Stremio.MIN_RATING_VOTES || 3000;
+                var catScore = parseFloat(item.imdbRating);
+                if (!(catScore > 0 && catScore <= 10)) { catScore = 0; }
+                var catVotes = Stremio.parseVotes ? Stremio.parseVotes(item.imdbVotes || item.votes || item.vote_count || item.voteCount) : null;
+                function paintPosterImdb(score, votes) {
+                    var old = card.querySelector('.card-rating');
+                    if (old && old.parentNode) { old.parentNode.removeChild(old); }
+                    if (!(score > 0 && score <= 10)) { return; }
+                    if (votes !== null && votes !== undefined && votes < minVotes) { return; }
+                    card.appendChild(U.el('div', 'card-rating', 'IMDb ' + score.toFixed(1)));
+                }
+                var cachedR = Stremio.cachedRatings ? Stremio.cachedRatings(item.id) : null;
+                if (cachedR) {
+                    var cv = cachedR.imdbVotes !== null && cachedR.imdbVotes !== undefined ? cachedR.imdbVotes : cachedR.tmdbVotes;
+                    paintPosterImdb(cachedR.imdb > 0 ? cachedR.imdb : catScore, cv !== null && cv !== undefined ? cv : catVotes);
+                } else if (catVotes !== null) {
+                    paintPosterImdb(catScore, catVotes);
+                } else if (catScore > 0 && Stremio.hasVotesApi && Stremio.hasVotesApi() && /^tt\d+$/.test('' + (item.id || ''))) {
+                    Stremio.fetchPosterImdb(itemType, item.id, item.moviedb_id).then(function (r) {
+                        if (!r) { return; }
+                        var rv = r.imdbVotes !== null && r.imdbVotes !== undefined ? r.imdbVotes : r.tmdbVotes;
+                        paintPosterImdb(r.imdb > 0 ? r.imdb : catScore, rv);
+                    }, function () {});
+                } else if (catScore > 0) {
+                    paintPosterImdb(catScore, null);
+                }
+            }(c, meta, kind));
+        }
         if (kind === 'movie' || kind === 'series') { c.__onlongpress = function () { posterActions(meta, kind, c); }; }
         else if (youTubeList(meta.id)) { c.__onlongpress = function () { addYouTubeCatalog(meta); }; }   // (a channel / playlist: to your YouTube)
         else if (/^iptv:/.test(meta.id || '') && typeof EPG !== 'undefined') {   // an IPTV channel: what's on, and its schedule

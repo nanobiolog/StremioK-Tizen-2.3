@@ -187,8 +187,8 @@
     // which takes the snapshot's place a moment later if nothing fresh has come yet.
     var HOME_CACHE_KEY = 'stremiok.homecache', HOME_SNAP_KEY = 'stremiok.homesnap';
     var HOME_ROWS_MAX = 60, HOME_BYTES_MAX = 1500000, SNAP_ROWS = 40, SNAP_CARDS = 20;
-    var SNAP_FIELDS = ['poster', 'background', 'posterShape', 'imdbRating'];   // (a rating: Ratings on posters)
-    var CACHE_FIELDS = ['poster', 'background', 'thumbnail', 'logo', 'posterShape', 'releaseInfo', 'year', 'runtime', 'imdbRating'];
+    var SNAP_FIELDS = ['poster', 'background', 'posterShape', 'imdbRating', 'moviedb_id'];   // (a rating: Ratings on posters)
+    var CACHE_FIELDS = ['poster', 'background', 'thumbnail', 'logo', 'posterShape', 'releaseInfo', 'year', 'runtime', 'imdbRating', 'moviedb_id'];
     function trimMeta(m) {
         var o = { id: m.id, type: m.type, name: m.name || m.title || '' };
         CACHE_FIELDS.forEach(function (k) { if (m[k] != null && m[k] !== '') { o[k] = m[k]; } });
@@ -1284,16 +1284,32 @@
     function fillInfoBox(box, m) {
         if (!box) { return; }
         m = m || {};
+        box.__metaId = m.id || '';
+        var tr = (Stremio.cachedTurkishMeta && m.id && /^tt\d+$/.test('' + m.id)) ? Stremio.cachedTurkishMeta(m.type || 'movie', m.id) : null;
+        var title = (tr && tr.title) || m.name || m.title || '';
+        var desc = (tr && tr.overview) || m.description || '';
         var bits = [];
         if (m.releaseInfo) { bits.push(m.releaseInfo); } else if (m.year) { bits.push('' + m.year); }
         if (m.runtime) { bits.push(m.runtime); }
-        if (m.imdbRating) { bits.push('★ ' + m.imdbRating); }
+        var minVotes = Stremio.MIN_RATING_VOTES || 3000;
+        var rCached = Stremio.cachedRatings && m.id ? Stremio.cachedRatings(m.id) : null;
+        var rScore = (rCached && rCached.imdb > 0) ? rCached.imdb : (parseFloat(m.imdbRating) || 0);
+        var rVotes = rCached && rCached.imdbVotes !== null ? rCached.imdbVotes : (rCached && rCached.tmdbVotes !== null ? rCached.tmdbVotes : (Stremio.parseVotes ? Stremio.parseVotes(m.imdbVotes || m.votes || m.vote_count || m.voteCount) : null));
+        if (rScore > 0 && (rVotes === null || rVotes === undefined || rVotes >= minVotes)) { bits.push('IMDb ' + rScore.toFixed(1)); }
         if (m.genres && m.genres.length) { bits.push(m.genres.slice(0, 3).map(function (g) { return Stremio.trGenre ? Stremio.trGenre(g) : g; }).join(', ')); }
-        if (m.name || m.title) { box.classList.add('on'); } else { box.classList.remove('on'); }   // shaded only while describing a title
-        box.children[0].textContent = m.name || m.title || '';
-        var desc = m.description || '';
+        if (title) { box.classList.add('on'); } else { box.classList.remove('on'); }   // shaded only while describing a title
+        box.children[0].textContent = title;
         box.children[1].textContent = bits.join('   ·   ');
         box.children[2].textContent = desc;
+        if (m.id && /^tt\d+$/.test('' + m.id) && Stremio.hasTmdbKey && Stremio.hasTmdbKey() && (!tr || !tr.overview)) {
+            (function (id, type, hint, targetBox) {
+                Stremio.tmdbTurkishMeta(type, id, null, hint).then(function (fresh) {
+                    if (!fresh || targetBox.__metaId !== id) { return; }
+                    if (fresh.title) { targetBox.children[0].textContent = fresh.title; }
+                    if (fresh.overview) { targetBox.children[2].textContent = fresh.overview; }
+                }, function () {});
+            }(m.id, m.type || 'movie', m.moviedb_id, box));
+        }
     }
     Focus.onFocus(function (node) {
         if (!node || !node.__meta || !scr('home').contains(node)) { return; }
