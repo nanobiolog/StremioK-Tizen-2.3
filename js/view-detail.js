@@ -383,7 +383,7 @@
     // synopsis of up to 4 lines, the TV's taller font), so no gap is left between the
     // buttons and the list. The ratings line keeps its place from the start, so nothing in
     // the block changes height afterwards. (Not measurable while hidden: the CSS default.)
-    var PANEL_GAP = 14, PANEL_MIN = 300, PANEL_MAX = 512;
+    var PANEL_GAP = 14, PANEL_MIN = 300, PANEL_MAX = 560;
     function fitPanel(s, body) {
         var panel = s.querySelector('.list-panel');
         if (!panel || (' ' + body.className + ' ').indexOf(' series-body ') === -1) { return; }
@@ -1790,8 +1790,8 @@
         var row = U.el('div', 'modal-row');
         var closeBtn = U.el('div', 'pill focusable modal-btn', 'Kapat');
         closeBtn.__onselect = function () { V.closeModal(); };
-        closeBtn.__navUP = function () { body.scrollTop = Math.max(0, body.scrollTop - 160); return false; };
-        closeBtn.__navDOWN = function () { body.scrollTop = body.scrollTop + 160; return false; };
+        closeBtn.__navUP = function () { body.scrollTop = Math.max(0, body.scrollTop - 160); return true; };
+        closeBtn.__navDOWN = function () { body.scrollTop = body.scrollTop + 160; return true; };
         row.appendChild(closeBtn);
         box.appendChild(row);
         overlay.appendChild(box);
@@ -2106,7 +2106,8 @@
         var goBelow = function () {
             var sel = showingList ? '.streams-panel .stream.focusable' : '.cast-overview-panel .focusable';
             var first = scr('detail').querySelector(sel);
-            return first || false;
+            if (first) { Focus.setFocus(first); return true; }
+            return false;
         };
         var btns = row.querySelectorAll('.focusable');
         for (var bi = 0; bi < btns.length; bi++) { btns[bi].__navDOWN = goBelow; }
