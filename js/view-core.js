@@ -499,6 +499,7 @@ var ViewParts = {};
         };
         function down() { return focusBelowTop(head); }
         var tabbar = U.el('div', 'tabbar-inline');
+        var navItems = [];
         // a pill: a Home tab, Discover (browse any catalog in full, its own screen), Search;
         // Settings a chip like them (name, then icon), after them
         function item(cls, key, label, icon, open, into) {
@@ -512,6 +513,7 @@ var ViewParts = {};
             p.__onselect = open;
             p.__navDOWN = down;
             into.appendChild(p);
+            navItems.push(p);
         }
         menuItems().forEach(function (m) {
             if (m.tab) { item('tab-pill', m.key, Stremio.t ? Stremio.t(m.key) : m.tab.label, m.tab.icon, function () { App.goHome(m.key); }, tabbar); }
@@ -540,7 +542,16 @@ var ViewParts = {};
             pChip.__onselect = function () { App.openSettings('phone'); };
             pChip.__navDOWN = down;
             head.appendChild(pChip);
+            navItems.push(pChip);
             head.__phoneUpdate = updatePhoneChip;
+        }
+        // Guarantee deterministic LEFT/RIGHT traversal across the entire top navbar so focus
+        // never drops down into posters or skips Settings / phone status badge.
+        for (var ni = 0; ni < navItems.length; ni++) {
+            (function (idx) {
+                navItems[idx].__goLEFT = function () { return idx > 0 ? navItems[idx - 1] : false; };
+                navItems[idx].__goRIGHT = function () { return idx < navItems.length - 1 ? navItems[idx + 1] : false; };
+            }(ni));
         }
 
         head.appendChild(U.el('div', 'spacer'));

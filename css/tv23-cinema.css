@@ -1,7 +1,8 @@
 /* TV23 cinema: static CSS, local Feather icons (MIT), no animation or extra framework. */
 html, body { background: #101010; }
-.home-header { height: 108px; padding-top: 14px; }
-.home-header .tab-pill, .home-header .hchip { background: transparent; border-radius: 0; border-width: 3px; padding: 13px 10px; margin-right: 7px; font-size: 22px; color: #c7cbd4; }
+.home-header { height: 108px; padding: 14px 48px 0 48px; -webkit-flex-wrap: nowrap; flex-wrap: nowrap; white-space: nowrap; }
+.home-header .tabbar-inline { -webkit-flex: 0 0 auto; flex: 0 0 auto; white-space: nowrap; }
+.home-header .tab-pill, .home-header .hchip { -webkit-flex: 0 0 auto; flex: 0 0 auto; background: transparent; border-radius: 0; border-width: 3px; padding: 12px 10px; margin-right: 6px; font-size: 21px; color: #c7cbd4; }
 .home-header .tab-pill.active, .home-header .hchip.active { background: transparent; border-bottom-color: #ffffff; color: #ffffff; }
 .home-header .tab-pill.focusable.focused, .home-header .hchip.focusable.focused { background: #292929; color: #ffffff; border-color: #ffffff; box-shadow: none; }
 .tab-ic { width: 25px; height: 25px; margin: 0 10px 0 0; -webkit-flex: 0 0 25px; flex: 0 0 25px; }
@@ -15,13 +16,16 @@ html, body { background: #101010; }
 #screen-home .home-info + .rows { top: 336px; }
 .row-title { color: #f1f1f1; font-size: 32px; font-weight: bold; margin-bottom: 4px; }
 .row { margin-bottom: 24px; }
-.row-scroller { padding-top: 18px; padding-bottom: 18px; }
-.card { width: 240px; height: 360px; border-radius: 5px; margin-right: 26px; background: #242424; }
+.row-scroller { padding: 18px 32px 18px 56px; }
+.card { width: 236px; height: 354px; border-radius: 5px; margin-right: 24px; background: #242424; }
 .card .poster { object-fit: cover; }
 .card .cap { padding: 10px 14px 12px; font-size: 24px; font-weight: bold; line-height: 1.28; max-height: 108px; }
 .card .prog, .ep-prog { background: #e50914; }
-.card.landscape { width: 348px; height: 204px; }
-.discover-grid .card { margin-right: 26px; }
+.card.landscape { width: 344px; height: 204px; margin-right: 20px; }
+.discover-grid { padding: 26px 32px 60px 56px; }
+.discover-grid .card { margin: 0 24px 34px 0; }
+.card-grid { padding: 26px 32px 30px 56px; }
+.card-grid .card { margin: 0 24px 34px 0; }
 #screen-discover .home-info { top: 192px; left: 60px; right: 60px; height: 158px; background: none; border: 0; padding: 4px 0; }
 #screen-discover .home-info-title { font-size: 46px; line-height: 54px; height: 54px; }
 #screen-discover .home-info-meta { font-size: 27px; line-height: 34px; margin: 4px 0 6px; color: #cbd5e1; }
@@ -149,7 +153,7 @@ html, body { background: #101010; }
 #toast { font-size: 28px; padding: 18px 34px; }
 .hint { font-size: 23px; }
 /* Phone torrent server status chip in the top menu (Tizen 2.3 safe, static) */
-.phone-chip { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-right: 12px; padding: 11px 16px; border: 3px solid transparent; border-radius: 6px; font-size: 20px; color: #c7cbd4; background: rgba(255,255,255,0.06); white-space: nowrap; }
+.phone-chip { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-right: 12px; padding: 11px 16px; border: 3px solid transparent; border-radius: 6px; font-size: 20px; color: #c7cbd4; background: rgba(255,255,255,0.06); white-space: nowrap; }
 .phone-chip.connected { color: #bbf7d0; background: rgba(20,83,45,0.55); }
 .phone-chip.scanning { color: #fef08a; background: rgba(113,63,18,0.45); }
 .phone-chip.focusable.focused { background: #292929; color: #ffffff; border-color: #ffffff; }
