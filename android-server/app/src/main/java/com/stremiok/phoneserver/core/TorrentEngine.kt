@@ -98,9 +98,15 @@ class TorrentEngine(
     context: Context,
     private val thermalMonitor: ThermalMonitor
 ) {
-    private val cacheRoot: File = run {
-        val base = context.externalCacheDir ?: context.cacheDir
-        File(base, "stremio_torrents").apply { mkdirs() }
+    private val cacheRoot: File = File(context.cacheDir, "stremio_torrents").apply { mkdirs() }
+
+    init {
+        // Clean up any leftover files written to externalCacheDir (FUSE) by v1.0.0/v1.0.1.
+        try {
+            val oldExt = context.externalCacheDir?.let { File(it, "stremio_torrents") }
+            if (oldExt != null && oldExt.exists()) deleteQuietly(oldExt)
+        } catch (_: Throwable) {
+        }
     }
 
     // Guards ALL access to sessionManager and any freshly resolved TorrentHandle.
@@ -749,6 +755,7 @@ class TorrentEngine(
             .setBoolean(settings_pack.bool_types.prefer_rc4.swigValue(), false)
             .setBoolean(settings_pack.bool_types.close_redundant_connections.swigValue(), true)
             .setBoolean(settings_pack.bool_types.smooth_connects.swigValue(), true)
+            .setBoolean(settings_pack.bool_types.no_atime_storage.swigValue(), true)
             .setInteger(settings_pack.int_types.dht_upload_rate_limit.swigValue(), profile.dhtUploadRateLimitBps)
             .setInteger(settings_pack.int_types.max_out_request_queue.swigValue(), profile.maxOutRequestQueue)
             .setInteger(settings_pack.int_types.hashing_threads.swigValue(), profile.hashingThreads)

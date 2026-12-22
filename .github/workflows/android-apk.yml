@@ -104,11 +104,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="android-server-latest"
-          NOTES="Stremio Sunucu Android APK (Türkçe arayüz, düşük ısınmalı libtorrent4j 2.1.0-39 motoru, otomatik Tizen TV bulma ve TV seçimi).\n\nÖnerilen APK: **StremioSunucu-arm64-v8a.apk** (modern telefonlar). Emin değilseniz **StremioSunucu-universal.apk** kurun."
+          VER=$(grep -m1 'versionName = "' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          TAG="android-server-v${VER}"
+          NOTES="Stremio Sunucu Android APK v${VER} (Türkçe arayüz, düşük ısınmalı libtorrent4j 2.1.0-39 motoru, dahili depolama — FUSE çökmesi yok, otomatik Tizen TV bulma ve TV seçimi).\n\nÖnerilen APK: **StremioSunucu-arm64-v8a.apk** (modern telefonlar). Emin değilseniz **StremioSunucu-universal.apk** kurun."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
-            gh release edit "$TAG" --notes "$(printf "$NOTES")"
+            gh release edit "$TAG" --latest --notes "$(printf "$NOTES")"
           else
-            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "Stremio Sunucu Android APK (Latest)" --notes "$(printf "$NOTES")" --latest=false
+            gh release create "$TAG" dist/* --target "$GITHUB_REF_NAME" --latest --title "Stremio Sunucu Android APK v${VER}" --notes "$(printf "$NOTES")"
           fi
