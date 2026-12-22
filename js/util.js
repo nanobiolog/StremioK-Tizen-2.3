@@ -4,6 +4,14 @@ var U = (function () {
 
     function byId(id) { return document.getElementById(id); }
 
+    function icon(name, cls) {
+        var img = document.createElement('img');
+        img.className = cls ? ('ui-ic ' + cls) : 'ui-ic';
+        img.src = 'css/icons/' + name + '.svg';
+        img.alt = '';
+        return img;
+    }
+
     function el(tag, className, text) {
         var node = document.createElement(tag);
         if (className) { node.className = className; }
@@ -1584,7 +1592,7 @@ var U = (function () {
     }
 
     return {
-        byId: byId, el: el, clear: clear, moveIn: moveIn, getJSON: getJSON, getText: getText,
+        byId: byId, el: el, icon: icon, clear: clear, moveIn: moveIn, getJSON: getJSON, getText: getText,
         postJSON: postJSON, redactUrl: redactUrl, problem: problem, problemDetail: problemDetail, listOf: listOf, lru: lru, cachedJSON: cachedJSON,
         parseUrl: parseUrl, urlProblem: urlProblem, isPlaylistUrl: isPlaylistUrl, isManifestUrl: isManifestUrl,
         isPrivateHost: isPrivateHost, urlIsPrivate: urlIsPrivate, setLocalPolicy: setLocalPolicy, sanitizeHeaders: sanitizeHeaders, drawable: drawable,

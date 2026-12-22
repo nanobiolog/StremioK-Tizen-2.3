@@ -114,7 +114,10 @@
     function renderPeerPrompt() {
         if (!_peer || !S.peerEl) { return; }
         U.clear(S.peerEl);
-        S.peerEl.appendChild(U.el('div', 'pp-title', _peer.title));
+        var titleEl = U.el('div', 'pp-title');
+        if (U.icon) { titleEl.appendChild(U.icon('alert', 'pp-ic')); }
+        titleEl.appendChild(U.el('span', null, _peer.title));
+        S.peerEl.appendChild(titleEl);
         S.peerEl.appendChild(U.el('div', 'pp-detail', _peer.detail));
         var row = U.el('div', 'pp-row');
         _peer.buttons.forEach(function (b, i) {
@@ -141,7 +144,7 @@
         _segShown[type] = true;
         var buttons = [];
         if (type === 'sb') {   // (SponsorBlock: "Skip Sponsor")
-            buttons.push({ label: seg.label + '  ▸', run: function () { seekTo(seg.end); hideSkip(); } });
+            buttons.push({ label: seg.label + '  ›', run: function () { seekTo(seg.end); hideSkip(); } });
         } else if (type === 'intro' || type === 'recap' || type === 'preview') {
             var base = type === 'intro' ? 'Girişi Atla' : type === 'recap' ? 'Özeti Atla' : 'Fragmanı Atla';
             buttons.push({ label: base, run: function () { if (seg.end != null) { seekTo(seg.end); } hideSkip(); } });
@@ -161,7 +164,7 @@
                 hideSkip();
                 if (S.ctx.nextEpisode && S.ctx.playNext) { S.ctx.playNext(); } else { exit(); }
             };
-            buttons.push({ label: S.ctx.nextEpisode ? 'Jeneriği Atla → Sonraki' : 'Jeneriği Atla', run: goOn });
+            buttons.push({ label: S.ctx.nextEpisode ? 'Jeneriği Atla › Sonraki' : 'Jeneriği Atla', run: goOn });
             buttons.push({ label: 'Jeneriği İzle', run: function () { hideSkip(); } });
             // The next episode on its own (Settings › Playback › Skipping): a countdown in video
             // time, as the intro's; Watch Credits stays. Without a next episode: the prompt.
@@ -341,7 +344,14 @@
         var list = U.el('div', 'sm-list');
         m.items.forEach(function (it, i) {
             var node = U.el('div', 'sm-item' + (m.wide ? ' sm-tall' : '') + (i === m.idx ? ' sel' : ''));
-            node.appendChild(U.el('div', 'sm-main', it.label + (it.sel ? '  ✓' : '')));
+            var main = U.el('div', 'sm-main');
+            if (it.icon && U.icon) { main.appendChild(U.icon(it.icon, 'sm-ic')); }
+            main.appendChild(U.el('span', 'sm-label', it.label));
+            if (it.sel) {
+                if (U.icon) { main.appendChild(U.icon('check', 'sm-check')); }
+                else { main.appendChild(U.el('span', 'sm-check-txt', '  (Aktif)')); }
+            }
+            node.appendChild(main);
             if (it.detail) { node.appendChild(U.el('div', 'sm-detail', it.detail)); }
             list.appendChild(node);
         });
@@ -352,44 +362,46 @@
 
     // ---------- contextual top quick-action bar (shown with OSD, focused with UP) ----------
     function barButtons() {
-        var b = [{ label: isPaused() ? '▶ Oynat' : '‖ Duraklat', run: togglePlay }];
+        var b = [
+            { icon: isPaused() ? 'play' : 'pause', label: isPaused() ? 'Oynat' : 'Duraklat', run: togglePlay },
+            { icon: 'stop', label: 'Durdur', run: function () { exit(); } }
+        ];
         if (!S.isLive) {
             var sTag = subBarTag();
-            b.push({ label: 'Altyazı' + (sTag ? ': ' + sTag : ''), cls: 'pb-accent', run: function () { closeBar(); openMenu(langMenu()); } });
+            b.push({ icon: 'subtitles', label: 'Altyazı' + (sTag ? ': ' + sTag : ''), cls: 'pb-accent', run: function () { closeBar(); openMenu(langMenu()); } });
             var dTag = delayBarTag();
-            b.push({ label: 'Gecikme' + (dTag ? ': ' + dTag : ''), cls: 'pb-accent', run: function () {
+            b.push({ icon: 'clock', label: 'Gecikme' + (dTag ? ': ' + dTag : ''), cls: 'pb-accent', run: function () {
                 var dm = delayMenu();
                 if (dm) { closeBar(); openMenu(dm); }
                 else { U.toast('Gecikme ayarı için önce bir altyazı seçin', 2200); closeBar(); openMenu(langMenu()); }
             } });
         }
         var aTag = audioBarTag();
-        b.push({ label: 'Ses / Dil' + (aTag ? ': ' + aTag : ''), cls: 'pb-accent', run: function () {
+        b.push({ icon: 'volume', label: 'Ses / Dil' + (aTag ? ': ' + aTag : ''), cls: 'pb-accent', run: function () {
             if (getAudioTracks().length > 1) { closeBar(); openMenu(audioMenu()); }
             else if (hasYtLanguages()) { closeBar(); openMenu(ytLanguageMenu()); }
             else { U.toast('Yalnızca tek ses izi var' + (aTag ? ' (' + aTag + ')' : ''), 2000); }
         } });
         if (S.ctx && S.ctx.streams && S.ctx.streams.length > 1) {
-            b.push({ label: 'Kaynaklar', run: function () { closeBar(); openMenu(sourceMenu()); } });
+            b.push({ icon: 'layers', label: 'Kaynaklar', run: function () { closeBar(); openMenu(sourceMenu()); } });
         }
-        if (!S.isLive) { b.push({ label: '↺ Baştan', run: function () { seekTo(0); closeBar(); } }); }
-        if (chapters().length) { b.push({ label: '≡ Bölümler', run: function () { closeBar(); openMenu(chaptersMenu()); } }); }
+        if (!S.isLive) { b.push({ icon: 'restart', label: 'Baştan', run: function () { seekTo(0); closeBar(); } }); }
+        if (chapters().length) { b.push({ icon: 'list', label: 'Bölümler', run: function () { closeBar(); openMenu(chaptersMenu()); } }); }
         var hl = sponsorHighlight();
-        if (hl !== null && !S.isLive) { b.push({ label: '◆ Öne Çıkan', run: function () { closeBar(); seekTo(hl); } }); }
-        if (S.ctx.hasPrev) { b.push({ label: '◀◀ Önceki', run: function () { closeBar(); S.ctx.playPrev(); } }); }
-        if (S.ctx.hasNext) { b.push({ label: '▶▶ Sonraki', run: function () { closeBar(); S.ctx.playNext(); } }); }
-        if (castTitle()) { b.push({ label: 'ⓘ Oyuncular', run: function () { closeBar(); openCast(); } }); }
-        if (phoneLink()) { b.push({ label: '▣ Telefon', run: function () { closeBar(); openMenu(phoneMenu()); } }); }
-        if (canDownload()) { b.push({ label: '⬇ İndir', run: function () { closeBar(); downloadPlaying(); } }); }
+        if (hl !== null && !S.isLive) { b.push({ icon: 'zap', label: 'Öne Çıkan', run: function () { closeBar(); seekTo(hl); } }); }
+        if (S.ctx.hasPrev) { b.push({ icon: 'skip-back', label: 'Önceki', run: function () { closeBar(); S.ctx.playPrev(); } }); }
+        if (S.ctx.hasNext) { b.push({ icon: 'skip-forward', label: 'Sonraki', run: function () { closeBar(); S.ctx.playNext(); } }); }
+        if (castTitle()) { b.push({ icon: 'user', label: 'Oyuncular', run: function () { closeBar(); openCast(); } }); }
+        if (phoneLink()) { b.push({ icon: 'smartphone', label: 'Telefon', run: function () { closeBar(); openMenu(phoneMenu()); } }); }
+        if (canDownload()) { b.push({ icon: 'download', label: 'İndir', run: function () { closeBar(); downloadPlaying(); } }); }
         if (!S.ctx.trailer && !S.isLive) {
             var priv = !!S.ctx.private;
-            b.push({ label: '◐ Gizli: ' + (priv ? 'Açık' : 'Kapalı'), run: function () {
+            b.push({ icon: 'eye-off', label: 'Gizli: ' + (priv ? 'Açık' : 'Kapalı'), run: function () {
                 P.setPrivate(!priv);
                 U.toast(!priv ? 'Gizli izleme: bundan sonra kaydedilmeyecek' : 'Gizli izleme kapatıldı: tekrar kaydediliyor', 2500);
                 closeBar();
             } });
         }
-        b.push({ label: '← Geri', run: function () { exit(); } });
         return b;
     }
     // The bar closes by itself after BAR_IDLE_MS without a key on it (Cast & more doesn't).
@@ -427,7 +439,10 @@
         var wrapEl = U.el('div', 'pb-inner');
         b.forEach(function (it, i) {
             var cls = 'pb-btn' + (it.cls ? ' ' + it.cls : '') + (!passive && i === _barIdx ? ' sel' : '');
-            wrapEl.appendChild(U.el('div', cls, it.label));
+            var btnEl = U.el('div', cls);
+            if (it.icon && U.icon) { btnEl.appendChild(U.icon(it.icon, 'pb-ic')); }
+            btnEl.appendChild(U.el('span', 'pb-lbl', it.label));
+            wrapEl.appendChild(btnEl);
         });
         S.barEl.appendChild(wrapEl);
         S.barEl.className = passive ? 'passive' : '';
@@ -675,7 +690,7 @@
         var el = U.byId('yt-card');
         if (!el) { el = U.el('div', 'hidden'); el.id = 'yt-card'; document.body.appendChild(el); }
         U.clear(el);
-        el.appendChild(U.el('div', 'yc-teaser', 'ⓘ  ' + (l.teaser || 'İzle')));
+        el.appendChild(U.el('div', 'yc-teaser', l.teaser || 'İzle'));
         el.appendChild(U.el('div', 'yc-title', l.title || ''));
         el.appendChild(U.el('div', 'yc-hint', 'YUKARI: izle'));
         el.className = '';

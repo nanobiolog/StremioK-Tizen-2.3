@@ -306,10 +306,10 @@ var PhoneServer = (function () {
     function handleCommand(cmd) {
         if (!cmd || typeof cmd !== 'object') { return; }
         if (cmd.type === 'toast' && cmd.message && typeof U !== 'undefined' && U.toast) {
-            U.toast('📱 ' + ('' + cmd.message).slice(0, 140), 4000);
+            U.toast('Telefon: ' + ('' + cmd.message).slice(0, 140), 4000);
         } else if (cmd.type === 'ping' && typeof U !== 'undefined' && U.toast) {
             var nm = (_state.info && _state.info.name) ? _state.info.name : 'Telefon';
-            U.toast('📱 ' + nm + ' bağlı ve hazır!', 3500);
+            U.toast(nm + ' bağlı ve hazır!', 3500);
         } else if (cmd.type === 'stop' && typeof Player !== 'undefined' && Player.isActive && Player.isActive()) {
             Player.exit();
         } else if (cmd.type === 'switch_lower_quality') {
@@ -337,7 +337,7 @@ var PhoneServer = (function () {
         if (!wasConnected || prevUrl !== url) {
             if (typeof U !== 'undefined' && U.toast && _started) {
                 var name = (info && info.name) ? info.name : url.replace(/^http:\/\//, '');
-                U.toast('📱 Telefon bağlandı: ' + name, 3000);
+                U.toast('Telefon bağlandı: ' + name, 3000);
             }
         }
     }
@@ -350,7 +350,7 @@ var PhoneServer = (function () {
         if (reason) { _state.lastError = reason; }
         emit();
         if (was && typeof U !== 'undefined' && U.toast) {
-            U.toast('📱 Telefon sunucusu bağlantısı kesildi', 3000);
+            U.toast('Telefon sunucusu bağlantısı kesildi', 3000);
         }
     }
 

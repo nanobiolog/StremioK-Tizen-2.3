@@ -43,7 +43,7 @@ html, body { background: #101010; }
 .stream-title { font-size: 28px; font-weight: bold; margin-bottom: 4px; }
 .stream-stats { -webkit-flex: 0 0 auto; flex: 0 0 auto; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
 .stat-pill { padding: 12px 26px; border-radius: 14px; margin-left: 16px; white-space: nowrap; text-align: center; min-width: 140px; background: #262d3d; color: #ffffff; }
-.stat-num { font-size: 40px; font-weight: bold; line-height: 1.1; }
+.stat-num { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; font-size: 40px; font-weight: bold; line-height: 1.1; }
 .stat-lbl { font-size: 15px; font-weight: bold; letter-spacing: 1.2px; opacity: 0.85; margin-top: 2px; }
 .stat-peers.peers-good { background: #14532d; color: #bbf7d0; }
 .stat-peers.peers-mid { background: #713f12; color: #fef08a; }
@@ -56,7 +56,23 @@ html, body { background: #101010; }
 .stream.focusable.focused .stat-size { color: #7dd3fc; }
 /* Enhanced Torrentio selector badges & recommended card */
 .stream.stream-best { border-left: 8px solid #22c55e; background: #13221c; }
-.stream.stream-best.focusable.focused { border-color: #ffffff; background: #818cf8; }
+/* Static Feather SVG icons (Tizen 2.3 safe — no broken Unicode/emoji tofu glyphs) */
+.ui-ic { display: inline-block; vertical-align: middle; width: 22px; height: 22px; -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.ui-ic-lg { width: 26px; height: 26px; margin-right: 12px; }
+.pill-with-ic { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; }
+.pill-ic { width: 22px; height: 22px; margin-right: 10px; }
+.pill-ic-r { width: 20px; height: 20px; margin-left: 8px; }
+.badge-ic { width: 16px; height: 16px; margin-right: 6px; vertical-align: middle; }
+.stat-ic { width: 32px; height: 32px; margin-right: 8px; vertical-align: middle; }
+.pb-ic { width: 22px; height: 22px; margin-right: 8px; vertical-align: middle; }
+.sm-ic { width: 20px; height: 20px; margin-right: 10px; vertical-align: middle; }
+.sm-check { width: 22px; height: 22px; margin-left: 12px; vertical-align: middle; }
+.pp-ic { width: 30px; height: 30px; margin-right: 12px; vertical-align: middle; }
+.rescan-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+/* High-contrast focus states so white text & white SVG icons stay crisp on Tizen 2.3 */
+.pill.focusable.focused, .stream.focusable.focused, .ep.focusable.focused { background: #3730a3; color: #ffffff; border-color: #ffffff; }
+.stream.focusable.focused .s-sub, .ep.focusable.focused .ep-sub { color: #e2e8f0; }
+.stream.stream-best.focusable.focused { border-color: #ffffff; background: #15803d; }
 .stream-badges { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin-bottom: 6px; }
 .s-badge { display: inline-block; padding: 3px 12px; margin: 0 8px 4px 0; border-radius: 6px; font-size: 16px; font-weight: bold; letter-spacing: 0.5px; background: #262f42; color: #e2e8f0; }
 .s-badge-best { background: #15803d; color: #ffffff; }
@@ -82,20 +98,24 @@ html, body { background: #101010; }
 #player-bar { top: 28px; bottom: auto; left: 48px; right: 48px; z-index: 25; text-align: center; white-space: normal; }
 #player-bar .pb-inner { display: inline-block; max-width: 1824px; padding: 10px 16px; border-radius: 18px; background: rgba(12,15,22,0.88); border: 2px solid rgba(255,255,255,0.14); }
 #player-bar.passive .pb-inner { background: rgba(12,15,22,0.72); border-color: rgba(255,255,255,0.08); }
-#player-bar .pb-btn { display: inline-block; margin: 4px 6px; padding: 12px 22px; font-size: 23px; font-weight: bold; border-radius: 30px; background: rgba(30,36,50,0.94); border: 3px solid transparent; color: #f1f5f9; }
+#player-bar .pb-btn { display: -webkit-inline-flex; display: inline-flex; -webkit-align-items: center; align-items: center; margin: 4px 6px; padding: 12px 20px; font-size: 22px; font-weight: bold; border-radius: 30px; background: rgba(30,36,50,0.94); border: 3px solid transparent; color: #f1f5f9; }
+#player-bar .pb-lbl { display: inline-block; line-height: 1.1; }
 #player-bar .pb-btn.pb-accent { background: rgba(49,46,129,0.88); border-color: rgba(129,140,248,0.45); color: #eef2ff; }
 #player-bar.passive .pb-btn { opacity: 0.92; }
-#player-bar .pb-btn.sel { background: #818cf8; color: #0e1117; border-color: #ffffff; opacity: 1; }
+#player-bar .pb-btn.sel { background: #3730a3; color: #ffffff; border-color: #ffffff; opacity: 1; }
 /* Low-peer switch prompt */
 #peer-prompt { position: absolute; left: 50%; margin-left: -460px; bottom: 285px; width: 920px; z-index: 26; padding: 26px 34px; border-radius: 16px; background: rgba(16,20,29,0.95); border: 3px solid #f59e0b; text-align: center; }
-#peer-prompt .pp-title { font-size: 30px; font-weight: bold; color: #fef3c7; margin-bottom: 8px; }
+#peer-prompt .pp-title { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; font-size: 30px; font-weight: bold; color: #fef3c7; margin-bottom: 8px; }
 #peer-prompt .pp-detail { font-size: 22px; color: #e2e8f0; margin-bottom: 20px; line-height: 1.35; }
 #peer-prompt .pp-row { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; }
 #peer-prompt .peer-btn { display: inline-block; margin: 0 12px; padding: 14px 32px; font-size: 25px; font-weight: bold; border-radius: 12px; background: #262f42; border: 4px solid transparent; color: #f8fafc; }
-#peer-prompt .peer-btn.sel { background: #f59e0b; color: #0e1117; border-color: #ffffff; }
+#peer-prompt .peer-btn.sel { background: #d97706; color: #ffffff; border-color: #ffffff; }
 #sub-menu { width: 680px; bottom: 280px; }
 #sub-menu .sm-title { font-size: 30px; }
-#sub-menu .sm-item .sm-main { font-size: 26px; }
+#sub-menu .sm-item .sm-main { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; font-size: 26px; }
+#sub-menu .sm-item.sel { background: #3730a3; color: #ffffff; }
+#sub-menu .sm-item.sel .sm-detail { color: #e2e8f0; }
+#skip-prompt .skip-btn.sel { background: #3730a3; color: #ffffff; border-color: #ffffff; }
 #sub-menu .sm-item .sm-detail { font-size: 21px; }
 /* Rich loading progress bar overlay */
 #spinner { background: rgba(0,0,0,0.66); }

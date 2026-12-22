@@ -327,7 +327,7 @@
                 var sEl = scr('settings');
                 var scanTitle = sEl.querySelector('.phone-scan-title');
                 var scanSub = sEl.querySelector('.phone-scan-sub');
-                if (scanTitle && ns.scanning) { scanTitle.textContent = '↻  Ağ taranıyor… %' + ns.scanPct; }
+                if (scanTitle && ns.scanning) { scanTitle.textContent = 'Ağ taranıyor… %' + ns.scanPct; }
                 if (scanSub && ns.scanning) { scanSub.textContent = ns.scanMsg || 'Aktif port aranıyor…'; }
                 var key = phoneStateKey(ns);
                 if (key === _phoneLastKey) { return; }
@@ -377,7 +377,7 @@
         wrap.appendChild(cards);
 
         var scanRow = U.el('div', 'addon-item focusable');
-        scanRow.appendChild(U.el('div', 'a-name phone-scan-title', st.scanning ? '↻  Ağ taranıyor… %' + st.scanPct : '↻  Ağı otomatik tara ve bağlan'));
+        scanRow.appendChild(U.el('div', 'a-name phone-scan-title', st.scanning ? 'Ağ taranıyor… %' + st.scanPct : 'Ağı otomatik tara ve bağlan'));
         scanRow.appendChild(U.el('div', 'a-url phone-scan-sub', st.scanning ? (st.scanMsg || 'Aktif port aranıyor…') : 'Aynı Wi-Fi/Ethernet ağındaki aktif Stremio Sunucu APK’sını otomatik bulur (port 18420/18421)'));
         scanRow.__onselect = function () {
             U.toast('Ağdaki telefon sunucusu aranıyor…', 2500);
@@ -1725,7 +1725,7 @@
         r.appendChild(U.el('div', 'a-url', on ? 'Oynattıklarınız kaydedilmiyor (üstteki StremioK logosu çerçeveli görünür)' : 'Oynattıklarınız her zamanki gibi kaydedilir'));
         r.__onselect = function () { Player.setPrivate(!on); markHomeDirty(); renderSettings(); };
         wrap.appendChild(r);
-        wrap.appendChild(U.el('div', 'hint', 'Açıkken oynattıklarınız kaydedilmez: ilerleme, İzlemeye devam, izlendi işaretleri, Trakt veya hatırlanan seçimler tutulmaz. Elle yaptığınız işlemler geçerli olmaya devam eder. İzlerken YUKARI › ◐ Gizli ile değiştirebilirsiniz.'));
+        wrap.appendChild(U.el('div', 'hint', 'Açıkken oynattıklarınız kaydedilmez: ilerleme, İzlemeye devam, izlendi işaretleri, Trakt veya hatırlanan seçimler tutulmaz. Elle yaptığınız işlemler geçerli olmaya devam eder. İzlerken YUKARI › Gizli ile değiştirebilirsiniz.'));
         Focus.setScope(scr('settings'), r);
     }
 

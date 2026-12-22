@@ -741,7 +741,7 @@ var LocalMedia = (function () {
     var _recent = U.lru(200);   // url -> a source made here lately (Continue Watching's resume finds it)
     function makeStream(drive, file, subs, uri) {
         var abs = drive.root + '/' + file.p, name = nameOf(file.p), url = uri || fileUri(abs);
-        var st = { name: '💾 USB sürücü', title: name + (file.size ? '\n💾 ' + humanSize(file.size) : ''), url: url,
+        var st = { name: 'USB sürücü', title: name + (file.size ? '\n' + humanSize(file.size) : ''), url: url,
             behaviorHints: { filename: name, videoSize: file.size || undefined, bingeGroup: 'stremiok-local' },
             _addon: 'USB sürücünüz', _local: MARK, _localSubs: subs || subsInIndex(drive, file.p),
             _localFile: { abs: abs, rel: file.p, size: file.size || 0, name: name } };

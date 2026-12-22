@@ -420,7 +420,9 @@
     function withTmdb() { return Stremio.hasTmdb() && /^tt\d+$/.test(_d.id || ''); }
     function morePill() {
         if (!withTmdb() && !hasAddonPeople(_d.meta)) { return null; }
-        var p = U.el('div', 'pill focusable more-pill', 'ⓘ  Oyuncular ve daha fazlası');
+        var p = U.el('div', 'pill focusable more-pill pill-with-ic');
+        if (U.icon) { p.appendChild(U.icon('user', 'pill-ic')); }
+        p.appendChild(U.el('span', null, 'Oyuncular ve daha fazlası'));
         p.__onselect = function () { _d.moreFrom = _d.mode; _d.mode = 'more'; drawDetail(); };
         if (_d._focusPill === 'more') { _d._epFocus = p; _d._focusPill = null; }
         return p;
@@ -893,9 +895,11 @@
         return row;
     }
     function playUpButton(up) {
-        var btn = U.el('div', 'pill focusable', up.resume
-            ? '▶  Devam Et  ' + epCode(up.v) + '  ·  ' + U.fmtTime(up.resume.position)
-            : '▶  Oynat  ' + epCode(up.v));
+        var btn = U.el('div', 'pill focusable pill-with-ic');
+        if (U.icon) { btn.appendChild(U.icon('play', 'pill-ic')); }
+        btn.appendChild(U.el('span', null, up.resume
+            ? 'Devam Et  ' + epCode(up.v) + '  ·  ' + U.fmtTime(up.resume.position)
+            : 'Oynat  ' + epCode(up.v)));
         btn.__onselect = function () {
             // resume the exact stream when one was saved; otherwise pick a source
             if (up.resume && (up.resume.url || up.resume.torrent)) { startResume(up.resume); }
@@ -1037,7 +1041,9 @@
         }
         var list = trailersOf(_d.meta);
         if (!list.length || typeof YTPlay === 'undefined') { return null; }
-        var p = U.el('div', 'pill focusable trailer-pill', '▶  Fragman' + (list.length > 1 ? '  (' + list.length + ')' : ''));
+        var p = U.el('div', 'pill focusable trailer-pill pill-with-ic');
+        if (U.icon) { p.appendChild(U.icon('play', 'pill-ic')); }
+        p.appendChild(U.el('span', null, 'Fragman' + (list.length > 1 ? '  (' + list.length + ')' : '')));
         p.__onselect = function () { playTrailers(list, true); };
         if (list.length > 1) {   // hold OK: the list, to pick one
             p.__onlongpress = function () {
@@ -1071,7 +1077,9 @@
     }
     function epTrailerButton(ep, t) {
         var season = seasonName(seasonOf(ep));
-        var p = U.el('div', 'pill focusable trailer-pill', t.season ? '▶  ' + season + ' fragmanı' : '▶  Fragman');
+        var p = U.el('div', 'pill focusable trailer-pill pill-with-ic');
+        if (U.icon) { p.appendChild(U.icon('play', 'pill-ic')); }
+        p.appendChild(U.el('span', null, t.season ? season + ' fragmanı' : 'Fragman'));
         p.__onselect = function () { playTrailer(t.ytId, (_d.meta.name || _d.meta.title || '') + '  ' + (t.season ? season : epCode(ep))); };
         if (_d._focusTrailer) { _d._epFocus = p; _d._focusTrailer = false; }
         return p;
@@ -1098,7 +1106,9 @@
 
     function movieActions() {
         var row = U.el('div', 'btn-row');
-        var play = U.el('div', 'pill focusable', '▶  Oynat');
+        var play = U.el('div', 'pill focusable pill-with-ic');
+        if (U.icon) { play.appendChild(U.icon('play', 'pill-ic')); }
+        play.appendChild(U.el('span', null, 'Oynat'));
         play.__onselect = function () { openStreams(_d.id, _d.meta.name, false, AUTO); };
         row.appendChild(play);
         return row;
@@ -1555,7 +1565,7 @@
         if (r.info.hdr === 'dv' || r.info.hdr === 'dv-only') { bits.push('DV'); }
         else if (r.info.hdr) { bits.push('HDR'); }
         var out = bits.join(' · ');
-        if (r.info.cache > 0) { out += ' ⚡'; }
+        if (r.info.cache > 0) { out += ' [Önbellek]'; }
         if (r.group === 'played') { out += '  ·  daha önce oynatıldı'; }
         return out;
     }
@@ -1647,7 +1657,7 @@
         if (!canStart && !canDownload) { toggleUnsuitable(stream); return; }
         var unsuit = isUnsuitable(_d.id, stream), opts = [];
         if (canStart) { opts.push(['start', 'Baştan oynat']); }
-        if (canDownload) { opts.push(['download', '⬇  USB sürücüye indir']); }
+        if (canDownload) { opts.push(['download', 'USB sürücüye indir']); }
         opts.push(['suit', unsuit ? 'Kaynaklar arasına geri al' : 'Uygun değil']);
         pickList(Stremio.streamName(stream), opts, null, function (k) {
             if (k === 'start') { startPlayback(stream, _d.streamId, _d.streamLabel || _d.meta.name, { fromStart: true }); }
@@ -1847,7 +1857,9 @@
         var f = filterOf(), opts = filterOptions(kind, rows);
         if (opts.length < 2 && !f[kind]) { return null; }   // (no choice to make)
         var label = kind === 'addon' ? 'Eklenti: ' + (f.addon || 'Tümü') : 'Çözünürlük: ' + (f.res ? GROUP_TITLES[f.res] : 'Tümü');
-        var p = U.el('div', 'pill focusable filter-pill', label + '  ▾');
+        var p = U.el('div', 'pill focusable filter-pill pill-with-ic');
+        p.appendChild(U.el('span', null, label));
+        if (U.icon) { p.appendChild(U.icon('chevron-down', 'pill-ic-r')); }
         if (_d._focusPill === 'filter-' + kind) { _d._epFocus = p; _d._focusPill = null; }
         p.__onselect = function () {
             var total = rows.filter(function (r) { return matchFilter(r, filterOf(), kind) && (kind === 'addon' || r.group !== 'where'); }).length;
@@ -1866,7 +1878,9 @@
         // ▶ Play best: the top of the ranking (focused when the page opens), within the filter
         var best = allRows.length ? bestRow(filterRows(allRows)) : null;
         if (best) {
-            var pb = U.el('div', 'pill focusable play-best', '▶  En iyisini oynat' + (howHere() ? ' (baştan)' : '') + '  ·  ' + describeRow(best));
+            var pb = U.el('div', 'pill focusable play-best pill-with-ic');
+            if (U.icon) { pb.appendChild(U.icon('play', 'pill-ic')); }
+            pb.appendChild(U.el('span', null, 'En iyisini oynat' + (howHere() ? ' (baştan)' : '') + '  ·  ' + describeRow(best)));
             pb.__onselect = function () { startPlayback(best.st, _d.streamId, _d.streamLabel || _d.meta.name, howHere()); };
             var place = !howHere() && savedPlace(_d.streamId);
             if (place) {   // hold OK: resuming, or from the start
@@ -1919,7 +1933,8 @@
                 listScroll.appendChild(note);
             });
             var again = U.el('div', 'stream focusable rescan-row');
-            again.appendChild(document.createTextNode('↻  Kaynakları yeniden tara'));
+            if (U.icon) { again.appendChild(U.icon('refresh', 'ui-ic-lg')); }
+            again.appendChild(U.el('span', null, 'Kaynakları yeniden tara'));
             again.appendChild(U.el('span', 's-sub', 'Tüm akış eklentilerini tekrar sorgula'));
             again.__onselect = function () { rescanStreams(); };
             if (!_d._epFocus) { _d._epFocus = again; }
@@ -1948,7 +1963,7 @@
             var fl = [], fr = [];
             list.forEach(function (st, i) { if (rows[i] && matchFilter(rows[i], flt)) { fl.push(st); fr.push(rows[i]); } });
             listScroll.appendChild(U.el('div', 'streams-hidden', list.length + ' kaynaktan ' + fl.length + ' tanesi gösteriliyor: ' +
-                [flt.addon, flt.res ? GROUP_TITLES[flt.res] : ''].filter(Boolean).join('  ·  ') + '  (yukarıdaki Eklenti ▾ / Çözünürlük ▾)'));
+                [flt.addon, flt.res ? GROUP_TITLES[flt.res] : ''].filter(Boolean).join('  ·  ') + '  (yukarıdaki Eklenti / Çözünürlük filtreleri)'));
             list = fl; rows = fr;
         }
         if (_d._keepStream) {
@@ -2004,7 +2019,12 @@
 
             var left = U.el('div', 'stream-left');
             var badges = U.el('div', 'stream-badges');
-            if (isBest) { badges.appendChild(U.el('span', 's-badge s-badge-best', '★ ÖNERİLEN')); }
+            if (isBest) {
+                var bEl = U.el('span', 's-badge s-badge-best');
+                if (U.icon) { bEl.appendChild(U.icon('star', 'badge-ic')); }
+                bEl.appendChild(U.el('span', null, 'ÖNERİLEN'));
+                badges.appendChild(bEl);
+            }
             if (info && info.res > 0) {
                 badges.appendChild(U.el('span', 's-badge s-badge-res', info.res >= 2160 ? '4K' : (info.res + 'p')));
             }
@@ -2031,14 +2051,14 @@
             if (healthLabel) { lines.push('Bu TV’de ' + healthLabel); }
             if (stream._also) { lines.push('Ayrıca: ' + stream._also.join(', ')); }
             if (stream._earlier) { lines.push('Önceden: ' + U.dayLabel(stream._earlier) + ' tarihinde oynatıldı'); }
-            if (row && row.unsuitable) { lines.push('⛔ Bu yapım için uygun değil işaretlendi  ·  geri almak için OK basılı tutun'); }
-            if (row && row.worded) { lines.push('🚫 Kelimenizi içeriyor: “' + row.worded + '”  (Ayarlar › Oynatma › Kaynak sıralaması)'); }
-            if (row && row.sized) { lines.push('📏 Boyut sınırlarınız dışında: ' + row.sized + '  (Ayarlar › Oynatma › Kaynak sıralaması)'); }
-            if (row && row.incompatible) { lines.push('⚠ ' + row.incompatible + ' bu TV’de desteklenmiyor'); }
-            if (row && row.blocked) { lines.push('⚠ ' + row.blocked + ' izin verilmiyor  (Ayarlar › Oynatma › Formatlar)'); }
-            if (row && row.bad.length) { lines.push('⚠ Bu TV’de “Çalışmıyor” işaretlendi: ' + row.bad.join(', ') + '  (Ayarlar › Oynatma › Formatlar)'); }
+            if (row && row.unsuitable) { lines.push('[Uygun değil] Bu yapım için uygun değil işaretlendi  ·  geri almak için OK basılı tutun'); }
+            if (row && row.worded) { lines.push('[Gizlendi] Kelimenizi içeriyor: “' + row.worded + '”  (Ayarlar › Oynatma › Kaynak sıralaması)'); }
+            if (row && row.sized) { lines.push('[Boyut] Boyut sınırlarınız dışında: ' + row.sized + '  (Ayarlar › Oynatma › Kaynak sıralaması)'); }
+            if (row && row.incompatible) { lines.push('[Uyarı] ' + row.incompatible + ' bu TV’de desteklenmiyor'); }
+            if (row && row.blocked) { lines.push('[Uyarı] ' + row.blocked + ' izin verilmiyor  (Ayarlar › Oynatma › Formatlar)'); }
+            if (row && row.bad.length) { lines.push('[Uyarı] Bu TV’de “Çalışmıyor” işaretlendi: ' + row.bad.join(', ') + '  (Ayarlar › Oynatma › Formatlar)'); }
             if (opens) {
-                lines.push('▶ OK ile ' + opens.app.name + (opens.data ? ' içinde açılır' : ' açılır'));
+                lines.push('OK ile ' + opens.app.name + (opens.data ? ' içinde açılır' : ' açılır'));
             } else if (!playable) {
                 if (stream.infoHash) { lines.push('— torrent, debrid/torrent istemcisi gerekir'); }
                 else if (stream.externalUrl) {
@@ -2059,7 +2079,10 @@
                 if (peers !== null) {
                     var pCls = 'stat-pill stat-peers' + (peers >= 20 ? ' peers-good' : (peers >= 5 ? ' peers-mid' : ' peers-low'));
                     var pBox = U.el('div', pCls);
-                    pBox.appendChild(U.el('div', 'stat-num', '👤 ' + peers));
+                    var pNum = U.el('div', 'stat-num');
+                    if (U.icon) { pNum.appendChild(U.icon('user', 'stat-ic')); }
+                    pNum.appendChild(U.el('span', null, '' + peers));
+                    pBox.appendChild(pNum);
                     pBox.appendChild(U.el('div', 'stat-lbl', 'GÖNDEREN'));
                     stats.appendChild(pBox);
                 }
@@ -2090,7 +2113,8 @@
         // file's own embedded stream, which no stream addon provides.
         if (!_d.embedded) {
             rescan = U.el('div', 'stream focusable rescan-row');
-            rescan.appendChild(document.createTextNode('↻  Kaynakları yeniden tara'));
+            if (U.icon) { rescan.appendChild(U.icon('refresh', 'ui-ic-lg')); }
+            rescan.appendChild(U.el('span', null, 'Kaynakları yeniden tara'));
             rescan.appendChild(U.el('span', 's-sub', 'Listeyi tüm akış eklentilerinden yenile'));
             rescan.__onselect = function () { rescanStreams(); };
             listScroll.appendChild(rescan);
@@ -2134,7 +2158,7 @@
             var sz = Stremio.streamSize(st);
             var desc = Stremio.streamDescription(st).replace(/\n/g, '   ');
             var dparts = [];
-            if (sz && !/(TB|GB|MB)\b/i.test(desc)) { dparts.push('💾 ' + sz); }
+            if (sz && !/(TB|GB|MB)\b/i.test(desc)) { dparts.push(sz); }
             if (desc) { dparts.push(desc); }
             var yt = st._yt && typeof YTPlay !== 'undefined', page = st.ytPage || st.url;
             var url = yt ? YTPlay.resolverUrl(page, 1080, false, ytLangFor(page)) : st.url;   // (YouTube: through the service, its ladder from the full master)

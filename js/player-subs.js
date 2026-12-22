@@ -757,10 +757,11 @@
             var t = x.track;
             nAddon++;
             if (_subTrackUrl === t.url) { idx = i; }
-            var subdlTag = isSubdlTrack(t) ? '★ ' : '';
+            var isDl = isSubdlTrack(t);
             var srcName = t._addon || 'Kaynak';
-            if (isSubdlTrack(t) && !/subdl/i.test(srcName)) { srcName += ' (SubDL)'; }
-            return { label: subdlTag + (t._file ? srcName + '  ·  ' + t._file : srcName + '  ·  seçenek ' + nAddon) +
+            if (isDl && !/subdl/i.test(srcName)) { srcName += ' (SubDL)'; }
+            return { icon: isDl ? 'star' : '',
+                label: (t._file ? srcName + '  ·  ' + t._file : srcName + '  ·  seçenek ' + nAddon) +
                     (t.lang && langName(t.lang).toLowerCase() !== ('' + t.lang).toLowerCase() ? '  (' + t.lang + ')' : ''),
                 sel: (_subTrackUrl === t.url),
                 run: function () {
