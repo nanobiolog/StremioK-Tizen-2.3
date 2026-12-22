@@ -59,7 +59,16 @@
         input.type = 'text';
         input.className = 'focusable';
         input.placeholder = hasPeople() ? 'Film, dizi ve kişi ara…' : 'Film ve dizi ara…';
-        input.__onselect = function () { input.focus(); };
+        input.__onselect = function () {
+            input.focus();
+            if (typeof PhoneServer !== 'undefined' && PhoneServer.notifyInput) {
+                PhoneServer.notifyInput(input, { isSearch: true, title: 'Search on TV' });
+            }
+        };
+        input.__onPhoneSubmit = function (t) {
+            input.value = t;
+            runSearch(t);
+        };
         var go = U.el('div', 'pill focusable search-go pill-with-ic');
         if (U.icon) { go.appendChild(U.icon('search', 'pill-ic')); }
         go.appendChild(U.el('span', null, 'Ara'));

@@ -372,11 +372,31 @@ var PhoneServer = (function () {
         if (typeof U !== 'undefined' && U.toast) { U.toast('TV volume unavailable', 1400); }
     }
 
-    function pushNowPlayingSoon() {
+    var _activeInputEl = null;
+    var _inputPromptSeq = 0;
+
+    function pushNowPlayingSoon(inputPrompt) {
         if (!_state.connected || !_state.url || !isPrivateLanUrl(_state.url)) { return; }
         var np = null;
         try { if (typeof Player !== 'undefined' && Player.getRemoteState) { np = Player.getRemoteState(); } } catch (e) {}
-        xhrJson('POST', _state.url + '/api/client/now-playing', { clientId: loadCfg().clientId, nowPlaying: np || { active: false } }, 2500, null).catch(function () {});
+        var body = { clientId: loadCfg().clientId, nowPlaying: np || { active: false } };
+        if (inputPrompt) { body.inputPrompt = inputPrompt; }
+        xhrJson('POST', _state.url + '/api/client/now-playing', body, 2500, null).catch(function () {});
+    }
+
+    function notifyInput(el, opts) {
+        if (!el) { return; }
+        opts = opts || {};
+        _activeInputEl = el;
+        _inputPromptSeq = Date.now();
+        pushNowPlayingSoon({
+            active: true,
+            id: _inputPromptSeq,
+            title: opts.title || (opts.isSearch || el.id === 'search-input' ? 'Search on TV' : 'Type on TV'),
+            hint: el.placeholder || 'Type text…',
+            value: '' + (el.value || ''),
+            isSearch: !!(opts.isSearch || el.id === 'search-input')
+        });
     }
 
     function handleCommand(cmd) {
@@ -438,9 +458,36 @@ var PhoneServer = (function () {
             } else if (rk === 'HOME' && typeof App !== 'undefined' && App.goHome) {
                 App.goHome('home');
             } else if (rk === 'OK' && typeof Focus !== 'undefined' && Focus.clickCurrent) {
+                var curF = Focus.current ? Focus.current() : null;
                 Focus.clickCurrent();
+                if (curF && curF.tagName && curF.tagName.toUpperCase() === 'INPUT' && curF.type !== 'checkbox' && curF.type !== 'radio') {
+                    notifyInput(curF, { isSearch: curF.id === 'search-input' });
+                }
             } else if ((rk === 'UP' || rk === 'DOWN' || rk === 'LEFT' || rk === 'RIGHT') && typeof Focus !== 'undefined' && Focus.move) {
                 Focus.move(rk);
+            }
+        } else if (cmd.type === 'set_text') {
+            var targetEl = _activeInputEl;
+            if ((!targetEl || !document.documentElement.contains(targetEl)) && typeof Focus !== 'undefined' && Focus.current) {
+                var fEl = Focus.current();
+                if (fEl && fEl.tagName && fEl.tagName.toUpperCase() === 'INPUT') { targetEl = fEl; }
+            }
+            if (!targetEl || !document.documentElement.contains(targetEl)) {
+                targetEl = document.getElementById('search-input') || document.getElementById('entry-input');
+            }
+            if (targetEl) {
+                var txt = '' + (cmd.text || '');
+                targetEl.value = txt;
+                pushNowPlayingSoon({ active: false, id: _inputPromptSeq });
+                if (cmd.submit) {
+                    if (typeof targetEl.__onPhoneSubmit === 'function') {
+                        targetEl.__onPhoneSubmit(txt);
+                    } else if (typeof targetEl.onkeydown === 'function') {
+                        targetEl.onkeydown({ keyCode: 13, stopPropagation: function () {} });
+                    }
+                    try { targetEl.blur(); } catch (eb) {}
+                }
+                if (typeof U !== 'undefined' && U.toast && txt) { U.toast('Phone: ' + txt.slice(0, 48), 1800); }
             }
         } else if (cmd.type === 'add_playlist' && cmd.url) {
             var pUrl = ('' + cmd.url).replace(/^\s+|\s+$/g, '');
@@ -1148,6 +1195,7 @@ var PhoneServer = (function () {
         sendTest: sendTest,
         thermalLabel: thermalLabel,
         fmtSpeed: fmtSpeed,
-        statusSummary: statusSummary
+        statusSummary: statusSummary,
+        notifyInput: notifyInput
     };
 }());
