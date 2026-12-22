@@ -277,6 +277,10 @@ var PhoneServer = (function () {
 
     function tvIdentity() {
         var cfg = loadCfg();
+        var np = null;
+        try {
+            if (typeof Player !== 'undefined' && Player.getRemoteState) { np = Player.getRemoteState(); }
+        } catch (e0) {}
         return {
             clientId: cfg.clientId,
             name: getTvModel(),
@@ -284,7 +288,8 @@ var PhoneServer = (function () {
             ip: _localIp || '',
             resolution: (window.innerWidth || 1920) + 'x' + (window.innerHeight || 1080),
             platform: 'Tizen 2.3',
-            version: appVersion()
+            version: appVersion(),
+            nowPlaying: np
         };
     }
 
@@ -303,6 +308,77 @@ var PhoneServer = (function () {
         }
     }
 
+    function isPrivateLanUrl(url) {
+        var m = ('' + (url || '')).match(/^http:\/\/(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?::\d+)?(?:\/|$)/i);
+        if (!m) { return false; }
+        var a = +m[1], b = +m[2];
+        return a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || a === 127;
+    }
+
+    var _keysPushedForUrl = '';
+    function pushKeysLan(url, force) {
+        if (!url || !isPrivateLanUrl(url)) { return; }
+        if (!force && _keysPushedForUrl === url) { return; }
+        if (typeof Stremio === 'undefined' || !Stremio.getIntegrations) { return; }
+        var integ = Stremio.getIntegrations() || {};
+        var playlists = [];
+        try {
+            if (Stremio.iptvGetPlaylists) {
+                Stremio.iptvGetPlaylists().forEach(function (pl) { if (pl && pl.url) { playlists.push(pl.url); } });
+            }
+        } catch (e0) {}
+        var addons = [];
+        try {
+            if (Stremio.getAddonUrls) { addons = Stremio.getAddonUrls().slice(0, 20); }
+        } catch (e1) {}
+        var hasAny = !!(integ.tmdb || integ.mdblist || integ.omdb || playlists.length || addons.length);
+        if (!hasAny) { return; }
+        _keysPushedForUrl = url;
+        xhrJson('POST', url + '/api/client/sync-keys', {
+            clientId: loadCfg().clientId,
+            tmdb: integ.tmdb || '',
+            mdblist: integ.mdblist || '',
+            omdb: integ.omdb || '',
+            playlists: playlists.slice(0, 6),
+            addons: addons
+        }, 3500, null).then(function () {
+            if (force && typeof U !== 'undefined' && U.toast) { U.toast('Keys synced to phone (LAN only)', 2200); }
+        }, function () {
+            if (!force) { _keysPushedForUrl = ''; }
+        });
+    }
+
+    function adjustTvVolume(action) {
+        try {
+            if (window.tizen && tizen.tvaudiocontrol) {
+                if (action === 'VOL_UP' || action === 'VOLUME_UP') {
+                    tizen.tvaudiocontrol.setVolumeUp();
+                    if (typeof U !== 'undefined' && U.toast) { U.toast('Volume: ' + tizen.tvaudiocontrol.getVolume(), 1200); }
+                    return;
+                }
+                if (action === 'VOL_DOWN' || action === 'VOLUME_DOWN') {
+                    tizen.tvaudiocontrol.setVolumeDown();
+                    if (typeof U !== 'undefined' && U.toast) { U.toast('Volume: ' + tizen.tvaudiocontrol.getVolume(), 1200); }
+                    return;
+                }
+                if (action === 'MUTE') {
+                    var nextMute = !tizen.tvaudiocontrol.isMute();
+                    tizen.tvaudiocontrol.setMute(nextMute);
+                    if (typeof U !== 'undefined' && U.toast) { U.toast(nextMute ? 'Muted' : 'Unmuted', 1200); }
+                    return;
+                }
+            }
+        } catch (e) {}
+        if (typeof U !== 'undefined' && U.toast) { U.toast('TV volume unavailable', 1400); }
+    }
+
+    function pushNowPlayingSoon() {
+        if (!_state.connected || !_state.url || !isPrivateLanUrl(_state.url)) { return; }
+        var np = null;
+        try { if (typeof Player !== 'undefined' && Player.getRemoteState) { np = Player.getRemoteState(); } } catch (e) {}
+        xhrJson('POST', _state.url + '/api/client/now-playing', { clientId: loadCfg().clientId, nowPlaying: np || { active: false } }, 2500, null).catch(function () {});
+    }
+
     function handleCommand(cmd) {
         if (!cmd || typeof cmd !== 'object') { return; }
         if (cmd.type === 'toast' && cmd.message && typeof U !== 'undefined' && U.toast) {
@@ -312,18 +388,57 @@ var PhoneServer = (function () {
             U.toast(nm + ' bağlı ve hazır!', 3500);
         } else if (cmd.type === 'stop' && typeof Player !== 'undefined' && Player.isActive && Player.isActive()) {
             Player.exit();
+            setTimeout(pushNowPlayingSoon, 200);
         } else if (cmd.type === 'switch_lower_quality') {
             emitThermalSwitch({ tempC: cmd.tempC || 0, message: cmd.message || '' });
+        } else if (cmd.type === 'push_keys_lan') {
+            pushKeysLan(_state.url, true);
+        } else if (cmd.type === 'set_subtitle' && typeof Player !== 'undefined' && Player.selectRemoteSub) {
+            Player.selectRemoteSub(cmd);
+            setTimeout(pushNowPlayingSoon, 600);
+        } else if (cmd.type === 'set_sub_delay' && typeof Player !== 'undefined' && Player.setRemoteSubDelay) {
+            Player.setRemoteSubDelay(cmd.delay);
+            setTimeout(pushNowPlayingSoon, 200);
+        } else if (cmd.type === 'set_audio' && typeof Player !== 'undefined' && Player.selectRemoteAudio) {
+            Player.selectRemoteAudio(cmd.index);
+            setTimeout(pushNowPlayingSoon, 400);
         } else if (cmd.type === 'remote_key' && cmd.key) {
             var rk = ('' + cmd.key).toUpperCase();
+            if (rk === 'VOL_UP' || rk === 'VOLUME_UP' || rk === 'VOL_DOWN' || rk === 'VOLUME_DOWN' || rk === 'MUTE') {
+                adjustTvVolume(rk);
+                return;
+            }
+            if (rk === 'ENTER') { rk = 'OK'; }
+            if (rk === 'PLAY_PAUSE') { rk = 'PLAYPAUSE'; }
+            if (rk === 'OPEN_SUBS' && typeof Player !== 'undefined' && Player.isActive && Player.isActive() && Player.openSubsMenu) {
+                Player.openSubsMenu();
+                setTimeout(pushNowPlayingSoon, 250);
+                return;
+            }
+            if (rk === 'OPEN_AUDIO' && typeof Player !== 'undefined' && Player.isActive && Player.isActive() && Player.openAudioMenu) {
+                Player.openAudioMenu();
+                setTimeout(pushNowPlayingSoon, 250);
+                return;
+            }
+            if (rk === 'SEEK_BACK' && typeof Player !== 'undefined' && Player.isActive && Player.isActive() && Player.seekBy) {
+                Player.seekBy(-10);
+                setTimeout(pushNowPlayingSoon, 250);
+                return;
+            }
+            if (rk === 'SEEK_FWD' && typeof Player !== 'undefined' && Player.isActive && Player.isActive() && Player.seekBy) {
+                Player.seekBy(10);
+                setTimeout(pushNowPlayingSoon, 250);
+                return;
+            }
             if (typeof Player !== 'undefined' && Player.isActive && Player.isActive() && Player.handleKey) {
                 Player.handleKey(rk);
+                setTimeout(pushNowPlayingSoon, 250);
             } else if (rk === 'BACK' && typeof App !== 'undefined' && App.back) {
                 App.back();
             } else if (rk === 'HOME' && typeof App !== 'undefined' && App.goHome) {
                 App.goHome('home');
-            } else if (rk === 'OK' && typeof Focus !== 'undefined' && Focus.select) {
-                Focus.select();
+            } else if (rk === 'OK' && typeof Focus !== 'undefined' && Focus.clickCurrent) {
+                Focus.clickCurrent();
             } else if ((rk === 'UP' || rk === 'DOWN' || rk === 'LEFT' || rk === 'RIGHT') && typeof Focus !== 'undefined' && Focus.move) {
                 Focus.move(rk);
             }
@@ -411,6 +526,7 @@ var PhoneServer = (function () {
         emit();
         if (!wasConnected || prevUrl !== url) {
             startRemoteLoop(url);
+            pushKeysLan(url, false);
             if (typeof U !== 'undefined' && U.toast && _started) {
                 var name = (info && info.name) ? info.name : url.replace(/^http:\/\//, '');
                 U.toast('Telefon bağlandı: ' + name, 3000);
@@ -636,7 +752,12 @@ var PhoneServer = (function () {
             var cfg = loadCfg();
             if (cfg.mode !== 'tv' && cfg.autoScan) { scan(); }
         });
-        _heartbeatTimer = setInterval(function () { heartbeat(); }, HEARTBEAT_MS);
+        _heartbeatTimer = setInterval(function () {
+            if (_state.connected && _state.url && typeof Player !== 'undefined' && Player.isActive && Player.isActive()) {
+                pushNowPlayingSoon();
+            }
+            heartbeat();
+        }, HEARTBEAT_MS);
         _rescanTimer = setInterval(function () {
             var cfg = loadCfg();
             if (_state.connected || _state.scanning || !cfg.autoScan || cfg.mode === 'tv') { return; }

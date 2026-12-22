@@ -931,7 +931,112 @@
         if (_embSub != null) { return { embedded: true }; }
         return null;
     }
+    function getRemoteSubState() {
+        var list = [];
+        try {
+            getTextTracks().forEach(function (tr, i) {
+                var l = textLang(tr);
+                var lClean = (l && !/^und$/i.test(l)) ? l : '';
+                list.push({
+                    kind: 'emb',
+                    index: tr.index,
+                    lang: lClean || 'und',
+                    label: lClean ? ('Embedded · ' + langName(lClean)) : ('Unknown · Embedded #' + (i + 1)),
+                    isSubdl: false,
+                    selected: (_embSub === tr.index)
+                });
+            });
+        } catch (e0) {}
+        for (var i = 0; i < _subTracks.length && list.length < 40; i++) {
+            var t = _subTracks[i];
+            if (!t || !t.url) { continue; }
+            var dl = isSubdlTrack(t);
+            var ln = t.lang ? langName(t.lang) : 'Unknown';
+            var src = t._addon || (dl ? 'SubDL' : 'Addon');
+            if (dl && !/subdl/i.test(src)) { src = 'SubDL · ' + src; }
+            list.push({
+                kind: 'ext',
+                id: t.id != null ? ('' + t.id) : '',
+                url: t.url,
+                lang: t.lang || '',
+                label: (dl ? '★ ' : '') + src + ' · ' + ln + (t._file ? ' · ' + ('' + t._file).slice(0, 32) : ''),
+                isSubdl: dl,
+                selected: (_subOn && _subTrackUrl === t.url)
+            });
+        }
+        return {
+            subOn: !!_subOn,
+            subOff: (!_subOn && _embSub == null),
+            subLabel: _subOn ? (_subLabel || '') : (_embSub != null ? (_embLang || 'emb') : 'Off'),
+            subDelay: _subOn ? _subDelay : (_embSub != null ? _embDelay : 0),
+            subId: _subTrackId != null ? ('' + _subTrackId) : '',
+            subUrl: _subOn ? (_subTrackUrl || '') : '',
+            resolvedImdbId: (S.ctx && S.ctx._resolvedSubId) ? ('' + S.ctx._resolvedSubId) : '',
+            tracks: list
+        };
+    }
+
+    function selectRemoteSub(cmd) {
+        if (!S.active || !S.ctx || !cmd) { return false; }
+        if (cmd.off) {
+            subsOff(); secondOff();
+            rememberSub(S.ctx.id, { off: true });
+            U.toast('Subtitles off', 1500);
+            return true;
+        }
+        if (cmd.embedded && cmd.index != null) {
+            var trs = getTextTracks();
+            for (var i = 0; i < trs.length; i++) {
+                if ('' + trs[i].index === '' + cmd.index) {
+                    _embDelay = 0; _embQueue = []; _embNudge = null;
+                    selectEmbeddedSub(trs[i]);
+                    rememberSub(S.ctx.id, { embedded: true, index: trs[i].index, lang: textLang(trs[i]) });
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (cmd.url && /^https?:\/\//i.test(cmd.url)) {
+            var match = null;
+            for (var j = 0; j < _subTracks.length; j++) {
+                if (_subTracks[j].url === cmd.url) { match = _subTracks[j]; break; }
+            }
+            var trObj = match || {
+                id: cmd.id || ('remote:' + Date.now()),
+                url: cmd.url,
+                lang: cmd.lang || 'tur',
+                _addon: cmd.label || 'Phone'
+            };
+            if (!match) { _subTracks.unshift(trObj); }
+            loadTrack(trObj, function () {
+                rememberSub(S.ctx.id, { lang: trObj.lang, url: trObj.url, trackId: trObj.id });
+            });
+            return true;
+        }
+        return false;
+    }
+
+    function setRemoteSubDelay(delaySec) {
+        var val = Math.max(-30, Math.min(30, Math.round((+delaySec || 0) * 10) / 10));
+        if (_subOn) {
+            _subDelay = val;
+            rememberSub(S.ctx.id, { lang: _subLabel, url: _subTrackUrl, trackId: _subTrackId, delay: _subDelay });
+            renderSubs();
+            U.toast('Subtitle delay: ' + fmtDelay(_subDelay), 1500);
+            return true;
+        }
+        if (_embSub != null) {
+            _embDelay = Math.max(0, val);
+            rememberSub(S.ctx.id, { embedded: true, index: _embSub, lang: _embLang, delay: _embDelay });
+            U.toast('Subtitle delay: ' + fmtDelay(_embDelay), 1500);
+            return true;
+        }
+        U.toast('Select a subtitle first', 1500);
+        return false;
+    }
+
     P.activeSub = activeSub;
+    P.getRemoteSubState = getRemoteSubState; P.selectRemoteSub = selectRemoteSub; P.setRemoteSubDelay = setRemoteSubDelay;
     P.getCarrySub = getCarrySub; P.delayMenu = delayMenu; P.subBarTag = subBarTag; P.delayBarTag = delayBarTag;
     P.preferSubdl = preferSubdl;
     P.subsKey = subsKey;

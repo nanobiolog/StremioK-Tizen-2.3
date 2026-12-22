@@ -1698,7 +1698,6 @@
                 rerender('.iptv-modebar .iptv-chip.active');
             }, 'iptv-mode-' + m.key));
         });
-        modeBar.appendChild(U.el('div', 'spacer'));
         modeBar.appendChild(makeChip('🔍 ' + Stremio.t('iptvSearch') + (_iptvState.query ? ': ' + _iptvState.query : ''), !!_iptvState.query, function () {
             App.openEntry({
                 title: Stremio.t('iptvSearch') + ' · IPTV',

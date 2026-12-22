@@ -1083,7 +1083,7 @@
         switch (action) {
             case 'PLAY': play_(); if (_barOpen) { renderBar(); barIdle(); } showOSD(false); return true;
             case 'PAUSE': pause_(); if (_barOpen) { renderBar(); barIdle(); } showOSD(false); return true;
-            case 'PLAYPAUSE': togglePlay(); return true;
+            case 'PLAYPAUSE': case 'PLAY_PAUSE': togglePlay(); return true;
             case 'STOP': exit(); return true;
             case 'FF': scrub(seekStep() * 3); return true;   // (three steps: 30 s at the default 10)
             case 'REW': scrub(-seekStep() * 3); return true;
@@ -1102,6 +1102,7 @@
                 return true;
         }
         // A held OK: a title's menu in Cast & more; anywhere else, OK.
+        if (action === 'ENTER') { action = 'OK'; }
         if (action === 'OK_LONG') {
             if (_cast && !_menuOpen) { castKey('OK_LONG'); return true; }
             action = 'OK';
@@ -1144,9 +1145,23 @@
         return true;
     }
 
+    function openSubsMenu() {
+        if (!S.active || !S.ctx) { return false; }
+        openMenuFromBar(langMenu());
+        return true;
+    }
+    function openAudioMenu() {
+        if (!S.active || !S.ctx) { return false; }
+        if (getAudioTracks().length > 1) { openMenuFromBar(audioMenu()); return true; }
+        if (hasYtLanguages()) { openMenuFromBar(ytLanguageMenu()); return true; }
+        U.toast('Single audio track available', 1800);
+        return false;
+    }
+
     // ----- for the other parts (and js/player.js) -----
     P.barShown = function () { return _barOpen; };
     P.syncBarPreview = syncBarPreview;
+    P.openSubsMenu = openSubsMenu; P.openAudioMenu = openAudioMenu;
     P.showPeerPrompt = showPeerPrompt; P.hidePeerPrompt = hidePeerPrompt; P.peerPromptShown = peerPromptShown;
     P.menuOpen = menuOpen; P.scrubbing = scrubbing; P.skipShown = skipShown; P.resetControls = resetControls;
     P.rootMenu = rootMenu;

@@ -301,8 +301,42 @@
         return '';
     }
 
+    function getRemoteAudioState() {
+        var tracks = getAudioTracks();
+        var list = tracks.map(function (tr, i) {
+            var info = trackInfo(tr);
+            var l = infoLang(info);
+            return {
+                index: tr.index,
+                lang: (l && l !== 'und') ? l : '',
+                label: audioMenuLabel ? audioMenuLabel(tr, i) : audioLabel(tr, i),
+                channels: '' + (info.channels || info.channel || ''),
+                selected: (tr.index === _audioIdx || (_audioIdx == null && i === 0))
+            };
+        });
+        return { selectedIndex: _audioIdx, tracks: list };
+    }
+
+    function selectRemoteAudio(index) {
+        if (!S.active || !S.ctx) { return false; }
+        var tracks = getAudioTracks();
+        for (var i = 0; i < tracks.length; i++) {
+            if ('' + tracks[i].index === '' + index) {
+                var tr = tracks[i];
+                selectAudio(tr.index, 'Ses: ' + audioLabel(tr, i), tr.index === _audioIdx);
+                var info = trackInfo(tr);
+                var sel = { url: S.ctx.url, index: tr.index, lang: infoLang(info), ch: info.channels || info.channel || '' };
+                rememberAudio(S.ctx.id, sel);
+                if (seriesOf(S.ctx)) { rememberAudio(seriesOf(S.ctx), { url: sel.url, index: sel.index, lang: sel.lang, ch: sel.ch }); }
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ----- for the other parts (and js/player.js) -----
     P.resetAudio = resetAudio; P.audioOnStart = audioOnStart; P.audioOnTick = audioOnTick; P.audioOnReady = audioOnReady;
     P.getAudioTracks = getAudioTracks; P.applyPreferredAudio = applyPreferredAudio; P.audioMenu = audioMenu;
     P.getCarryAudio = getCarryAudio; P.audioBarTag = audioBarTag;
+    P.getRemoteAudioState = getRemoteAudioState; P.selectRemoteAudio = selectRemoteAudio;
 })(PlayerParts);
