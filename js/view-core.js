@@ -479,7 +479,7 @@ var ViewParts = {};
         h.appendChild(U.el('div', 'header-title', title || ''));
         h.appendChild(U.el('div', 'spacer'));
         var brand = U.el('div', 'brand');
-        brand.innerHTML = 'Stremio';
+        brand.innerHTML = 'Veloom';
         h.appendChild(brand);
         return h;
     }
@@ -556,7 +556,7 @@ var ViewParts = {};
 
         head.appendChild(U.el('div', 'spacer'));
         var brand = U.el('div', 'brand');
-        brand.innerHTML = 'Stremio';
+        brand.innerHTML = 'Veloom';
         if (Player.isPrivate && Player.isPrivate()) { brand.className += ' private'; }   // (private viewing on: drawn as an outline)
         head.appendChild(brand);
         return head;

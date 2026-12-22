@@ -551,7 +551,7 @@
         else if (_settingsSection === 'formats') { settingsFormats(wrap); }
         else { settingsMenu(wrap); }
         var ver = appVersion();
-        if (ver) { s.appendChild(U.el('div', 'settings-version', 'StremioK ' + ver)); }
+        if (ver) { s.appendChild(U.el('div', 'settings-version', 'Veloom ' + ver)); }
     }
 
     // The app version, from the ?v= cache-buster build.sh stamps on every script tag

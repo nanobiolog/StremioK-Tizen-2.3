@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=1920, height=1080, user-scalable=no">
-    <title>Stremio</title>
+    <title>Veloom</title>
     <script src="js/tv23-boot.js"></script>
     <script src="js/promise-polyfill.js"></script>
     <script src="$WEBAPIS/webapis/webapis.js"></script>
@@ -11,16 +11,10 @@
     <link rel="stylesheet" href="css/tv23-cinema.css?v=2.5.6-tr24">
 </head>
 <body>
-    <!-- Instant vector boot splash (hidden by app.js once initial screen renders) -->
-    <div id="boot-splash" style="position:fixed;left:0;top:0;width:1920px;height:1080px;z-index:99;background:#101010;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;">
-        <div style="width:156px;height:156px;border-radius:36px;background:#5b3df5;display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;margin-bottom:28px;">
-            <svg width="104" height="104" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                <polygon points="50,6 94,50 50,94 6,50" fill="#ffffff"/>
-                <polygon points="41,30 70,50 41,70" fill="#5b3df5"/>
-                <rect x="33" y="30" width="4" height="40" fill="#5b3df5"/>
-            </svg>
-        </div>
-        <div style="font-family:Arial,sans-serif;font-size:48px;font-weight:bold;color:#ffffff;letter-spacing:1px;">Stremio</div>
+    <!-- Instant brand boot splash (hidden by app.js once initial screen renders) -->
+    <div id="boot-splash" style="position:fixed;left:0;top:0;width:1920px;height:1080px;z-index:99;background:#0b0d13;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center;">
+        <img src="icon.png" width="180" height="180" alt="Veloom" style="border-radius:36px;margin-bottom:28px;display:block;">
+        <div style="font-family:Arial,sans-serif;font-size:54px;font-weight:bold;color:#ffffff;letter-spacing:1.5px;">Veloom</div>
     </div>
     <!-- CSS-applied sentinel (kept off-screen); app.js waits for its width before rendering -->
     <div id="css-sentinel" style="position:absolute;left:-9999px;top:0;height:1px;overflow:hidden;"></div>
@@ -48,7 +42,7 @@
         <div id="osd-bar"><div id="osd-progress"></div><div id="osd-sponsor"></div><div id="osd-chapters"></div><div id="osd-buffer"></div><div id="osd-scrub-range" class="hidden"></div><div id="osd-scrub" class="hidden"><div id="osd-scrub-time"></div></div></div>
         <div id="osd-times"><span id="osd-cur">00:00</span><span class="osd-right"><span id="osd-tags"></span><span id="osd-dur">00:00</span></span></div>
         <div id="osd-clock"></div>
-        <div id="osd-hint">OK: Oynat/Duraklat &nbsp; &larr;/&rarr;: İleri/Geri &nbsp; GERİ: Çıkış</div>
+        <div id="osd-hint">OK: Play/Pause &nbsp; &larr;/&rarr;: Seek &nbsp; BACK: Exit</div>
     </div>
 
     <!-- In-player menu (opened with DOWN during playback) -->
@@ -105,11 +99,11 @@
     <script src="js/pako-inflate.js?v=2.5.6-tr10"></script>
     <script src="js/account-history.js?v=2.5.6-tr10"></script>
     <script src="js/stremio-account.js?v=2.5.6-tr10"></script>
-    <script src="js/view-core.js?v=2.5.6-tr24"></script>
+    <script src="js/view-core.js?v=2.5.6-tr27"></script>
     <script src="js/view-home.js?v=2.5.6-tr22"></script>
     <script src="js/view-detail.js?v=2.5.6-tr26"></script>
     <script src="js/view-search.js?v=2.5.6-tr15"></script>
-    <script src="js/view-settings.js?v=2.5.6-tr22"></script>
+    <script src="js/view-settings.js?v=2.5.6-tr27"></script>
     <script src="js/view-discover.js?v=2.5.6-tr22"></script>
     <script src="js/views.js?v=2.5.6-tr22"></script>
     <script src="js/app.js?v=2.5.6-tr25"></script>
