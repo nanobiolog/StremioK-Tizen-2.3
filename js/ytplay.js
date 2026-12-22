@@ -1,11 +1,11 @@
 /* YouTube support (live IPTV channels, trailers, videos from addons). Global namespace: YTPlay
    The YouTube service (service/index.js) resolves a YouTube page to its HLS master on the
    TV and serves it at /yt?u=<page>; the Player then plays that like any HLS channel
-   (autoplay, ● LIVE, quality menu, Back-to-grid). This module works out how StremioK was
+   (autoplay, ● LIVE, quality menu, Back-to-grid). This module works out how Veloom was
    installed, which says where the service runs and who starts it:
      - 'wgt'       sideloaded .wgt: our own <tizen:service>, port 8099, started from here
      - 'tizenbrew' TizenBrew module: TizenBrew runs the service (package.json serviceFile)
-                   when it launches StremioK, port 8098; we can only wait for it
+                   when it launches Veloom, port 8098; we can only wait for it
      - 'browser'   a desktop browser (development): no service */
 var YTPlay = (function () {
     'use strict';
@@ -210,13 +210,13 @@ var YTPlay = (function () {
     function unavailableMessage(what) {
         var thing = what === 'trailer' ? 'Trailers play' : what === 'video' ? 'YouTube videos play' : 'YouTube channels play';
         if (MODE === 'tizenbrew') {
-            return thing + ' through StremioK’s YouTube service, which TizenBrew hasn’t started. ' +
-                'Close StremioK and open it again from TizenBrew; if that doesn’t help, update TizenBrew.';
+            return thing + ' through Veloom’s YouTube service, which TizenBrew hasn’t started. ' +
+                'Close Veloom and open it again from TizenBrew; if that doesn’t help, update TizenBrew.';
         }
         if (MODE === 'wgt') {
-            return thing + ' through StremioK’s YouTube service, which didn’t start. Try again, or restart StremioK.';
+            return thing + ' through Veloom’s YouTube service, which didn’t start. Try again, or restart Veloom.';
         }
-        return thing + ' through StremioK’s YouTube service, which runs on the TV (not in a browser).';
+        return thing + ' through Veloom’s YouTube service, which runs on the TV (not in a browser).';
     }
 
     // One look at the service, without starting it: resolves true / false.

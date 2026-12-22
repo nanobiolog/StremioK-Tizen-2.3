@@ -1194,14 +1194,14 @@
                 if (!still()) { U.spinner(false); return; }
                 if (i >= list.length) {
                     U.spinner(false);
-                    U.toast(list.length === 1 ? '“' + list[0].name + '” YouTube tarafından StremioK’ye sunulmuyor' : 'YouTube bu yapımın ' + list.length + ' fragmanının hiçbirini StremioK’ye vermiyor', 6000);
+                    U.toast(list.length === 1 ? '“' + list[0].name + '” YouTube tarafından Veloom’a sunulmuyor' : 'YouTube bu yapımın ' + list.length + ' fragmanının hiçbirini Veloom’a vermiyor', 6000);
                     return;
                 }
                 var t = list[i], page = 'https://www.youtube.com/watch?v=' + t.id;
                 (YTPlay.canPlay ? YTPlay.canPlay(page) : Promise.resolve(true)).then(function (ok) {
                     if (!ok) {
                         U.log('youtube', 'Trailer “' + t.name + '” (' + t.id + ') of “' + title + '”: YouTube didn’t give it out' + (next && i + 1 < list.length ? '; trying the next one' : ''));
-                        if (!next) { U.spinner(false); U.toast('“' + t.name + '” YouTube tarafından StremioK’ye sunulmuyor', 6000); return; }
+                        if (!next) { U.spinner(false); U.toast('“' + t.name + '” YouTube tarafından Veloom’a sunulmuyor', 6000); return; }
                         passed.push(t);
                         tryAt(i + 1);
                         return;
@@ -1633,7 +1633,7 @@
         }
         if (!TVApps.isApproved || TVApps.isApproved(opens.app.id)) { go(); return; }
         confirm('“' + opens.app.name + '” (' + opens.app.id + ') uygulamasını “nerede izlenir” kaynaklarından açmak istiyor musunuz? Akış uygulamalarınız arasında değil; ' +
-            'StremioK bu uygulama için yanıtınızı hatırlayacaktır (Ayarlar › İçerik › Akış uygulamaları bölümünde listelenir).', 'Aç', function () {
+            'Veloom bu uygulama için yanıtınızı hatırlayacaktır (Ayarlar › İçerik › Akış uygulamaları bölümünde listelenir).', 'Aç', function () {
             TVApps.approve(opens.app.id); go();
         });
     }

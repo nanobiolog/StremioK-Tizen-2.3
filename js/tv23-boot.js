@@ -22,9 +22,9 @@
             panel.style.cssText = 'position:fixed;z-index:99999;left:40px;top:40px;max-width:1700px;padding:24px;background:#151525;color:white;font:28px sans-serif;white-space:pre-wrap;';
             document.body.appendChild(panel);
         }
-        panel.textContent = 'Stremio - ' + (errors.length ? 'Başlangıç hatası: ' + errors.join(', ') : 'Başlatılıyor...') +
-            '\nPromise: ' + (typeof window.Promise === 'function' ? 'Tamam' : 'eksik') +
-            ' | Samsung oynatıcı: ' + (window.webapis && window.webapis.avplay ? 'Tamam' : 'kullanılamıyor');
+        panel.textContent = 'Veloom - ' + (errors.length ? 'Startup error: ' + errors.join(', ') : 'Starting...') +
+            '\nPromise: ' + (typeof window.Promise === 'function' ? 'OK' : 'missing') +
+            ' | Samsung player: ' + (window.webapis && window.webapis.avplay ? 'OK' : 'unavailable');
         if (++ticks >= 80) { clearInterval(timer); }
     }, 250);
 })();

@@ -953,8 +953,8 @@
     function howItPlays() {
         var c = S.ctx;
         if (c.yt) { return 'YouTube servisi üzerinden (TV\'de)'; }
-        if (c._relay) { return 'StremioK servisi üzerinden: ses yeniden paketlendi'; }
-        if (c.localFile) { return /^http:\/\/localhost/.test(typeof LocalMedia !== 'undefined' && LocalMedia.openUrl ? LocalMedia.openUrl(c.url, c.localFile.size) : '') ? 'USB bellekten, StremioK servisi üzerinden (2 GB üstü)' : 'USB bellekten'; }
+        if (c._relay) { return 'Veloom servisi üzerinden: ses yeniden paketlendi'; }
+        if (c.localFile) { return /^http:\/\/localhost/.test(typeof LocalMedia !== 'undefined' && LocalMedia.openUrl ? LocalMedia.openUrl(c.url, c.localFile.size) : '') ? 'USB bellekten, Veloom servisi üzerinden (2 GB üstü)' : 'USB bellekten'; }
         return 'Doğrudan sunucudan';
     }
     function renderStreamInfo() {

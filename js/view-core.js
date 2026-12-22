@@ -474,13 +474,24 @@ var ViewParts = {};
     // ---------- shared bits ----------
     // Text-entry page header: page title on the left, StremioK on the right (same
     // placement as buildTopMenu(), used by Home / Search / Settings).
+    function brandEl(withPrivate) {
+        var brand = U.el('div', 'brand');
+        var ic = U.el('img', 'brand-icon');
+        ic.src = 'icon.png';
+        ic.setAttribute('alt', '');
+        var txt = U.el('span', 'brand-txt');
+        txt.textContent = 'Veloom';
+        brand.appendChild(ic);
+        brand.appendChild(txt);
+        if (withPrivate && Player.isPrivate && Player.isPrivate()) { brand.className += ' private'; }
+        return brand;
+    }
+
     function header(title) {
         var h = U.el('div', 'header');
         h.appendChild(U.el('div', 'header-title', title || ''));
         h.appendChild(U.el('div', 'spacer'));
-        var brand = U.el('div', 'brand');
-        brand.innerHTML = 'Veloom';
-        h.appendChild(brand);
+        h.appendChild(brandEl(false));
         return h;
     }
 
@@ -555,10 +566,7 @@ var ViewParts = {};
         }
 
         head.appendChild(U.el('div', 'spacer'));
-        var brand = U.el('div', 'brand');
-        brand.innerHTML = 'Veloom';
-        if (Player.isPrivate && Player.isPrivate()) { brand.className += ' private'; }   // (private viewing on: drawn as an outline)
-        head.appendChild(brand);
+        head.appendChild(brandEl(true));
         return head;
     }
 

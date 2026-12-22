@@ -1,4 +1,4 @@
-/* StremioK's own YouTube: your YouTube catalogs (channels, playlists, searches) and YouTube
+/* Veloom's own YouTube: your YouTube catalogs (channels, playlists, searches) and YouTube
    search, as a built-in addon like IPTV's (Home rows, Discover, Search rows). The YouTube
    service on the TV (service/index.js /ytlist, /ytinfo) asks YouTube for the lists, from
    the TV's own connection; videos play through it as any YouTube video does.
@@ -287,7 +287,7 @@ var YouTube = (function () {
     // A video's source: its YouTube id (played through the service, see Stremio.youTubeSource).
     function streams(id) {
         var m = ('' + id).match(/^ytk:v:([A-Za-z0-9_-]{11})$/);
-        return Promise.resolve(m ? [{ name: 'YouTube', title: 'Plays through StremioK’s YouTube service', ytId: m[1] }] : []);
+        return Promise.resolve(m ? [{ name: 'YouTube', title: 'Plays through Veloom’s YouTube service', ytId: m[1] }] : []);
     }
 
     // ----- copying a YouTubio addon's catalogs -----

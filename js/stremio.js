@@ -21,7 +21,7 @@ var Stremio = (function () {
     ];
     // Addons whose operator limits who may use them: what Settings says about one you add.
     var RESTRICTED = {
-        'org.stremio.watchhub': 'Üçüncü taraf hizmet: işletmecisi yalnızca Stremio’nun yazılı olarak yetkilendirdiği uygulamalar için olduğunu belirtiyor ve StremioK bunlardan biri değil. Kendi sorumluluğunuzda kullanın.'
+        'org.stremio.watchhub': 'Üçüncü taraf hizmet: işletmecisi yalnızca Stremio’nun yazılı olarak yetkilendirdiği uygulamalar için olduğunu belirtiyor ve Veloom bunlardan biri değil. Kendi sorumluluğunuzda kullanın.'
     };
     var RESTRICTED_HOSTS = { 'watchhub.strem.io': 'org.stremio.watchhub' };
     // The note for an addon (its manifest id, or its URL before it has loaded), or ''.

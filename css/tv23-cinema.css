@@ -6,8 +6,10 @@ html, body { background: #101010; }
 .home-header .tab-pill.active, .home-header .hchip.active { background: transparent; border-bottom-color: #ffffff; color: #ffffff; }
 .home-header .tab-pill.focusable.focused, .home-header .hchip.focusable.focused { background: #292929; color: #ffffff; border-color: #ffffff; box-shadow: none; }
 .tab-ic { width: 25px; height: 25px; margin: 0 10px 0 0; -webkit-flex: 0 0 25px; flex: 0 0 25px; }
-.brand { color: #ffffff; }
-.brand .dot { color: #e50914; }
+.brand { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex: 0 0 auto; flex: 0 0 auto; color: #f8fafc; font-family: 'Nunito', 'Roboto', Arial, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: 0.8px; line-height: 1; }
+.brand-icon { width: 38px; height: 38px; border-radius: 10px; margin-right: 11px; display: block; box-shadow: 0 2px 12px rgba(229, 9, 20, 0.42); }
+.brand-txt { color: #f8fafc; font-family: 'Nunito', 'Roboto', Arial, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: 0.8px; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55); }
+.brand.private .brand-txt { -webkit-text-fill-color: transparent; -webkit-text-stroke-width: 1.5px; -webkit-text-stroke-color: #f8fafc; }
 #screen-home .home-info { top: 126px; left: 60px; right: 60px; height: 204px; padding: 4px 0; border: 0; border-radius: 0; }
 #screen-home .home-info.on { background: none; }
 #screen-home .home-info-title { font-size: 56px; line-height: 66px; height: 66px; }

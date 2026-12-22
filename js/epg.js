@@ -1,6 +1,6 @@
 /* TV guide (XMLTV) for IPTV channels. Global namespace: EPG
    Which guide a playlist has (guideUrl: the Guide link you set, else the one the playlist
-   names, else an Xtream playlist's own), read by StremioK's service for your channels only
+   names, else an Xtream playlist's own), read by Veloom's service for your channels only
    (their keys as a bitset: see service/index.js, epgControl), and the programs asked for as
    the cards, Home's details strip, the player and a channel's schedule need them. Not in a
    desktop browser (no service). */
@@ -128,7 +128,7 @@ var EPG = (function () {
             }, function () {
                 g.asking = false;
                 if (_guides[url] !== g) { return; }
-                g.state = 'failed'; g.error = 'StremioK’s service didn’t answer';
+                g.state = 'failed'; g.error = 'Veloom’s service didn’t answer';
                 changed();
             });
         })(0);

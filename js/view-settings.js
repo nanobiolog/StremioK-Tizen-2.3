@@ -378,7 +378,7 @@
 
         var scanRow = U.el('div', 'addon-item focusable');
         scanRow.appendChild(U.el('div', 'a-name phone-scan-title', st.scanning ? 'Ağ taranıyor… %' + st.scanPct : 'Ağı otomatik tara ve bağlan'));
-        scanRow.appendChild(U.el('div', 'a-url phone-scan-sub', st.scanning ? (st.scanMsg || 'Aktif port aranıyor…') : 'Aynı Wi-Fi/Ethernet ağındaki aktif Stremio Sunucu APK’sını otomatik bulur (port 18420/18421)'));
+        scanRow.appendChild(U.el('div', 'a-url phone-scan-sub', st.scanning ? (st.scanMsg || 'Aktif port aranıyor…') : 'Aynı Wi-Fi/Ethernet ağındaki aktif Veloom Server APK’sını otomatik bulur (port 18420/18421)'));
         scanRow.__onselect = function () {
             U.toast('Ağdaki telefon sunucusu aranıyor…', 2500);
             PhoneServer.scan({ force: true, deep: false }).then(function (res) {
@@ -498,7 +498,7 @@
             ['Gizli izleme', 'Hiçbir şey kaydetmeden oynat: ilerleme, İzlemeye devam, izlendi işaretleri veya Trakt yok', 'private']] },
         diagnostics: { title: 'Tanılama', rows: [
             ['Günlükler', 'Son sorunlar (başarısız indirmeler, oynatma ve betik hataları); açılış süreleri', 'logs'],
-            ['Depolama', 'StremioK’nin TV’de tuttuğu veriler; TV veritabanı ve kayıtlı kopyaları temizleme', 'storage'],
+            ['Depolama', 'Veloom’un TV’de tuttuğu veriler; TV veritabanı ve kayıtlı kopyaları temizleme', 'storage'],
             ['Yüklü uygulamalar', 'TV’deki uygulamalar ve kimlikleri; OK ile açabilirsiniz', 'tvapps']] }
     };
 
@@ -586,7 +586,7 @@
 
     // TizenBrew serves every module from the same address, so they all share one storage:
     // another module you install can read what StremioK saves (see the README).
-    var TIZENBREW_NOTE = '⚠ TizenBrew ile yüklendi: diğer TizenBrew modülleri, API anahtarları ve belirteçli eklenti bağlantıları dahil StremioK’nin kaydettiği verileri okuyabilir. Yalnızca güvendiğiniz modülleri yükleyin; doğrudan yüklenen (sideload) uygulama verilerini izole tutar.';
+    var TIZENBREW_NOTE = '⚠ TizenBrew ile yüklendi: diğer TizenBrew modülleri, API anahtarları ve belirteçli eklenti bağlantıları dahil Veloom’un kaydettiği verileri okuyabilir. Yalnızca güvendiğiniz modülleri yükleyin; doğrudan yüklenen (sideload) uygulama verilerini izole tutar.';
     function settingsMenu(wrap) {
         wrap.appendChild(U.el('h2', null, Stremio.t ? Stremio.t('settings') : 'Ayarlar'));
         if (Stremio.LANGS && Stremio.setUiLang) {
@@ -658,7 +658,7 @@
             var n = TYPE_NAMES[t] || (('' + t).charAt(0).toUpperCase() + ('' + t).slice(1));
             if (types.indexOf(n) === -1) { types.push(n); }
         });
-        return 'Sağladığı: ' + (bits.length ? bits.join(' · ') : 'StremioK’nin kullanabileceği bir şey yok') + (types.length ? '   ·   ' + types.slice(0, 8).join(', ') : '');
+        return 'Sağladığı: ' + (bits.length ? bits.join(' · ') : 'Veloom’un kullanabileceği bir şey yok') + (types.length ? '   ·   ' + types.slice(0, 8).join(', ') : '');
     }
     // An addon's logo tile: its initial (the first character, an emoji whole; "?" for one that
     // didn't load; drawn by the CSS from data-initial, so the row's text is still its name),
@@ -747,7 +747,7 @@
                 var an = U.el('div', 'a-name', 'Stremio hesabınızdan eklentileri içe aktar');
                 an.appendChild(originBadge('stremio'));
                 acct.appendChild(an);
-                acct.appendChild(U.el('div', 'a-url', 'Telefonunuzla QR kod okutarak giriş yapın, ardından eklenecek eklentileri seçin (StremioK hemen çıkış yapar)'));
+                acct.appendChild(U.el('div', 'a-url', 'Telefonunuzla QR kod okutarak giriş yapın, ardından eklenecek eklentileri seçin (Veloom hemen çıkış yapar)'));
                 acct.__onselect = stremioImport;
                 wrap.appendChild(acct);
             }
@@ -766,7 +766,7 @@
             }
 
             wrap.appendChild(U.el('div', 'hint',
-                'StremioK içerik barındırmaz — katalog, akış ve altyazı için Stremio eklenti manifest adresleri ekleyin.'));
+                'Veloom içerik barındırmaz — katalog, akış ve altyazı için Stremio eklenti manifest adresleri ekleyin.'));
             _addonFocus = null;
             if (want) { Focus.setScope(scr('settings'), want); } else { focusSettings(); }
         });
@@ -834,7 +834,7 @@
                 read.then(function () { StremioAccount.signOut(key); }, function () { StremioAccount.signOut(key); });   // (signed out as soon as it's read)
                 return read.then(function (list) {
                     if (gone) { return; }
-                    if (!list.length) { fail(new Error('hesabınızda StremioK’nin kullanabileceği eklenti yok')); return; }
+                    if (!list.length) { fail(new Error('hesabınızda Veloom’un kullanabileceği eklenti yok')); return; }
                     var mine = Stremio.getAddonUrls();
                     var items = list.map(function (x, i) {
                         var have = mine.indexOf(x.url) !== -1 || mine.indexOf(Stremio.normalizeUrl ? Stremio.normalizeUrl(x.url) : x.url) !== -1;
@@ -924,7 +924,7 @@
     function aiomAskKey(then) {
         App.openEntry({
             title: 'AIOManager API anahtarınız', phone: 'aiomkey', secret: true,
-            hint: 'AIOManager hesap ayarlarınızdaki API anahtarı. TV’de saklanır; StremioK yalnızca eklentilerinizi okumak için kullanır.',
+            hint: 'AIOManager hesap ayarlarınızdaki API anahtarı. TV’de saklanır; Veloom yalnızca eklentilerinizi okumak için kullanır.',
             value: '', placeholder: 'API anahtarı',
             validate: function (v) { return /^[\x21-\x7e]{6,300}$/.test(('' + v).trim()) ? null : 'Bu bir API anahtarına benzemiyor'; },
             onConfirm: function (v) { aiomSave({ key: ('' + v).trim() }); App.back(); if (then) { then(); } else { renderSettings(); } }
@@ -984,7 +984,7 @@
                 if (n) { clearCatalogCache(); refreshAddonRows(null); }
                 renderSettings();
             }
-            if (!items.length) { U.toast('Eşitlenecek bir şey yok: AIOManager’da StremioK’nin kullanabileceği eklenti bulunamadı', 4000); done(0); return; }
+            if (!items.length) { U.toast('Eşitlenecek bir şey yok: AIOManager’da Veloom’un kullanabileceği eklenti bulunamadı', 4000); done(0); return; }
             pickMany('AIOManager ile eşitle: yapılacakları seçin', items, { button: function (n) { return n + ' işlemi uygula'; } }, function (keys) {
                 var added = 0, removed = 0, addedUrls = [];
                 keys.forEach(function (k) {
@@ -1422,7 +1422,7 @@
             };
             wrap.appendChild(copy);
         }
-        wrap.appendChild(U.el('div', 'hint', 'These work without any addon, through StremioK’s YouTube service. Search type and Sort order are for searches; Live now with a channel shows what it’s streaming.'));
+        wrap.appendChild(U.el('div', 'hint', 'These work without any addon, through Veloom’s YouTube service. Search type and Sort order are for searches; Live now with a channel shows what it’s streaming.'));
         var s = scr('settings'), want = null;
         if (_ytFocus) {
             var nodes = wrap.querySelectorAll('.focusable');
@@ -1678,8 +1678,8 @@
         wrap.appendChild(U.el('h2', null, 'Tanılama  ›  Günlükler'));
         var list = U.logEntries ? U.logEntries() : [];
         wrap.appendChild(U.el('div', 'hint', list.length
-            ? 'StremioK başladığından beri oluşan son ' + list.length + ' sorun (en yeni en üstte, anahtarlar ve şifreler gizli). TV dışına veri gönderilmez.'
-            : 'StremioK başladığından beri sorun yok.'));
+            ? 'Veloom başladığından beri oluşan son ' + list.length + ' sorun (en yeni en üstte, anahtarlar ve şifreler gizli). TV dışına veri gönderilmez.'
+            : 'Veloom başladığından beri sorun yok.'));
         function two(n) { return (n < 10 ? '0' : '') + n; }
         list.forEach(function (e) {
             var d = new Date(e.t);
@@ -1741,7 +1741,7 @@
         var on = Player.isPrivate();
         var r = U.el('div', 'addon-item focusable');
         r.appendChild(U.el('div', 'a-name', 'Gizli izleme: ' + (on ? 'Açık' : 'Kapalı')));
-        r.appendChild(U.el('div', 'a-url', on ? 'Oynattıklarınız kaydedilmiyor (üstteki StremioK logosu çerçeveli görünür)' : 'Oynattıklarınız her zamanki gibi kaydedilir'));
+        r.appendChild(U.el('div', 'a-url', on ? 'Oynattıklarınız kaydedilmiyor (üstteki Veloom logosu çerçeveli görünür)' : 'Oynattıklarınız her zamanki gibi kaydedilir'));
         r.__onselect = function () { Player.setPrivate(!on); markHomeDirty(); renderSettings(); };
         wrap.appendChild(r);
         wrap.appendChild(U.el('div', 'hint', 'Açıkken oynattıklarınız kaydedilmez: ilerleme, İzlemeye devam, izlendi işaretleri, Trakt veya hatırlanan seçimler tutulmaz. Elle yaptığınız işlemler geçerli olmaya devam eder. İzlerken YUKARI › Gizli ile değiştirebilirsiniz.'));
@@ -1868,15 +1868,15 @@
             var inf = _storageInfo;
             var line = function (t) { r.appendChild(U.el('div', 'a-url', t)); };
             var mine = inf.entries.reduce(function (n, e) { return n + e.bytes; }, 0);
-            if (inf.quota) { line('The TV’s database: ' + fmtBytes(inf.usage || 0) + ' used of ' + fmtBytes(inf.quota) + ' it allows StremioK'); }
+            if (inf.quota) { line('The TV’s database: ' + fmtBytes(inf.usage || 0) + ' used of ' + fmtBytes(inf.quota) + ' it allows Veloom'); }
             if (inf.entries.length) {
-                var own = 'StremioK’s own data: about ' + fmtBytes(mine) + ' in ' + inf.entries.length + (inf.entries.length === 1 ? ' item' : ' items');
-                line((inf.usage || 0) > mine + 65536 ? 'Of that, ' + own + '; the other ' + fmtBytes(inf.usage - mine) + ' is the database’s own: old versions of items saved again, which it clears out over time on its own (not copies StremioK keeps)' : own);
+                var own = 'Veloom’s own data: about ' + fmtBytes(mine) + ' in ' + inf.entries.length + (inf.entries.length === 1 ? ' item' : ' items');
+                line((inf.usage || 0) > mine + 65536 ? 'Of that, ' + own + '; the other ' + fmtBytes(inf.usage - mine) + ' is the database’s own: old versions of items saved again, which it clears out over time on its own (not copies Veloom keeps)' : own);
             }
             var sorted = inf.entries.slice().sort(function (a, b) { return b.bytes - a.bytes; });
             sorted.slice(0, STORAGE_ITEMS).forEach(function (e) {
                 var d = storageItem(e.key), notes = [];
-                if (e.saves) { notes.push(e.saves === 1 ? 'saved once since StremioK started' : 'saved ' + e.saves + ' times since StremioK started'); }
+                if (e.saves) { notes.push(e.saves === 1 ? 'saved once since Veloom started' : 'saved ' + e.saves + ' times since Veloom started'); }
                 if (d.unused) { notes.push('no longer used: ' + d.unused); }
                 if (inf.lsKeys[e.key]) { notes.push('also in the settings storage'); }
                 line(fmtBytes(e.bytes) + '   ' + d.name + notes.map(function (n) { return '   ·   ' + n; }).join(''));
@@ -1887,8 +1887,8 @@
             if (!inf.entries.length) { line(dbOn ? 'Nothing in the TV’s database.' : 'The TV’s database isn’t used (turned off above).'); }
             line('Settings storage: ' + fmtBytes(inf.ls) + ' (progress, watched marks, settings…)' + (inf.lsTop.length ? '; the largest:' : ''));
             inf.lsTop.forEach(function (e) { line('   ' + fmtBytes(e.bytes) + '   ' + e.key); });
-            if (inf.guides && inf.guides.count) { line('Saved TV guides (in StremioK’s folder): ' + fmtBytes(inf.guides.bytes) + ' in ' + inf.guides.count + (inf.guides.count === 1 ? ' file' : ' files')); }
-            if (inf.disk) { line('The TV’s own disk: ' + fmtBytes(inf.disk.free) + ' free of ' + fmtBytes(inf.disk.total) + '  (what the TV allows StremioK follows it: freeing space, unused apps for one, raises it)'); }
+            if (inf.guides && inf.guides.count) { line('Saved TV guides (in Veloom’s folder): ' + fmtBytes(inf.guides.bytes) + ' in ' + inf.guides.count + (inf.guides.count === 1 ? ' file' : ' files')); }
+            if (inf.disk) { line('The TV’s own disk: ' + fmtBytes(inf.disk.free) + ' free of ' + fmtBytes(inf.disk.total) + '  (what the TV allows Veloom follows it: freeing space, unused apps for one, raises it)'); }
         }
         r.__onselect = function () {
             if (!U.bigStore || !U.bigStore.info || _storageInfo === 'busy') { return; }
@@ -1915,7 +1915,7 @@
         if (dbOn) {   // (tidying up: only while it's used)
             var tidy = U.el('div', 'addon-item focusable');
             tidy.appendChild(U.el('div', 'a-name', 'TV veritabanını düzenle'));
-            tidy.appendChild(U.el('div', 'a-url', 'Eski sürümlerin kapladığı alanı geri kazanır (StremioK verileriniz korunur)'));
+            tidy.appendChild(U.el('div', 'a-url', 'Eski sürümlerin kapladığı alanı geri kazanır (Veloom verileriniz korunur)'));
             tidy.__onselect = function () {
                 if (!U.bigStore || !U.bigStore.tidy) { return; }
                 U.toast('TV veritabanı düzenleniyor…');
@@ -2028,7 +2028,7 @@
                 r.appendChild(U.el('div', 'a-name', a.name));
                 r.appendChild(U.el('div', 'a-url', a.id + (a.show ? '' : '   ·   hidden (system) app')));
                 r.__onselect = function () {
-                    if (!TVApps.add(a)) { U.toast('That\'s the most apps StremioK keeps (' + TVApps.MAX + ')'); return; }
+                    if (!TVApps.add(a)) { U.toast('That\'s the most apps Veloom keeps (' + TVApps.MAX + ')'); return; }
                     U.toast(a.name + ' added', 1500);
                     var next = list[i + 1] || list[i - 1];   // keep adding from here
                     redo(next ? next.id : a.id, next ? 'add' : 'name');
