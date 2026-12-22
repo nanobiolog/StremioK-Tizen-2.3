@@ -816,10 +816,15 @@
     // …as the QR opens it: in VLC or Infuse (a phone's browser downloads a file it can't play,
     // an MKV, HEVC, surround sound), or the direct link; a YouTube video's page as it is (the
     // YouTube app opens it).
-    var PHONE_APPS = [['vlc', 'VLC'], ['infuse', 'Infuse'], ['link', 'Doğrudan bağlantı']];
+    var PHONE_APPS = [['veloom', 'Veloom (Önerilen)'], ['vlc', 'VLC'], ['infuse', 'Infuse'], ['link', 'Doğrudan bağlantı']];
     function phoneLink() {
-        var u = streamLink(), app = playerCfg().phone;
+        var u = streamLink(), app = playerCfg().phone || 'veloom';
         if (!u || S.ctx.yt || app === 'link') { return u; }
+        if (app === 'veloom') {
+            var title = (S.ctx && (S.ctx.title || S.ctx.name)) || '';
+            var pos = (!S.isLive && S.cur > 5) ? Math.floor(S.cur) : 0;
+            return 'veloom://play?url=' + encodeURIComponent(u) + (title ? '&title=' + encodeURIComponent(title) : '') + (pos ? '&pos=' + pos : '');
+        }
         return app === 'infuse' ? 'infuse://x-callback-url/play?url=' + encodeURIComponent(u) : 'vlc://' + u;
     }
     // ...its QR, with what it gives away (anyone who scans it can play it; a debrid link carries
@@ -828,10 +833,11 @@
         var link = phoneLink(), box = U.el('div', 'phone-qr'), spot = U.el('div', 'phone-qr-spot');
         box.appendChild(spot);
         var host = (streamLink().match(/^https?:\/\/([^\/?#]+)/i) || [])[1] || '';
-        box.appendChild(U.el('div', 'sm-detail', 'Bağlantıyı orada açmak için telefonunuzla tarayın (' + host + ')' + (S.ctx.yt || S.isLive ? '.' : ': baştan başlar; şu an ' + U.fmtTime(S.cur) + ' konumundasınız.')));
+        var app = playerCfg().phone || 'veloom';
+        box.appendChild(U.el('div', 'sm-detail', (app === 'veloom' ? 'Veloom uygulamasında açmak için telefonunuzla veya uygulama içi QR tarayıcıyla okutun (' : 'Bağlantıyı orada açmak için telefonunuzla tarayın (') + host + ')' + (S.ctx.yt || S.isLive ? '.' : (app === 'veloom' && S.cur > 5 ? ': ' + U.fmtTime(S.cur) + ' konumundan devam eder.' : ': baştan başlar; şu an ' + U.fmtTime(S.cur) + ' konumundasınız.'))));
         box.appendChild(U.el('div', 'sm-detail', 'Tarayan herkes oynatabilir; bir debrid bağlantısı hesap erişiminizi taşır.' + (S.ctx._headers ? ' Bu kanal özel oynatıcı ayarları gerektirdiğinden başka yerde açılmayabilir.' : '')));
         (typeof qrcode !== 'undefined' ? Promise.resolve() : U.loadScript('js/qrcode.js')).then(function () {
-            var cv = U.qrCanvas(link, 0, { level: 'L', quiet: 2, fit: 200 });   // (small: about 200 px)
+            var cv = U.qrCanvas(link, 0, { level: 'L', quiet: 2, fit: 360 });   // (large & crisp for couch scanning)
             if (cv) { spot.appendChild(cv); } else { spot.appendChild(U.el('div', 'sm-detail', link)); }
         }, function () { spot.appendChild(U.el('div', 'sm-detail', link)); });
         var items = S.ctx.yt ? [] : PHONE_APPS.map(function (a) {

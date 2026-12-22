@@ -602,7 +602,7 @@
         qrBox.appendChild(U.el('div', 'hint', 'QR…'));
         (typeof qrcode !== 'undefined' ? Promise.resolve() : U.loadScript('js/qrcode.js')).then(function () {
             U.clear(qrBox);
-            var qr = U.qrCanvas ? U.qrCanvas(payload, 8) : null;
+            var qr = U.qrCanvas ? U.qrCanvas(payload, 0, { level: 'L', quiet: 2, fit: 320 }) : null;
             if (qr) { qrBox.appendChild(qr); }
             else { qrBox.appendChild(U.el('div', 'hint', payload)); }
         }, function () {

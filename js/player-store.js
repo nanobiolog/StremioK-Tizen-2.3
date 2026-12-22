@@ -301,7 +301,7 @@
         return { aspect: d.aspect || 'fit', seek: SEEK_STEPS.indexOf(+d.seek) !== -1 ? +d.seek : 10,
             buffer: d.buffer === 'more' || d.buffer === 'most' ? d.buffer : 'normal',
             reconnect: d.reconnect === 'off' || d.reconnect === 'always' ? d.reconnect : 'few',
-            phone: d.phone === 'infuse' || d.phone === 'link' ? d.phone : 'vlc' };   // (Continue on phone: what the QR opens)
+            phone: d.phone === 'vlc' || d.phone === 'infuse' || d.phone === 'link' ? d.phone : 'veloom' };   // (Continue on phone: what the QR opens)
     }
     function setPlayerCfg(cfg) {   // (what's given changes; the rest stays)
         var d = U.store.get(PLAYERCFG_KEY, {}) || {};
