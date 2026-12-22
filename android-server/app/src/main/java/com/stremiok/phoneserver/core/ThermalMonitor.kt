@@ -15,6 +15,7 @@ data class ThermalSnapshot(
     val androidThermalStatus: Int,
     val effectiveProfile: ThermalProfile,
     val coolingActive: Boolean,
+    val overheatWarning: Boolean,
     val badgeTr: String
 )
 
@@ -83,13 +84,14 @@ class ThermalMonitor(
         val osStatus = getAndroidThermalStatus()
         val eff = NetUtils.selectEffectiveProfile(baseProfile, autoCool, tempC, osStatus, coolingActive)
         val cooling = autoCool && (eff == ThermalProfile.COOLDOWN || (eff == ThermalProfile.ECO && baseProfile != ThermalProfile.ECO))
+        val overheat = tempC >= 41.5f || osStatus >= 3
         val badge = when {
-            tempC >= 42.0f || osStatus >= 3 -> "Sıcak — Soğutma Aktif"
-            tempC >= 38.5f || osStatus == 2 -> "Ilık — Tasarruf Modu"
+            overheat -> "Çok Sıcak — Düşük Kalite"
+            tempC >= 39.0f || osStatus == 2 -> "Ilık — Optimize Ediliyor"
             tempC > 0f -> "Serin"
-            else -> "İzleniyor"
+            else -> "Otomatik"
         }
-        return ThermalSnapshot(tempC, isCharging, osStatus, eff, cooling, badge)
+        return ThermalSnapshot(tempC, isCharging, osStatus, eff, cooling, overheat, badge)
     }
 
     private fun getAndroidThermalStatus(): Int {

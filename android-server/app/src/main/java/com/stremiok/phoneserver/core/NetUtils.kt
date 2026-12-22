@@ -110,7 +110,7 @@ object NetUtils {
     ): ThermalProfile {
         if (!autoCool) return base
         // PowerManager.THERMAL_STATUS_MODERATE = 2, SEVERE = 3, CRITICAL = 4
-        if (tempC >= 42.0f || androidThermalStatus >= 3) {
+        if (tempC >= 41.5f || androidThermalStatus >= 3) {
             return ThermalProfile.COOLDOWN
         }
         if (tempC >= 39.0f || androidThermalStatus == 2) {

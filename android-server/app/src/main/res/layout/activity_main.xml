@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_root"
+    android:clipToPadding="false"
     android:fillViewport="true">
 
     <LinearLayout
@@ -11,9 +13,9 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="18dp"
-        android:paddingTop="18dp"
+        android:paddingTop="14dp"
         android:paddingEnd="18dp"
-        android:paddingBottom="32dp">
+        android:paddingBottom="28dp">
 
         <!-- Header -->
         <LinearLayout
@@ -24,8 +26,8 @@
             android:paddingBottom="16dp">
 
             <ImageView
-                android:layout_width="46dp"
-                android:layout_height="46dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:contentDescription="@string/app_name"
                 android:src="@mipmap/ic_launcher" />
 
@@ -41,13 +43,13 @@
                     android:layout_height="wrap_content"
                     android:text="@string/app_name"
                     android:textColor="@color/text_primary"
-                    android:textSize="22sp"
+                    android:textSize="21sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/subtitle"
+                    android:text="Otomatik TV Aktarım Sunucusu"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
@@ -67,7 +69,38 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Server Control Card -->
+        <!-- Overheat Warning Banner (shown automatically when phone gets hot) -->
+        <LinearLayout
+            android:id="@+id/bannerOverheat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:background="@drawable/bg_card"
+            android:backgroundTint="@color/hot_bg"
+            android:orientation="vertical"
+            android:padding="14dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvOverheatTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Telefon Çok Isındı"
+                android:textColor="@color/hot"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvOverheatDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Otomatik soğutma koruması devrede. Daha düşük kaliteli bir kaynak arka planda hazırlanıp geçiriliyor."
+                android:textColor="@color/text_primary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Connection & Saved TV Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -75,32 +108,97 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="YEREL AĞ ADRESİ"
-                android:textColor="@color/text_muted"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvServerAddress"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="192.168.x.x:18420"
-                android:textColor="@color/text_primary"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tvServerHint"
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="BAĞLANTI"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvServerAddress"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="192.168.x.x:18420"
+                        android:textColor="@color/text_primary"
+                        android:textSize="21sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnShowQr"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:text="QR"
+                    android:textAllCaps="false"
+                    android:textSize="12sp"
+                    app:cornerRadius="12dp" />
+            </LinearLayout>
+
+            <!-- Auto-connected TV row -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Tizen TV istemcisi aynı ağdayken bu sunucuyu otomatik bulur."
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:backgroundTint="@color/bg_elevated"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="10dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvSelectedTv"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="TV aranıyor…"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTvStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="IP kaydedildiğinde her açılışta otomatik bağlanır"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnChangeTv"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:text="TV Değiştir"
+                    android:textAllCaps="false"
+                    android:textColor="@color/accent"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnToggleServer"
@@ -114,36 +212,15 @@
                 app:backgroundTint="@color/accent"
                 app:cornerRadius="14dp" />
 
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvServerHint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnCopyAddr"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="0dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:text="Adresi Kopyala"
-                    android:textAllCaps="false"
-                    android:textSize="12sp"
-                    app:cornerRadius="12dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnShowQr"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="0dp"
-                    android:layout_height="42dp"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:text="QR Kod Göster"
-                    android:textAllCaps="false"
-                    android:textSize="12sp"
-                    app:cornerRadius="12dp" />
-            </LinearLayout>
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="Film başlayınca ısınmayı azaltmak için ekranı kilitleyebilirsiniz."
+                android:textColor="@color/text_muted"
+                android:textSize="11sp" />
         </LinearLayout>
 
         <!-- Active Stream Card -->
@@ -166,7 +243,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="AKTİF AKIŞ &amp; ARABELLEK"
+                    android:text="AKTİF AKIŞ"
                     android:textColor="@color/text_muted"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -193,7 +270,7 @@
                 android:layout_marginTop="8dp"
                 android:text="Şu anda aktif yayın yok"
                 android:textColor="@color/text_primary"
-                android:textSize="16sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -201,7 +278,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="TV’den bir film veya dizi seçtiğinizde burada canlı durum görünür."
+                android:text="TV’den bir film veya dizi seçin."
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
 
@@ -236,7 +313,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="↑ 0 KB/sn"
+                    android:text="TV → 0 KB/sn"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
@@ -256,7 +333,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
                 android:layout_marginTop="12dp"
-                android:text="Aktif Yayını Durdur"
+                android:text="Yayını Durdur"
                 android:textAllCaps="false"
                 android:textColor="@color/hot"
                 android:visibility="gone"
@@ -264,7 +341,7 @@
                 app:strokeColor="@color/hot" />
         </LinearLayout>
 
-        <!-- Thermal & Battery Optimization Card -->
+        <!-- Automatic Optimization Card (Zero manual Eko/Fast clutter) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -283,7 +360,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="ISINMA &amp; PERFORMANS KONTROLÜ"
+                    android:text="OTOMATİK ISI KORUMASI"
                     android:textColor="@color/text_muted"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -308,54 +385,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="Düşük CPU ve sınırlı bağlantı ile telefon serin tutulur. Film başlayınca ekranı kilitleyebilirsiniz."
+                android:text="Hız, bağlantı ve önbellek otomatik optimize edilir. Telefon ısınırsa uyarı gösterilir ve arka planda daha düşük kaliteli kaynağa geçilir."
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
-
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chipGroupProfile"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                app:selectionRequired="true"
-                app:singleSelection="true">
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipEco"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Eko (En Serin)" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipBalanced"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Dengeli" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFast"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Hızlı" />
-            </com.google.android.material.chip.ChipGroup>
-
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/switchAutoCool"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Otomatik soğutma koruması (39°C / 42°C)"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/switchScreenOff"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="10dp"
                 android:text="Ekran kapalıyken akışı sürdür"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp" />
@@ -364,7 +402,7 @@
                 android:id="@+id/switchAutoClean"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:text="Yayın bitince geçici dosyaları sil"
                 android:textColor="@color/text_primary"
                 android:textSize="13sp" />
@@ -376,131 +414,38 @@
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSpeedCap"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="0dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:text="Hız Sınırı: Oto"
-                    android:textAllCaps="false"
-                    android:textSize="12sp"
-                    app:cornerRadius="12dp" />
-
-                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnClearCache"
                     style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="0dp"
                     android:layout_height="40dp"
-                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:text="Önbellek (0 B)"
                     android:textAllCaps="false"
                     android:textSize="12sp"
                     app:cornerRadius="12dp" />
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnBatteryOpt"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="40dp"
-                android:layout_marginTop="8dp"
-                android:text="Arka Plan Pil Optimizasyonunu Kapat"
-                android:textAllCaps="false"
-                android:textSize="12sp"
-                app:cornerRadius="12dp" />
-        </LinearLayout>
-
-        <!-- TV Clients & LAN Discovery Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="TV İSTEMCİSİ SEÇİMİ (AYNI AĞ)"
-                android:textColor="@color/text_muted"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvSelectedTv"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Seçili TV: Otomatik"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:text="Bağlı Stremio TV İstemcileri"
-                android:textColor="@color/text_secondary"
-                android:textSize="12sp" />
-
-            <LinearLayout
-                android:id="@+id/containerConnectedTvs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:orientation="vertical" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnScanTvs"
-                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:id="@+id/btnBatteryOpt"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
-                    android:layout_height="42dp"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:text="Samsung TV Tara"
-                    android:textAllCaps="false"
-                    android:textSize="12sp"
-                    app:cornerRadius="12dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnManualTv"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="0dp"
-                    android:layout_height="42dp"
+                    android:layout_height="40dp"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:text="Manuel TV IP"
+                    android:text="Pil İzni"
                     android:textAllCaps="false"
                     android:textSize="12sp"
                     app:cornerRadius="12dp" />
             </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/containerDiscoveredTvs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="vertical" />
         </LinearLayout>
 
-        <!-- Info Footer -->
         <TextView
             android:id="@+id/tvFooterPort"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:gravity="center"
-            android:text="Stremio Sunucu v1.0.3 · Kategoriler, afişler ve altyazılar TV istemcisinde yüklenir."
+            android:text="Stremio Sunucu v1.1.0 · Otomatik optimize"
             android:textColor="@color/text_muted"
             android:textSize="11sp" />
     </LinearLayout>

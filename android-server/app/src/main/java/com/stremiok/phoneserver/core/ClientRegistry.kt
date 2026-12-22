@@ -100,6 +100,17 @@ class ClientRegistry(
         enqueueCommand(target.clientId, JSONObject().put("type", "stop"))
     }
 
+    fun enqueueSwitchLowerQuality(tempC: Float) {
+        val target = selectedOrLatest() ?: return
+        enqueueCommand(
+            target.clientId,
+            JSONObject()
+                .put("type", "switch_lower_quality")
+                .put("tempC", tempC.toDouble())
+                .put("message", "Telefon ısındı (${String.format("%.1f", tempC)}°C) — daha hafif kaynak hazırlanıyor")
+        )
+    }
+
     fun listActive(): List<TvClientInfo> {
         pruneStale()
         return clients.values

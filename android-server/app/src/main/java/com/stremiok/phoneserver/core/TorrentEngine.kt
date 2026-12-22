@@ -137,6 +137,7 @@ class TorrentEngine(
     @Volatile private var started = false
     @Volatile private var stopping = false
     @Volatile private var active: ActiveStreamSession? = null
+    @Volatile private var standby: ActiveStreamSession? = null
     @Volatile private var settings: AppSettings = AppSettings()
     @Volatile private var lastAppliedProfile: ThermalProfile? = null
     @Volatile private var lastAppliedCapMbps: Int = -1
@@ -211,33 +212,40 @@ class TorrentEngine(
         }
     }
 
+    private fun sessionMatchingHash(infoHashHex: String): ActiveStreamSession? {
+        val a = active
+        if (a != null && !a.cancelled && a.infoHash.equals(infoHashHex, true)) return a
+        val s = standby
+        if (s != null && !s.cancelled && s.infoHash.equals(infoHashHex, true)) return s
+        return null
+    }
+
     private fun handleMetadataEvent(infoHashHex: String) {
-        val sess = active ?: return
-        if (sess.cancelled || sess.metadataReceived || !sess.infoHash.equals(infoHashHex, true)) return
+        val sess = sessionMatchingHash(infoHashHex) ?: return
+        if (sess.metadataReceived) return
         val changed = synchronized(ltLock) {
             if (!started || stopping || sess.cancelled || sess.metadataReceived) return@synchronized false
             val h = findValidHandleLocked(sess.infoHash) ?: return@synchronized false
             applyMetadataLocked(sess, h)
         }
-        if (changed) emitSnapshot()
+        if (changed && sess === active) emitSnapshot()
     }
 
     private fun handlePieceFinishedEvent(infoHashHex: String) {
-        val sess = active ?: return
-        if (sess.cancelled || !sess.metadataReceived || sess.bufferReady || !sess.infoHash.equals(infoHashHex, true)) return
+        val sess = sessionMatchingHash(infoHashHex) ?: return
+        if (!sess.metadataReceived || sess.bufferReady) return
         val becameReady = synchronized(ltLock) {
             if (!started || stopping || sess.cancelled || sess.bufferReady) return@synchronized false
             val h = findValidHandleLocked(sess.infoHash) ?: return@synchronized false
             checkBufferReadyLocked(sess, h)
         }
-        if (becameReady) emitSnapshot()
+        if (becameReady && sess === active) emitSnapshot()
     }
 
     private fun handleTorrentErrorEvent(infoHashHex: String, errMsg: String) {
-        val sess = active ?: return
-        if (sess.cancelled || !sess.infoHash.equals(infoHashHex, true)) return
+        val sess = sessionMatchingHash(infoHashHex) ?: return
         sess.error = "Torrent hatası: $errMsg"
-        emitSnapshot()
+        if (sess === active) emitSnapshot()
     }
 
     private val thermalListener: (ThermalSnapshot) -> Unit = { snap ->
@@ -317,17 +325,71 @@ class TorrentEngine(
 
     fun isStreamingActive(): Boolean = active?.let { !it.cancelled } == true
 
+    fun hasStandbyBuffering(): Boolean = standby?.let { !it.cancelled && !it.bufferReady } == true
+
+    fun standbySnapshot(): SessionSnapshot = snapshotForSession(standby)
+
+    fun prepareBackground(req: PrepareRequest, localBaseUrl: String): SessionSnapshot {
+        require(NetUtils.isValidInfoHash(req.infoHash)) { "Geçersiz torrent infoHash" }
+        val hash = req.infoHash.trim().lowercase()
+        val existingActive = active
+        if (existingActive != null && !existingActive.cancelled && existingActive.infoHash == hash) {
+            return snapshotForSession(existingActive)
+        }
+        stopStandbySession()
+
+        val sessionId = UUID.randomUUID().toString().replace("-", "").take(16)
+        val saveDir = File(cacheRoot, sessionId).apply { mkdirs() }
+        val sess = ActiveStreamSession(
+            sessionId = sessionId,
+            infoHash = hash,
+            requestedFileIdx = req.fileIdx,
+            title = req.title.ifBlank { hash.take(10) },
+            baseUrl = localBaseUrl.trimEnd('/'),
+            saveDir = saveDir
+        )
+        standby = sess
+        queueTorrent(sess, req)
+        return snapshotForSession(sess)
+    }
+
+    fun promoteStandby(sessionId: String): SessionSnapshot {
+        val st = standby
+        if (st == null || st.cancelled || st.sessionId != sessionId) {
+            return snapshot()
+        }
+        val oldActive = active
+        active = st
+        standby = null
+        if (oldActive != null && oldActive !== st) {
+            cancelAndRemoveSession(oldActive, deleteFiles = settings.autoCleanCache, pauseIfIdle = false)
+        }
+        emitSnapshot()
+        return snapshot()
+    }
+
+    fun stopStandbySession() {
+        val st = standby ?: return
+        standby = null
+        cancelAndRemoveSession(st, deleteFiles = settings.autoCleanCache, pauseIfIdle = (active == null))
+    }
+
     fun prepare(req: PrepareRequest, localBaseUrl: String): SessionSnapshot {
         require(NetUtils.isValidInfoHash(req.infoHash)) { "Geçersiz torrent infoHash" }
         val hash = req.infoHash.trim().lowercase()
 
-        // Only keep 1 active torrent at a time to prevent phone heat and storage buildup.
+        // Only keep 1 active torrent at a time (plus optional background standby during thermal switch).
         val existing = active
         if (existing != null && !existing.cancelled && existing.infoHash == hash &&
             (req.fileIdx < 0 || req.fileIdx == existing.requestedFileIdx)
         ) {
             return snapshot()
         }
+        val existingStandby = standby
+        if (existingStandby != null && !existingStandby.cancelled && existingStandby.infoHash == hash) {
+            return promoteStandby(existingStandby.sessionId)
+        }
+        stopStandbySession()
         stopActiveSession(deleteFiles = settings.autoCleanCache)
 
         val sessionId = UUID.randomUUID().toString().replace("-", "").take(16)
@@ -341,14 +403,19 @@ class TorrentEngine(
             saveDir = saveDir
         )
         active = sess
+        queueTorrent(sess, req)
+        val snap = snapshot()
+        emitSnapshot()
+        return snap
+    }
 
+    private fun queueTorrent(sess: ActiveStreamSession, req: PrepareRequest) {
         val magnet = NetUtils.buildMagnetUri(
-            infoHash = hash,
+            infoHash = sess.infoHash,
             trackers = req.sources.ifEmpty { DEFAULT_TRACKERS },
             peers = req.peers,
             name = req.title
         )
-
         synchronized(ltLock) {
             if (!started && !stopping) {
                 val eff = thermalMonitor.snapshot().effectiveProfile
@@ -364,26 +431,34 @@ class TorrentEngine(
                     if (sessionManager.isPaused) sessionManager.resume()
                     applyThermalSettingsLocked(thermalMonitor.snapshot().effectiveProfile, force = true)
                     val flags = TorrentFlags.SEQUENTIAL_DOWNLOAD.or_(TorrentFlags.DEFAULT_DONT_DOWNLOAD)
-                    sessionManager.download(magnet, saveDir, flags)
+                    sessionManager.download(magnet, sess.saveDir, flags)
                 } catch (e: Throwable) {
                     sess.error = "Magnet başlatılamadı: ${e.message ?: "bilinmiyor"}"
                 }
             }
         }
-        val snap = snapshot()
-        emitSnapshot()
-        return snap
     }
 
     fun stopActiveSession(sessionId: String? = null, deleteFiles: Boolean = settings.autoCleanCache) {
+        if (!sessionId.isNullOrBlank()) {
+            val st = standby
+            if (st != null && st.sessionId == sessionId) {
+                stopStandbySession()
+                return
+            }
+        }
         val current = active ?: return
         if (!sessionId.isNullOrBlank() && current.sessionId != sessionId) return
-        current.cancelled = true
         active = null
+        cancelAndRemoveSession(current, deleteFiles = deleteFiles, pauseIfIdle = (standby == null))
+        emitSnapshot()
+    }
 
+    private fun cancelAndRemoveSession(sess: ActiveStreamSession, deleteFiles: Boolean, pauseIfIdle: Boolean) {
+        sess.cancelled = true
         synchronized(ltLock) {
             if (started) {
-                val h = findValidHandleLocked(current.infoHash)
+                val h = findValidHandleLocked(sess.infoHash)
                 if (h != null) {
                     try {
                         if (deleteFiles) {
@@ -394,8 +469,7 @@ class TorrentEngine(
                     } catch (_: Throwable) {
                     }
                 }
-                if (active == null) {
-                    // Pause DHT/peer loop completely while idle -> zero background heat!
+                if (pauseIfIdle && active == null && standby == null) {
                     try {
                         sessionManager.pause()
                     } catch (_: Throwable) {
@@ -404,13 +478,13 @@ class TorrentEngine(
             }
         }
         if (deleteFiles) {
-            deleteQuietly(current.saveDir)
+            deleteQuietly(sess.saveDir)
         }
-        emitSnapshot()
     }
 
     fun clearAllCache(): Long {
         val freed = cacheSizeBytes()
+        stopStandbySession()
         if (active != null) {
             stopActiveSession(deleteFiles = true)
         }
@@ -421,8 +495,11 @@ class TorrentEngine(
     fun cacheSizeBytes(): Long = folderSize(cacheRoot)
 
     fun sessionFor(sessionId: String): ActiveStreamSession? {
-        val s = active ?: return null
-        return if (!s.cancelled && s.sessionId == sessionId) s else null
+        val a = active
+        if (a != null && !a.cancelled && a.sessionId == sessionId) return a
+        val s = standby
+        if (s != null && !s.cancelled && s.sessionId == sessionId) return s
+        return null
     }
 
     fun onSeekOrRead(sess: ActiveStreamSession, byteOffset: Long, force: Boolean = false) {
@@ -495,9 +572,15 @@ class TorrentEngine(
         return false
     }
 
-    fun snapshot(): SessionSnapshot {
-        val sess = active ?: return SessionSnapshot(active = false, state = "idle")
-        if (sess.cancelled) return SessionSnapshot(active = false, state = "idle")
+    fun snapshot(): SessionSnapshot = snapshotForSession(active)
+
+    fun snapshotFor(sessionId: String?): SessionSnapshot {
+        if (sessionId.isNullOrBlank()) return snapshotForSession(active)
+        return snapshotForSession(sessionFor(sessionId))
+    }
+
+    private fun snapshotForSession(sess: ActiveStreamSession?): SessionSnapshot {
+        if (sess == null || sess.cancelled) return SessionSnapshot(active = false, state = "idle")
 
         var downloadedBytes = 0L
         var ahead = 0L

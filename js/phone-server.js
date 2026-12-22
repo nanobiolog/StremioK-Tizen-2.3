@@ -26,6 +26,7 @@ var PhoneServer = (function () {
     ];
 
     var _listeners = [];
+    var _thermalListeners = [];
     var _started = false;
     var _heartbeatTimer = null;
     var _rescanTimer = null;
@@ -287,6 +288,21 @@ var PhoneServer = (function () {
         };
     }
 
+    function onThermalSwitch(fn) {
+        if (typeof fn === 'function' && _thermalListeners.indexOf(fn) === -1) { _thermalListeners.push(fn); }
+        return function () {
+            var i = _thermalListeners.indexOf(fn);
+            if (i !== -1) { _thermalListeners.splice(i, 1); }
+        };
+    }
+
+    function emitThermalSwitch(info) {
+        var list = _thermalListeners.slice();
+        for (var i = 0; i < list.length; i++) {
+            try { list[i](info); } catch (e) {}
+        }
+    }
+
     function handleCommand(cmd) {
         if (!cmd || typeof cmd !== 'object') { return; }
         if (cmd.type === 'toast' && cmd.message && typeof U !== 'undefined' && U.toast) {
@@ -296,6 +312,8 @@ var PhoneServer = (function () {
             U.toast('📱 ' + nm + ' bağlı ve hazır!', 3500);
         } else if (cmd.type === 'stop' && typeof Player !== 'undefined' && Player.isActive && Player.isActive()) {
             Player.exit();
+        } else if (cmd.type === 'switch_lower_quality') {
+            emitThermalSwitch({ tempC: cmd.tempC || 0, message: cmd.message || '' });
         }
     }
 
@@ -591,9 +609,8 @@ var PhoneServer = (function () {
 
     function thermalLabel(level) {
         if (level === 'cooldown' || level === 'hot') { return 'Soğutma'; }
-        if (level === 'eco' || level === 'warm') { return 'Eko'; }
-        if (level === 'turbo' || level === 'fast') { return 'Hızlı'; }
-        return 'Dengeli';
+        if (level === 'eco' || level === 'warm') { return 'Tasarruf'; }
+        return 'Optimum';
     }
 
     function fmtSpeed(bps) {
@@ -679,9 +696,158 @@ var PhoneServer = (function () {
 
     function stopTorrent(sessionId) {
         var sid = sessionId || _activeSessionId;
-        _activeSessionId = '';
+        if (!sessionId || sessionId === _activeSessionId) { _activeSessionId = ''; }
         if (!_state.url) { return Promise.resolve(); }
         return xhrJson('POST', _state.url + '/api/torrent/stop', { sessionId: sid || '' }, 4000, null).catch(function () {});
+    }
+
+    function getStatus(sessionId, cancel) {
+        if (!_state.connected || !_state.url) {
+            return Promise.reject(new Error('Telefon bağlı değil'));
+        }
+        var cfg = loadCfg();
+        var qs = '?clientId=' + encodeURIComponent(cfg.clientId || '');
+        if (sessionId) { qs += '&sessionId=' + encodeURIComponent(sessionId); }
+        return xhrJson('GET', _state.url + '/api/status' + qs, null, 4000, cancel).then(function (r) {
+            var body = r.data || {};
+            if (body.server) { _state.info = body.server; _state.lastSeenAt = Date.now(); emit(); }
+            return body;
+        });
+    }
+
+    function prepareBackgroundAndWait(stream, title, cancel, onProgress) {
+        if (!_state.connected || !_state.url) {
+            return Promise.reject(new Error('Telefon sunucusu bağlı değil'));
+        }
+        var baseUrl = _state.url;
+        var cfg = loadCfg();
+        var payload = {
+            infoHash: ('' + (stream.infoHash || '')).toLowerCase(),
+            fileIdx: stream.fileIdx == null ? -1 : stream.fileIdx,
+            sources: buildTorrentSources(stream.sources),
+            peers: buildTorrentPeers(stream),
+            title: ('' + (title || '')).slice(0, 140),
+            clientId: cfg.clientId
+        };
+        return xhrJson('POST', baseUrl + '/api/torrent/prepare-bg', payload, 12000, cancel).then(function (res) {
+            var d = res.data || {};
+            if (!d.ok || !d.sessionId) { throw new Error(d.error || 'Yedek kaynak başlatılamadı'); }
+            var standbyId = d.sessionId;
+
+            var promote = function () {
+                return xhrJson('POST', baseUrl + '/api/torrent/promote', { sessionId: standbyId }, 8000, cancel).then(function (pr) {
+                    var pd = pr.data || {};
+                    if (!pd.ok || !pd.streamUrl) { throw new Error('Kaynak geçişi başarısız'); }
+                    _activeSessionId = standbyId;
+                    return { url: pd.streamUrl, sessionId: standbyId, fileName: pd.fileName || '', fileSize: pd.fileSize || 0 };
+                });
+            };
+
+            if (d.bufferReady && d.streamUrl) { return promote(); }
+
+            return new Promise(function (resolve, reject) {
+                var startedAt = Date.now(), errors = 0, timer = null, finished = false;
+                var off = cancel ? cancel.onCancel(function () {
+                    if (finished) { return; }
+                    finished = true;
+                    if (timer) { clearTimeout(timer); }
+                    stopTorrent(standbyId);
+                    var ce = new Error('İptal edildi'); ce.cancelled = true; reject(ce);
+                }) : function () {};
+
+                var done = function (err, val) {
+                    if (finished) { return; }
+                    finished = true;
+                    if (timer) { clearTimeout(timer); }
+                    off();
+                    if (err) { reject(err); } else { resolve(val); }
+                };
+
+                var poll = function () {
+                    if (finished || (cancel && cancel.cancelled)) { return; }
+                    if (Date.now() - startedAt > 120000) {
+                        stopTorrent(standbyId);
+                        done(new Error('Arka plan kaynağı zaman aşımına uğradı'));
+                        return;
+                    }
+                    xhrJson('GET', baseUrl + '/api/status?sessionId=' + encodeURIComponent(standbyId) + '&clientId=' + encodeURIComponent(cfg.clientId || ''), null, 4500, cancel).then(function (sr) {
+                        if (finished) { return; }
+                        errors = 0;
+                        var body = sr.data || {};
+                        var sess = body.session || {};
+                        if (sess.error) { stopTorrent(standbyId); done(new Error(sess.error)); return; }
+                        if (typeof onProgress === 'function') { onProgress(sess, body.server); }
+                        if (sess.bufferReady && sess.streamUrl) {
+                            promote().then(function (val) { done(null, val); }, function (err) { done(err); });
+                            return;
+                        }
+                        timer = setTimeout(poll, 1600);
+                    }, function (err) {
+                        if (err && err.cancelled) { done(err); return; }
+                        if (++errors >= 3) { done(new Error('Telefon bağlantısı koptu')); return; }
+                        timer = setTimeout(poll, 1800);
+                    });
+                };
+                timer = setTimeout(poll, 1400);
+            });
+        });
+    }
+
+    function parseRes(st) {
+        if (typeof Stremio !== 'undefined' && Stremio.streamInfo) {
+            var info = Stremio.streamInfo(st);
+            if (info && info.res > 0) { return info.res; }
+        }
+        var txt = ('' + ((st && st.name) || '') + ' ' + ((st && st.title) || '') + ' ' + ((st && st.description) || '')).toLowerCase();
+        if (/2160p|4k|uhd/.test(txt)) { return 2160; }
+        if (/1080p/.test(txt)) { return 1080; }
+        if (/720p/.test(txt)) { return 720; }
+        if (/480p/.test(txt)) { return 480; }
+        if (/360p/.test(txt)) { return 360; }
+        return 0;
+    }
+
+    function parseBytes(st) {
+        var bh = st && st.behaviorHints;
+        if (bh && bh.videoSize > 0) { return +bh.videoSize; }
+        var txt = '' + ((st && st.title) || '') + ' ' + ((st && st.description) || '');
+        var m = /(\d+(?:[.,]\d+)?)\s*(GB|MB)\b/i.exec(txt);
+        if (!m) { return 0; }
+        var v = parseFloat(m[1].replace(',', '.'));
+        return /gb/i.test(m[2]) ? Math.round(v * 1073741824) : Math.round(v * 1048576);
+    }
+
+    function pickLowerQualityTorrent(currentStream, sources) {
+        if (!currentStream || !Array.isArray(sources) || !sources.length) { return null; }
+        var curHash = ('' + (currentStream.infoHash || '')).toLowerCase();
+        var curRes = parseRes(currentStream);
+        var curSize = parseBytes(currentStream);
+        var byRes = [], bySize = [];
+        for (var i = 0; i < sources.length; i++) {
+            var entry = sources[i];
+            var st = (entry && entry.stream) ? entry.stream : entry;
+            if (!st || !/^[a-f0-9]{40}$/i.test(st.infoHash || '')) { continue; }
+            if (('' + st.infoHash).toLowerCase() === curHash) { continue; }
+            var r = parseRes(st), sz = parseBytes(st);
+            if (curRes > 0 && r > 0 && r < curRes) {
+                byRes.push({ source: entry, stream: st, res: r, size: sz });
+            } else if (curSize > 0 && sz > 0 && sz < curSize * 0.72) {
+                bySize.push({ source: entry, stream: st, res: r, size: sz });
+            }
+        }
+        if (byRes.length) {
+            // Pick highest resolution strictly below current, breaking ties by smaller size
+            byRes.sort(function (a, b) {
+                if (b.res !== a.res) { return b.res - a.res; }
+                return (a.size || 1e15) - (b.size || 1e15);
+            });
+            return byRes[0];
+        }
+        if (bySize.length) {
+            bySize.sort(function (a, b) { return a.size - b.size; });
+            return bySize[0];
+        }
+        return null;
     }
 
     function clearCache() {
@@ -720,12 +886,16 @@ var PhoneServer = (function () {
         getPrefs: getPrefs,
         setPref: setPref,
         onChange: onChange,
+        onThermalSwitch: onThermalSwitch,
         isConnected: isConnected,
         shouldUsePhone: shouldUsePhone,
         isPhoneOnly: isPhoneOnly,
         normalizeServerUrl: normalizeServerUrl,
         urlProblem: urlProblem,
         prepareAndWait: prepareAndWait,
+        prepareBackgroundAndWait: prepareBackgroundAndWait,
+        getStatus: getStatus,
+        pickLowerQualityTorrent: pickLowerQualityTorrent,
         stopTorrent: stopTorrent,
         clearCache: clearCache,
         sendTest: sendTest,

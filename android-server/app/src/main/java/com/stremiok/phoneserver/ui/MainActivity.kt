@@ -18,28 +18,23 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.InputType
-import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import com.google.android.material.button.MaterialButton
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import com.stremiok.phoneserver.R
-import com.stremiok.phoneserver.core.DiscoveredTv
+import com.stremiok.phoneserver.core.AppSettings
 import com.stremiok.phoneserver.core.NetUtils
 import com.stremiok.phoneserver.core.SamsungTvDiscovery
 import com.stremiok.phoneserver.core.SettingsStore
-import com.stremiok.phoneserver.core.ThermalProfile
-import com.stremiok.phoneserver.core.TvClientInfo
 import com.stremiok.phoneserver.databinding.ActivityMainBinding
 import com.stremiok.phoneserver.service.ServerUiState
 import com.stremiok.phoneserver.service.TorrentServerService
@@ -55,8 +50,7 @@ class MainActivity : AppCompatActivity() {
     private var bound = false
     private var suppressControls = false
     private var lastRenderedState: ServerUiState? = null
-    private var lastDiscoveredTvs: List<DiscoveredTv> = emptyList()
-    private var lastClientSig: String = ""
+    private var lastOverheatToastAt = 0L
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -87,18 +81,16 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        // Edge-to-edge safe insets so Android 16 status bar & camera cutout never overlap the header!
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootScroll) { v, insets ->
             val bars = insets.getInsets(
-                androidx.core.view.WindowInsetsCompat.Type.systemBars() or
-                    androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
-        binding.root.clipToPadding = false
-        settingsStore = SettingsStore(this)
 
+        settingsStore = SettingsStore(this)
         setupControls()
         renderOfflineSettings()
         bindServerService()
@@ -141,7 +133,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnCopyAddr.setOnClickListener {
+        binding.tvServerAddress.setOnClickListener {
             val addr = currentAddressText()
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("Stremio Sunucu", addr))
@@ -149,22 +141,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnShowQr.setOnClickListener { showQrDialog() }
+        binding.btnChangeTv.setOnClickListener { showTvPickerDialog() }
         binding.btnStopStream.setOnClickListener { serverService?.stopActiveStream() }
 
-        binding.chipGroupProfile.setOnCheckedStateChangeListener { _, checkedIds ->
-            if (suppressControls || checkedIds.isEmpty()) return@setOnCheckedStateChangeListener
-            val profile = when (checkedIds.first()) {
-                R.id.chipEco -> ThermalProfile.ECO
-                R.id.chipFast -> ThermalProfile.FAST
-                else -> ThermalProfile.BALANCED
-            }
-            updateSettings { it.copy(profile = profile) }
-            Toast.makeText(this, "Mod: ${profile.labelTr}", Toast.LENGTH_SHORT).show()
-        }
-
-        binding.switchAutoCool.setOnCheckedChangeListener { _, checked ->
-            if (!suppressControls) updateSettings { it.copy(autoCool = checked) }
-        }
         binding.switchScreenOff.setOnCheckedChangeListener { _, checked ->
             if (!suppressControls) updateSettings { it.copy(keepWifiAwake = checked) }
         }
@@ -172,25 +151,15 @@ class MainActivity : AppCompatActivity() {
             if (!suppressControls) updateSettings { it.copy(autoCleanCache = checked) }
         }
 
-        binding.btnSpeedCap.setOnClickListener { showSpeedCapDialog() }
         binding.btnClearCache.setOnClickListener {
             val freed = serverService?.clearCache() ?: 0L
             Toast.makeText(this, "Önbellek temizlendi (${NetUtils.formatBytes(freed)})", Toast.LENGTH_SHORT).show()
         }
         binding.btnBatteryOpt.setOnClickListener { openBatteryOptimizationSettings() }
-
-        binding.btnScanTvs.setOnClickListener { scanSamsungTvs() }
-        binding.btnManualTv.setOnClickListener { showManualTvDialog() }
-        binding.btnToggleServer.post {
-            if (!isFinishing && !isDestroyed) {
-                binding.tvFooterPort.text = "Stremio Sunucu v1.0.3 · Kategoriler, afişler ve altyazılar TV istemcisinde yüklenir."
-            }
-        }
     }
 
     private fun bindServerService() {
-        val intent = Intent(this, TorrentServerService::class.java)
-        bindService(intent, connection, Context.BIND_AUTO_CREATE)
+        bindService(Intent(this, TorrentServerService::class.java), connection, Context.BIND_AUTO_CREATE)
     }
 
     private fun ensureNotificationsAndStart() {
@@ -209,13 +178,12 @@ class MainActivity : AppCompatActivity() {
         if (!bound) bindServerService()
     }
 
-    private fun updateSettings(block: (com.stremiok.phoneserver.core.AppSettings) -> com.stremiok.phoneserver.core.AppSettings) {
+    private fun updateSettings(block: (AppSettings) -> AppSettings) {
         val svc = serverService
         if (svc != null) {
             svc.updateSettings(block)
         } else {
-            val next = block(settingsStore.load())
-            settingsStore.save(next)
+            settingsStore.save(block(settingsStore.load()))
             renderOfflineSettings()
         }
     }
@@ -223,54 +191,76 @@ class MainActivity : AppCompatActivity() {
     private fun renderOfflineSettings() {
         val cfg = settingsStore.load()
         suppressControls = true
-        binding.chipGroupProfile.check(
-            when (cfg.profile) {
-                ThermalProfile.ECO -> R.id.chipEco
-                ThermalProfile.FAST -> R.id.chipFast
-                else -> R.id.chipBalanced
-            }
-        )
-        binding.switchAutoCool.isChecked = cfg.autoCool
         binding.switchScreenOff.isChecked = cfg.keepWifiAwake
         binding.switchAutoClean.isChecked = cfg.autoCleanCache
-        binding.btnSpeedCap.text = speedCapLabel(cfg.downloadCapMbps)
         suppressControls = false
     }
 
     private fun render(state: ServerUiState) {
         lastRenderedState = state
 
-        // Server status header
+        // Server status pill & button
         if (state.running) {
             binding.badgeServerStatus.text = "Aktif"
             binding.badgeServerStatus.setTextColor(ContextCompat.getColor(this, R.color.ok))
-            binding.badgeServerStatus.backgroundTintList =
-                ContextCompat.getColorStateList(this, R.color.ok_bg)
+            binding.badgeServerStatus.backgroundTintList = ContextCompat.getColorStateList(this, R.color.ok_bg)
             binding.btnToggleServer.text = getString(R.string.btn_stop)
-            binding.btnToggleServer.backgroundTintList =
-                ContextCompat.getColorStateList(this, R.color.hot)
+            binding.btnToggleServer.backgroundTintList = ContextCompat.getColorStateList(this, R.color.hot)
         } else {
             binding.badgeServerStatus.text = "Kapalı"
             binding.badgeServerStatus.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-            binding.badgeServerStatus.backgroundTintList =
-                ContextCompat.getColorStateList(this, R.color.bg_elevated)
+            binding.badgeServerStatus.backgroundTintList = ContextCompat.getColorStateList(this, R.color.bg_elevated)
             binding.btnToggleServer.text = getString(R.string.btn_start)
-            binding.btnToggleServer.backgroundTintList =
-                ContextCompat.getColorStateList(this, R.color.accent)
+            binding.btnToggleServer.backgroundTintList = ContextCompat.getColorStateList(this, R.color.accent)
         }
 
-        val ip = state.ip.ifBlank { NetUtils.getLocalIpv4Addresses().firstOrNull() ?: "Wi-Fi bağlı değil" }
-        binding.tvServerAddress.text = if (state.ip.isNotBlank() || NetUtils.getLocalIpv4Addresses().isNotEmpty()) {
-            "$ip:${state.port}"
+        val ip = state.ip.ifBlank { NetUtils.getLocalIpv4Addresses().firstOrNull() ?: "" }
+        binding.tvServerAddress.text = if (ip.isNotBlank()) "$ip:${state.port}" else "Wi-Fi bağlı değil"
+        if (state.error.isNotBlank()) {
+            binding.tvServerHint.text = "Hata: ${state.error}"
         } else {
-            "Wi-Fi bağlı değil (Port ${state.port})"
+            binding.tvServerHint.text = "Adrese dokunarak kopyalayabilirsiniz · Film başlayınca ekranı kilitleyin."
         }
-        binding.tvServerHint.text = if (state.error.isNotBlank()) {
-            "Hata: ${state.error}"
-        } else if (state.running) {
-            "TV’niz aynı ağdaysa otomatik bağlanır. Film başlayınca ekranı kilitleyebilirsiniz."
+
+        // Saved / connected TV single row
+        val activeClient = state.clients.firstOrNull { it.selected } ?: state.clients.firstOrNull()
+        if (activeClient != null) {
+            binding.tvSelectedTv.text = "● ${activeClient.name} (${activeClient.ip})"
+            binding.tvSelectedTv.setTextColor(ContextCompat.getColor(this, R.color.ok))
+            binding.tvTvStatus.text = "Bağlı · Kaydedildi (sonraki açılışta tarama yapılmaz)"
+        } else if (state.settings.selectedTvIp.isNotBlank()) {
+            val nm = state.settings.selectedTvName.ifBlank { "Samsung TV" }
+            binding.tvSelectedTv.text = "$nm (${state.settings.selectedTvIp})"
+            binding.tvSelectedTv.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            binding.tvTvStatus.text = state.tvAutoStatus.ifBlank { "Kayıtlı TV — otomatik bağlanmaya hazır" }
         } else {
-            "Sunucu durduruldu. Başlatmak için yukarıdaki düğmeye basın."
+            binding.tvSelectedTv.text = "TV aranıyor…"
+            binding.tvSelectedTv.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            binding.tvTvStatus.text = state.tvAutoStatus.ifBlank { "Aynı ağdaki TV ilk açılışta otomatik bulunur ve kaydedilir" }
+        }
+
+        // Overheat alert banner & background lower-quality standby indicator
+        val th = state.thermal
+        val standby = state.standby
+        if (th != null && th.overheatWarning) {
+            binding.bannerOverheat.visibility = View.VISIBLE
+            binding.tvOverheatTitle.text = "Telefon Çok Isındı (${String.format(Locale.US, "%.1f", th.tempC)}°C)"
+            binding.tvOverheatDetail.text = if (standby.active) {
+                "Arka planda daha düşük kaliteli kaynak hazırlanıyor (%${standby.bufferPct}) — hazır olunca otomatik geçilecek."
+            } else {
+                "Soğutma koruması devrede. Daha hafif / düşük kaliteli yayın arka planda hazırlanıp TV’ye aktarılacak."
+            }
+            val now = System.currentTimeMillis()
+            if (state.session.active && now - lastOverheatToastAt > 60_000L) {
+                lastOverheatToastAt = now
+                Toast.makeText(this, "Telefon ısındı (${String.format(Locale.US, "%.1f", th.tempC)}°C) — daha hafif kaynağa geçiliyor", Toast.LENGTH_LONG).show()
+            }
+        } else if (standby.active) {
+            binding.bannerOverheat.visibility = View.VISIBLE
+            binding.tvOverheatTitle.text = "Daha Hafif Kaynak Hazırlanıyor"
+            binding.tvOverheatDetail.text = "${standby.title} · %${standby.bufferPct} arabelleğe alındı."
+        } else {
+            binding.bannerOverheat.visibility = View.GONE
         }
 
         // Active stream card
@@ -278,10 +268,10 @@ class MainActivity : AppCompatActivity() {
         if (sess.active) {
             binding.tvStreamTitle.text = sess.title
             val stateLabel = when (sess.state) {
-                "metadata" -> "Meta veri alınıyor"
-                "buffering" -> "Arabelleğe alınıyor"
-                "ready" -> "TV’ye hazır"
-                "streaming" -> "TV’ye aktarılıyor"
+                "metadata" -> "Hazırlanıyor"
+                "buffering" -> "Arabellek"
+                "ready" -> "Hazır"
+                "streaming" -> "Aktarılıyor"
                 "error" -> "Hata"
                 else -> "Aktif"
             }
@@ -289,42 +279,36 @@ class MainActivity : AppCompatActivity() {
             binding.badgeStreamState.setTextColor(
                 ContextCompat.getColor(this, if (sess.state == "error") R.color.hot else R.color.ok)
             )
-            binding.tvStreamMeta.text = buildString {
-                if (sess.error.isNotBlank()) {
-                    append(sess.error)
-                } else {
-                    append("Arabellek: %${sess.bufferPct}")
-                    if (sess.fileSize > 0L) {
-                        append(" · ${NetUtils.formatBytes(sess.downloadedBytes)} / ${NetUtils.formatBytes(sess.fileSize)}")
-                    }
-                    if (sess.fileName.isNotBlank()) {
-                        append("\n${sess.fileName}")
-                    }
-                }
+            binding.tvStreamMeta.text = if (sess.error.isNotBlank()) {
+                sess.error
+            } else {
+                val sz = if (sess.fileSize > 0L) {
+                    " · ${NetUtils.formatBytes(sess.downloadedBytes)} / ${NetUtils.formatBytes(sess.fileSize)}"
+                } else ""
+                "Arabellek %${sess.bufferPct}$sz"
             }
             binding.progressBuffer.progress = sess.bufferPct.coerceIn(0, 100)
             binding.tvSpeedDown.text = "↓ ${NetUtils.formatSpeed(sess.downBps)}"
             binding.tvSpeedUp.text = if (sess.tvSendBps > 0L) {
                 "TV → ${NetUtils.formatSpeed(sess.tvSendBps)}"
             } else {
-                "↑ ${NetUtils.formatSpeed(sess.upBps)}"
+                "TV → bekleniyor"
             }
-            binding.tvPeers.text = "${sess.peers} eş (${sess.seeds} kaynak)"
+            binding.tvPeers.text = "${sess.peers} eş"
             binding.btnStopStream.visibility = View.VISIBLE
         } else {
             binding.badgeStreamState.text = "Beklemede"
             binding.badgeStreamState.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
             binding.tvStreamTitle.text = "Şu anda aktif yayın yok"
-            binding.tvStreamMeta.text = "Boştayken torrent motoru uyku modundadır (sıfır ısınma ve minimum pil)."
+            binding.tvStreamMeta.text = "Boştayken motor uyku modundadır (minimum pil ve sıfır ısınma)."
             binding.progressBuffer.progress = 0
             binding.tvSpeedDown.text = "↓ 0 KB/sn"
-            binding.tvSpeedUp.text = "↑ 0 KB/sn"
+            binding.tvSpeedUp.text = "TV → 0 KB/sn"
             binding.tvPeers.text = "0 eş"
             binding.btnStopStream.visibility = View.GONE
         }
 
-        // Thermal card
-        val th = state.thermal
+        // Automatic thermal protection card
         if (th != null) {
             val tempText = if (th.tempC > 0f) {
                 "${String.format(Locale.US, "%.1f", th.tempC)}°C · ${th.badgeTr}"
@@ -333,227 +317,95 @@ class MainActivity : AppCompatActivity() {
             }
             binding.badgeTemp.text = tempText
             val (fg, bg) = when {
-                th.tempC >= 42f || th.androidThermalStatus >= 3 -> R.color.hot to R.color.hot_bg
-                th.tempC >= 38.5f || th.androidThermalStatus == 2 -> R.color.warn to R.color.warn_bg
+                th.overheatWarning -> R.color.hot to R.color.hot_bg
+                th.tempC >= 39.0f || th.androidThermalStatus == 2 -> R.color.warn to R.color.warn_bg
                 else -> R.color.ok to R.color.ok_bg
             }
             binding.badgeTemp.setTextColor(ContextCompat.getColor(this, fg))
             binding.badgeTemp.backgroundTintList = ContextCompat.getColorStateList(this, bg)
-            val chargeNote = if (th.isCharging) " · Şarjda (daha fazla ısınabilir)" else ""
-            binding.tvThermalDesc.text = "Etkin profil: ${th.effectiveProfile.labelTr} (maks ${th.effectiveProfile.connectionsLimit} bağlantı, ↑${NetUtils.formatSpeed(th.effectiveProfile.uploadRateLimitBps.toLong())})$chargeNote"
+            val charge = if (th.isCharging) " · Şarjda" else ""
+            binding.tvThermalDesc.text =
+                "Etkin: ${th.effectiveProfile.labelTr}$charge · Telefon çok ısınırsa uyarı gösterilip arka planda daha düşük kaliteli kaynağa geçilir."
         }
 
         suppressControls = true
-        binding.chipGroupProfile.check(
-            when (state.settings.profile) {
-                ThermalProfile.ECO -> R.id.chipEco
-                ThermalProfile.FAST -> R.id.chipFast
-                else -> R.id.chipBalanced
-            }
-        )
-        binding.switchAutoCool.isChecked = state.settings.autoCool
         binding.switchScreenOff.isChecked = state.settings.keepWifiAwake
         binding.switchAutoClean.isChecked = state.settings.autoCleanCache
         suppressControls = false
-
-        binding.btnSpeedCap.text = speedCapLabel(state.settings.downloadCapMbps)
         binding.btnClearCache.text = "Önbellek (${NetUtils.formatBytes(state.cacheBytes)})"
-
-        // Selected TV & connected clients
-        val selLabel = when {
-            state.settings.selectedTvName.isNotBlank() ->
-                "${state.settings.selectedTvName} (${state.settings.selectedTvIp})"
-            state.settings.selectedTvIp.isNotBlank() -> state.settings.selectedTvIp
-            else -> "Otomatik (İlk bağlanan TV)"
-        }
-        binding.tvSelectedTv.text = "Seçili TV: $selLabel"
-
-        val sig = state.clients.joinToString("|") { "${it.clientId}:${it.ip}:${it.selected}" }
-        if (sig != lastClientSig) {
-            lastClientSig = sig
-            renderConnectedClients(state.clients)
-        }
     }
 
-    private fun renderConnectedClients(clients: List<TvClientInfo>) {
-        val box = binding.containerConnectedTvs
-        box.removeAllViews()
-        if (clients.isEmpty()) {
-            val empty = TextView(this).apply {
-                text = "Henüz bağlanan TV yok. TV uygulamasını açın veya aşağıdan Samsung TV tarayın."
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_muted))
-                textSize = 12f
-                setPadding(0, 6, 0, 6)
-            }
-            box.addView(empty)
-            return
-        }
-        for (client in clients) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setBackgroundColor(
-                    ContextCompat.getColor(
-                        this@MainActivity,
-                        if (client.selected) R.color.accent_soft else R.color.bg_elevated
-                    )
-                )
-                setPadding(24, 18, 20, 18)
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = 10 }
-            }
-            val infoCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            infoCol.addView(TextView(this).apply {
-                text = "● ${client.name}" + if (client.selected) "  (Seçili)" else ""
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.ok))
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-            })
-            infoCol.addView(TextView(this).apply {
-                text = "${client.ip} · ${client.platform} · v${client.version}"
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
-                textSize = 11f
-            })
-            row.addView(infoCol)
+    private fun showTvPickerDialog() {
+        Toast.makeText(this, "Ağdaki TV’ler taranıyor…", Toast.LENGTH_SHORT).show()
+        binding.btnChangeTv.isEnabled = false
+        ioExecutor.execute {
+            val discovered = SamsungTvDiscovery.scan(applicationContext)
+            val connected = lastRenderedState?.clients ?: emptyList()
+            runOnUiThread {
+                binding.btnChangeTv.isEnabled = true
+                val labels = mutableListOf<String>()
+                val actions = mutableListOf<() -> Unit>()
 
-            val btn = MaterialButton(this).apply {
-                text = if (client.selected) "Test" else "Seç"
-                isAllCaps = false
-                textSize = 12f
-                setOnClickListener {
-                    if (client.selected) {
-                        serverService?.sendToastToSelectedTv("Telefon sunucusu hazır!")
-                        Toast.makeText(this@MainActivity, "TV’ye bildirim gönderildi", Toast.LENGTH_SHORT).show()
-                    } else {
-                        serverService?.selectClient(client)
-                        Toast.makeText(this@MainActivity, "Seçili TV: ${client.name}", Toast.LENGTH_SHORT).show()
+                for (c in connected) {
+                    labels.add("● ${c.name} (${c.ip}) — Bağlı")
+                    actions.add {
+                        serverService?.selectClient(c)
+                        Toast.makeText(this, "Kaydedildi: ${c.name}", Toast.LENGTH_SHORT).show()
                     }
                 }
-            }
-            row.addView(btn)
-            box.addView(row)
-        }
-    }
-
-    private fun scanSamsungTvs() {
-        binding.btnScanTvs.isEnabled = false
-        binding.btnScanTvs.text = "Taranıyor…"
-        ioExecutor.execute {
-            val found = SamsungTvDiscovery.scan(applicationContext)
-            runOnUiThread {
-                binding.btnScanTvs.isEnabled = true
-                binding.btnScanTvs.text = "Samsung TV Tara"
-                lastDiscoveredTvs = found
-                renderDiscoveredTvs(found)
-                if (found.isEmpty()) {
-                    Toast.makeText(this, "Ağda Samsung TV bulunamadı. Manuel IP ekleyebilirsiniz.", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-    }
-
-    private fun renderDiscoveredTvs(tvs: List<DiscoveredTv>) {
-        val box = binding.containerDiscoveredTvs
-        box.removeAllViews()
-        for (tv in tvs) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.bg_elevated))
-                setPadding(22, 16, 18, 16)
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = 8 }
-            }
-            val infoCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            infoCol.addView(TextView(this).apply {
-                text = tv.name
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
-                textSize = 13f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-            })
-            infoCol.addView(TextView(this).apply {
-                text = "${tv.ip} · ${tv.model}"
-                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
-                textSize = 11f
-            })
-            row.addView(infoCol)
-
-            val launchBtn = MaterialButton(this).apply {
-                text = "Seç & Aç"
-                isAllCaps = false
-                textSize = 11f
-                backgroundTintList = ContextCompat.getColorStateList(this@MainActivity, R.color.accent)
-                setOnClickListener {
-                    serverService?.selectDiscoveredTv(tv.ip, tv.name)
-                        ?: updateSettings { it.copy(selectedTvIp = tv.ip, selectedTvName = tv.name) }
-                    ioExecutor.execute {
-                        val launched = SamsungTvDiscovery.launchStremioOnTv(tv.ip)
-                        runOnUiThread {
-                            val msg = if (launched) {
-                                "${tv.name} seçildi ve Stremio açılıyor"
-                            } else {
-                                "${tv.name} seçildi (TV’den uygulamayı açın)"
+                for (tv in discovered) {
+                    if (connected.any { it.ip == tv.ip }) continue
+                    labels.add("${tv.name} (${tv.ip})")
+                    actions.add {
+                        serverService?.selectDiscoveredTv(tv.ip, tv.name)
+                            ?: updateSettings { it.copy(selectedTvIp = tv.ip, selectedTvName = tv.name) }
+                        ioExecutor.execute {
+                            val ok = SamsungTvDiscovery.launchStremioOnTv(tv.ip)
+                            runOnUiThread {
+                                Toast.makeText(
+                                    this,
+                                    if (ok) "${tv.name} kaydedildi ve açılıyor" else "${tv.name} kaydedildi",
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
-                            Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
                         }
                     }
                 }
+                labels.add("Manuel TV IP gir…")
+                actions.add { showManualTvDialog() }
+
+                AlertDialog.Builder(this)
+                    .setTitle("TV Seç")
+                    .setItems(labels.toTypedArray()) { _, which -> actions[which]() }
+                    .setNegativeButton("İptal", null)
+                    .show()
             }
-            row.addView(launchBtn)
-            box.addView(row)
         }
     }
 
     private fun showManualTvDialog() {
         val input = EditText(this).apply {
-            hint = "ör. 192.168.1.42"
+            hint = "ör. 192.168.1.193"
             inputType = InputType.TYPE_CLASS_TEXT
             setText(settingsStore.load().selectedTvIp)
         }
         AlertDialog.Builder(this)
-            .setTitle("TV IP Adresi Gir")
-            .setMessage("Samsung Tizen TV’nizin yerel ağ IP adresini yazın:")
+            .setTitle("TV IP Adresi")
+            .setMessage("Kaydedildikten sonra uygulama her açıldığında doğrudan bu TV’ye bağlanır:")
             .setView(input)
-            .setPositiveButton("Seç") { _, _ ->
+            .setPositiveButton("Kaydet") { _, _ ->
                 val ip = input.text.toString().trim()
                 if (ip.isBlank()) {
                     updateSettings { it.copy(selectedTvIp = "", selectedTvName = "", selectedClientId = "") }
                 } else {
                     serverService?.selectDiscoveredTv(ip, "Samsung TV")
                         ?: updateSettings { it.copy(selectedTvIp = ip, selectedTvName = "Samsung TV") }
-                    Toast.makeText(this, "Seçili TV IP: $ip", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Kaydedildi: $ip", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("İptal", null)
             .show()
     }
-
-    private fun showSpeedCapDialog() {
-        val labels = arrayOf("Profil Varsayılanı (Oto)", "15 Mbps (En Serin)", "25 Mbps (1080p)", "40 Mbps (Yüksek Kalite)")
-        val values = intArrayOf(0, 15, 25, 40)
-        val cur = settingsStore.load().downloadCapMbps
-        val idx = values.indexOf(cur).coerceAtLeast(0)
-        AlertDialog.Builder(this)
-            .setTitle("İndirme Hız Sınırı")
-            .setSingleChoiceItems(labels, idx) { dlg, which ->
-                updateSettings { it.copy(downloadCapMbps = values[which]) }
-                dlg.dismiss()
-            }
-            .setNegativeButton("İptal", null)
-            .show()
-    }
-
-    private fun speedCapLabel(mbps: Int): String = if (mbps <= 0) "Hız Sınırı: Oto" else "Hız Sınırı: $mbps Mbps"
 
     private fun currentAddressText(): String {
         val st = lastRenderedState
@@ -593,10 +445,9 @@ class MainActivity : AppCompatActivity() {
             return
         }
         try {
-            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
                 data = Uri.parse("package:$packageName")
-            }
-            startActivity(intent)
+            })
         } catch (_: Exception) {
             try {
                 startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))

@@ -36,8 +36,10 @@ data class ServerUiState(
     val settings: AppSettings = AppSettings(),
     val thermal: ThermalSnapshot? = null,
     val session: SessionSnapshot = SessionSnapshot(),
+    val standby: SessionSnapshot = SessionSnapshot(),
     val clients: List<TvClientInfo> = emptyList(),
-    val cacheBytes: Long = 0L
+    val cacheBytes: Long = 0L,
+    val tvAutoStatus: String = ""
 )
 
 class TorrentServerService : Service() {
@@ -59,6 +61,11 @@ class TorrentServerService : Service() {
     private var running = false
     private var lastError = ""
     private var lastNotifyMs = 0L
+    private var lastOverheatNotifyMs = 0L
+    @Volatile private var tvAutoStatus = ""
+    private val bgExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { r ->
+        Thread(r, "stremio-tv-auto").apply { isDaemon = true }
+    }
 
     private val stateThreadHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val uiTicker = object : Runnable {
@@ -81,10 +88,53 @@ class TorrentServerService : Service() {
         }
     }
 
-    private val thermalListener: (ThermalSnapshot) -> Unit = {
+    private val thermalListener: (ThermalSnapshot) -> Unit = { snap ->
         stateThreadHandler.post {
+            maybeNotifyOverheat(snap)
             notifyListeners()
             updateNotification(force = false)
+        }
+    }
+
+    private fun maybeNotifyOverheat(snap: ThermalSnapshot) {
+        if (!snap.overheatWarning || !torrentEngine.isStreamingActive()) return
+        val now = System.currentTimeMillis()
+        if (now - lastOverheatNotifyMs < 90_000L) return
+        lastOverheatNotifyMs = now
+        clientRegistry.enqueueSwitchLowerQuality(snap.tempC)
+        updateNotification(force = true)
+    }
+
+    private fun autoConnectSavedOrScanTv() {
+        val cfg = settingsStore.load()
+        bgExecutor.execute {
+            if (cfg.selectedTvIp.isNotBlank()) {
+                tvAutoStatus = "Kayıtlı TV’ye bağlanılıyor…"
+                stateThreadHandler.post { notifyListeners() }
+                val direct = com.stremiok.phoneserver.core.SamsungTvDiscovery.probeSamsungTv(cfg.selectedTvIp)
+                if (direct != null) {
+                    val savedName = direct.name.ifBlank { cfg.selectedTvName.ifBlank { "Samsung TV" } }
+                    settingsStore.save(settingsStore.load().copy(selectedTvIp = direct.ip, selectedTvName = savedName))
+                    clientRegistry.selectTvByIp(direct.ip)
+                    tvAutoStatus = "Otomatik bağlandı: $savedName"
+                } else {
+                    tvAutoStatus = "Kayıtlı TV bekleniyor (${cfg.selectedTvIp})"
+                }
+                stateThreadHandler.post { notifyListeners() }
+                return@execute
+            }
+            // No saved TV IP yet -> scan LAN once and save the first discovered TV automatically!
+            tvAutoStatus = "Ağdaki TV otomatik aranıyor…"
+            stateThreadHandler.post { notifyListeners() }
+            val found = com.stremiok.phoneserver.core.SamsungTvDiscovery.scan(applicationContext)
+            val first = found.firstOrNull()
+            if (first != null) {
+                selectDiscoveredTv(first.ip, first.name)
+                tvAutoStatus = "Bulundu ve kaydedildi: ${first.name}"
+            } else {
+                tvAutoStatus = "TV bulunamadı — TV Değiştir ile seçebilirsiniz"
+            }
+            stateThreadHandler.post { notifyListeners() }
         }
     }
 
@@ -136,6 +186,7 @@ class TorrentServerService : Service() {
 
     override fun onDestroy() {
         stateThreadHandler.removeCallbacks(uiTicker)
+        bgExecutor.shutdownNow()
         releaseLocks()
         httpServer.stop()
         torrentEngine.removeListener(engineListener)
@@ -178,6 +229,7 @@ class TorrentServerService : Service() {
 
         stateThreadHandler.removeCallbacks(uiTicker)
         stateThreadHandler.post(uiTicker)
+        autoConnectSavedOrScanTv()
         notifyListeners()
     }
 
@@ -215,8 +267,10 @@ class TorrentServerService : Service() {
             settings = cfg,
             thermal = thermalMonitor.snapshot(),
             session = torrentEngine.snapshot(),
+            standby = torrentEngine.standbySnapshot(),
             clients = clientRegistry.listActive(),
-            cacheBytes = torrentEngine.cacheSizeBytes()
+            cacheBytes = torrentEngine.cacheSizeBytes(),
+            tvAutoStatus = tvAutoStatus
         )
     }
 
@@ -374,7 +428,9 @@ class TorrentServerService : Service() {
             Intent(this, TorrentServerService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val title = if (state.session.active) {
+        val title = if (state.thermal?.overheatWarning == true && state.session.active) {
+            "Telefon Isındı — Düşük Kaliteye Geçiliyor"
+        } else if (state.session.active) {
             "Aktarılıyor: ${state.session.title}"
         } else {
             "Stremio Sunucu Aktif"

@@ -60,7 +60,7 @@ class NetUtilsTest {
         )
         assertEquals(
             ThermalProfile.COOLDOWN,
-            NetUtils.selectEffectiveProfile(ThermalProfile.BALANCED, true, 42.3f, 0, true)
+            NetUtils.selectEffectiveProfile(ThermalProfile.BALANCED, true, 41.8f, 0, true)
         )
         assertEquals(
             ThermalProfile.ECO,

@@ -98,7 +98,7 @@ class LocalHttpServer(
         val localIp = NetUtils.getLocalIpv4Addresses().firstOrNull() ?: ""
         return JSONObject()
             .put("app", "stremio-phone-server")
-            .put("version", "1.0.3")
+            .put("version", "1.1.0")
             .put("serverId", serverId)
             .put("name", deviceName)
             .put("model", Build.MODEL ?: "Android")
@@ -111,6 +111,8 @@ class LocalHttpServer(
             .put("thermalLevel", thermal.effectiveProfile.id)
             .put("thermalBadge", thermal.badgeTr)
             .put("coolingActive", thermal.coolingActive)
+            .put("overheatWarning", thermal.overheatWarning)
+            .put("switchLowerQuality", thermal.overheatWarning && sess.active)
             .put("streaming", sess.active)
             .put("peers", sess.peers)
             .put("downBps", sess.downBps)
@@ -192,14 +194,16 @@ class LocalHttpServer(
                     }
                     method == "GET" && pathOnly == "/api/status" -> {
                         clientRegistry.touchByIpOrId(query["clientId"] ?: "", remoteIp)
-                        val sess = torrentEngine.snapshot()
+                        val reqSid = query["sessionId"]
+                        val sess = torrentEngine.snapshotFor(reqSid)
                         val resp = JSONObject()
                             .put("ok", true)
                             .put("server", buildServerJson())
                             .put("session", sessionToJson(sess))
                         writeJson(output, 200, "OK", resp)
                     }
-                    method == "POST" && pathOnly == "/api/torrent/prepare" -> {
+                    method == "POST" && (pathOnly == "/api/torrent/prepare" || pathOnly == "/api/torrent/prepare-bg") -> {
+                        val isBg = pathOnly == "/api/torrent/prepare-bg"
                         val body = readBody(input, headers)
                         val json = try {
                             JSONObject(body)
@@ -228,20 +232,33 @@ class LocalHttpServer(
                         }
                         val cid = json.optString("clientId")
                         clientRegistry.touchByIpOrId(cid, remoteIp)
-                        val snap = torrentEngine.prepare(
-                            PrepareRequest(
-                                infoHash = infoHash,
-                                fileIdx = json.optInt("fileIdx", -1),
-                                sources = sources,
-                                peers = peers,
-                                title = json.optString("title"),
-                                clientId = cid
-                            ),
-                            localBaseUrl
+                        val req = PrepareRequest(
+                            infoHash = infoHash,
+                            fileIdx = json.optInt("fileIdx", -1),
+                            sources = sources,
+                            peers = peers,
+                            title = json.optString("title"),
+                            clientId = cid
                         )
+                        val snap = if (isBg) {
+                            torrentEngine.prepareBackground(req, localBaseUrl)
+                        } else {
+                            torrentEngine.prepare(req, localBaseUrl)
+                        }
                         onStateChanged()
                         val resp = sessionToJson(snap).put("ok", snap.error.isBlank())
                         writeJson(output, 200, "OK", resp)
+                    }
+                    method == "POST" && pathOnly == "/api/torrent/promote" -> {
+                        val body = readBody(input, headers)
+                        val sid = try {
+                            if (body.isNotBlank()) JSONObject(body).optString("sessionId") else ""
+                        } catch (_: Exception) {
+                            ""
+                        }
+                        val snap = torrentEngine.promoteStandby(sid)
+                        onStateChanged()
+                        writeJson(output, 200, "OK", sessionToJson(snap).put("ok", snap.active && snap.error.isBlank()))
                     }
                     method == "POST" && pathOnly == "/api/torrent/stop" -> {
                         val body = readBody(input, headers)
