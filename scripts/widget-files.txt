@@ -63,6 +63,7 @@ js/app.js
 js/downloads.js
 js/focus.js
 js/hubpreview.js
+js/i18n.js
 js/keys.js
 js/local.js
 js/native-bridge.js

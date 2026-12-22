@@ -231,6 +231,7 @@ var App = (function () {
     }
 
     function actualStart() {
+        if (typeof I18N !== 'undefined' && I18N.install) { I18N.install(); I18N.sync(); }
         if (typeof StremioAccount !== 'undefined') {
             StremioAccount.onChange(function (change) { if (change.addonsChanged) { Views.clearCatalogCache(); } });
         }

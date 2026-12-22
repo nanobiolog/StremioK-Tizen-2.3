@@ -706,19 +706,19 @@ var Stremio = (function () {
         ar: { 'new': 'جديد', 'featured': 'مميز', 'popular': 'شائع', 'top': 'الأفضل', 'top rated': 'الأعلى تقييماً', 'trending': 'رائج', 'new & popular': 'جديد وشائع', 'latest': 'الأحدث', 'year': 'السنة', 'search': 'بحث' }
     };
     function uiLang() {
-        var v = U.store.get(LANG_KEY, 'tr');
+        var v = U.store.get(LANG_KEY, 'en');
         for (var i = 0; i < LANGS.length; i++) { if (LANGS[i][0] === v) { return v; } }
-        return 'tr';
+        return 'en';
     }
     function isLangSet() { return !!U.store.get(LANG_SET_KEY, 0); }
     function metaLang() {
         var code = uiLang();
         for (var i = 0; i < LANGS.length; i++) { if (LANGS[i][0] === code) { return LANGS[i][2]; } }
-        return 'tr-TR';
+        return 'en-US';
     }
     function t(key) {
-        var l = uiLang(), dict = UI_STRINGS[l] || UI_STRINGS.tr;
-        return (dict && dict[key]) || UI_STRINGS.tr[key] || UI_STRINGS.en[key] || key;
+        var l = uiLang(), dict = UI_STRINGS[l] || UI_STRINGS.en;
+        return (dict && dict[key]) || UI_STRINGS.en[key] || UI_STRINGS.tr[key] || key;
     }
     function trCatalogLabel(label) {
         var s = '' + (label || '');
@@ -744,7 +744,7 @@ var Stremio = (function () {
     }
     var _tmdbSeasonCache = {}, _tmdbTvIdCache = {}, _tmdbImdbCache = {};
     function setUiLang(code) {
-        var valid = 'tr';
+        var valid = 'en';
         for (var i = 0; i < LANGS.length; i++) { if (LANGS[i][0] === code) { valid = code; break; } }
         U.store.set(LANG_KEY, valid);
         U.store.set(LANG_SET_KEY, 1);
@@ -752,12 +752,13 @@ var Stremio = (function () {
         _tmdbSeasonCache = {};
         _tmdbTrMem = { map: {}, order: [] };
         U.store.set(TMDB_TR_KEY, _tmdbTrMem);
+        if (typeof I18N !== 'undefined' && I18N.setLang) { I18N.setLang(valid); }
         return valid;
     }
     function langLabel(code) {
         code = code || uiLang();
         for (var i = 0; i < LANGS.length; i++) { if (LANGS[i][0] === code) { return LANGS[i][1]; } }
-        return 'Türkçe';
+        return 'English';
     }
 
     // ---- Catalogs ----
