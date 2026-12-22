@@ -325,6 +325,7 @@ var IPTV = (function () {
                         cur.radio = !cur.sport && (cur.radio || /\bradio\b/i.test(cur.group) || audioUrl(u));
                         cur.type = cur.sport ? 'sport' : cur.radio ? 'radio' : 'tv';
                         if (!cur.group) { cur.group = cur.sport ? 'Sports' : cur.radio ? 'Live Radio' : 'Live TV'; }
+                        classifyVod(cur, u);
                         cur._yt =
                             /^https?:\/\/(?:[^\/]+\.)?youtube\.com(?::\d+)?(?:\/|$)/i.test(u) ||
                             /^https?:\/\/youtu\.be(?::\d+)?(?:\/|$)/i.test(u);
@@ -382,10 +383,59 @@ var IPTV = (function () {
         if (any && at === -1) { d.catalogs.unshift({ type: 'tv', id: FAV_CAT, name: '★ Favorites', extra: [{ name: 'search' }], _favs: true, _first: true }); }
         if (!any && at !== -1) { d.catalogs.splice(at, 1); }
     }
+    // Normalize movie/series names for IPTV cross-matching against catalog titles.
+    function foldText(s) {
+        return ('' + (s || '')).toLowerCase()
+            .replace(/[ç]/g, 'c').replace(/[ğ]/g, 'g').replace(/[ıİ]/g, 'i')
+            .replace(/[ö]/g, 'o').replace(/[ş]/g, 's').replace(/[ü]/g, 'u')
+            .replace(/[áàâäãå]/g, 'a').replace(/[éèêë]/g, 'e').replace(/[íìîï]/g, 'i')
+            .replace(/[óòôöõ]/g, 'o').replace(/[úùûü]/g, 'u').replace(/[ñ]/g, 'n');
+    }
+    function normVodTitle(raw) {
+        var s = '' + (raw || '');
+        s = s.replace(/\[[^\]]*\]|\([^\)]*\)/g, ' ');
+        s = s.replace(/\b(TR|EN|ENG|TUR|DE|FR|ES|MULTI|DUAL|DUBLAJ|ALTYAZI|ALTYAZILI|SUB|DUB|4K|UHD|FHD|HD|SD|HEVC|X264|X265|H264|H265|1080P|720P|2160P|480P|WEB-?DL|WEBRIP|BLURAY|BDRIP|DVDRIP|CAM|TS|HDR|DV|REMUX)\b/gi, ' ');
+        s = s.replace(/^\s*(?:[A-Z]{2,3}\s*[:|\-]\s*)+/i, '');
+        s = foldText(s).replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+        return s;
+    }
+    function classifyVod(cur, u) {
+        var isLiveUrl = /\/live\//i.test(u);
+        var isMovieUrl = /\/movie\//i.test(u);
+        var isSeriesUrl = /\/series\//i.test(u);
+        var isVodExt = /\.(mp4|mkv|avi|mov|wmv)(\?|$)/i.test(u);
+        var nm = cur.name || '';
+        var epM = nm.match(/\bS(\d{1,2})[\s._-]*E(\d{1,3})\b/i) || nm.match(/\b(\d{1,2})x(\d{1,3})\b/i);
+        var yrM = nm.match(/\b(19\d{2}|20\d{2})\b/);
+        cur.vodYear = yrM ? yrM[1] : '';
+        if (isSeriesUrl || (epM && !isLiveUrl)) {
+            cur.vodKind = 'series';
+            cur.vodSeason = epM ? parseInt(epM[1], 10) : 0;
+            cur.vodEpisode = epM ? parseInt(epM[2], 10) : 0;
+            var baseSeries = epM ? nm.slice(0, epM.index) : nm;
+            cur.vodTitle = normVodTitle(baseSeries);
+        } else if (isMovieUrl || (isVodExt && !isLiveUrl)) {
+            cur.vodKind = 'movie';
+            cur.vodTitle = normVodTitle(nm);
+        } else {
+            cur.vodKind = '';
+            cur.vodTitle = '';
+        }
+    }
+
     function build(channels) {
         var groups = [], byGroup = {}, byId = {};
+        var movies = {}, episodes = {};
         channels.forEach(function (c) {
             byId[c.id] = c;
+            if (c.vodKind === 'movie' && c.vodTitle) {
+                if (!movies[c.vodTitle]) { movies[c.vodTitle] = []; }
+                movies[c.vodTitle].push(c);
+            } else if (c.vodKind === 'series' && c.vodTitle && c.vodSeason > 0 && c.vodEpisode > 0) {
+                var ek = c.vodTitle + ':s' + c.vodSeason + ':e' + c.vodEpisode;
+                if (!episodes[ek]) { episodes[ek] = []; }
+                episodes[ek].push(c);
+            }
             if (c.guideOnly) { return; }   // (its TV guide alone: the Guide tab, no row)
             var key = c.type + '|' + c.group;
             if (!byGroup[key]) { byGroup[key] = []; groups.push({ type: c.type, name: c.group }); }
@@ -396,9 +446,55 @@ var IPTV = (function () {
             return { type: g.type, id: prefix + idOf(g.name, g.type + '|' + g.name), name: g.name,
                 extra: [{ name: 'search' }], _group: g.name };
         });
-        var d = { ts: Date.now(), channels: channels, groups: groups, byId: byId, byGroup: byGroup, catalogs: catalogs };
+        var d = { ts: Date.now(), channels: channels, groups: groups, byId: byId, byGroup: byGroup, catalogs: catalogs, vodIndex: { movies: movies, episodes: episodes } };
         favCatalog(d);
         return d;
+    }
+
+    // Match catalog movie or series episode against user's IPTV VOD items by normalized title (+ year preference).
+    function findMatches(type, meta, ep) {
+        if (!_cache || !_cache.vodIndex || !meta) { return []; }
+        var names = [];
+        [meta.name, meta.title, meta.originalName, meta.original_title, meta.original_name].forEach(function (n) {
+            var k = normVodTitle(n);
+            if (k && k.length >= 2 && names.indexOf(k) === -1) { names.push(k); }
+        });
+        if (!names.length) { return []; }
+        var targetYear = ('' + (meta.year || meta.releaseInfo || '')).slice(0, 4);
+        var seen = {}, raw = [];
+        if (type === 'movie') {
+            names.forEach(function (k) {
+                var hits = _cache.vodIndex.movies[k] || [];
+                hits.forEach(function (c) { if (!seen[c.id]) { seen[c.id] = 1; raw.push(c); } });
+            });
+        } else if (type === 'series' && ep && ep.season !== undefined && ep.episode !== undefined) {
+            var sNum = parseInt(ep.season, 10), eNum = parseInt(ep.episode, 10);
+            if (sNum > 0 && eNum > 0) {
+                names.forEach(function (k) {
+                    var hits = _cache.vodIndex.episodes[k + ':s' + sNum + ':e' + eNum] || [];
+                    hits.forEach(function (c) { if (!seen[c.id]) { seen[c.id] = 1; raw.push(c); } });
+                });
+            }
+        }
+        raw.sort(function (a, b) {
+            var ya = (targetYear && a.vodYear === targetYear) ? 1 : 0;
+            var yb = (targetYear && b.vodYear === targetYear) ? 1 : 0;
+            return yb - ya;
+        });
+        return raw.slice(0, 6).map(function (c) {
+            var from = sourceOf(c);
+            var st = {
+                url: c.url,
+                name: 'IPTV · ' + (from || 'Direct'),
+                title: c.name + (c.group ? '\n' + c.group : ''),
+                _addon: 'IPTV',
+                _iptvMatch: true,
+                _iptvRecommended: true
+            };
+            var h = U.sanitizeHeaders({ ua: c.ua, ref: c.ref });
+            if (h) { st._headers = h; }
+            return st;
+        });
     }
 
     function tagChannels(channels, playlistId) {
@@ -651,7 +747,7 @@ var IPTV = (function () {
         xtreamParts: xtreamParts, xtreamUrl: xtreamUrl, xtreamCheck: xtreamCheck, addXtream: addXtream, xtreamFormat: xtreamFormat, setXtreamFormat: setXtreamFormat,
         isFavorite: isFavorite, setFavorite: setFavorite,
         channels: function () { return _cache ? _cache.channels : []; }, channel: function (id) { return _cache ? _cache.byId[id] || null : null; }, isEnabled: isEnabled, reset: reset, status: status,
-        load: load, reload: reload, catalog: catalog, meta: meta, streams: streams, synthAddon: synthAddon, isReady: isReady,
+        load: load, reload: reload, catalog: catalog, meta: meta, streams: streams, findMatches: findMatches, synthAddon: synthAddon, isReady: isReady,
         onProgress: onProgress
     };
 })();

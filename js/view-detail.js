@@ -1659,8 +1659,8 @@
     //    then ones with a format marked "not working" on this TV (Settings > Formats), then
     //    links that don't play here.
     var TIERS = ['2160', '1440', '1080', '720', 'sd', 'other'];
-    var GROUPS = ['local', 'played'].concat(TIERS, ['ranked', 'unsuitable', 'worded', 'sized', 'bad', 'where']);
-    var GROUP_TITLES = { local: 'USB sürücünüzde', played: 'Daha önce oynatılan', '2160': '4K', '1440': '1440p', '1080': '1080p', '720': '720p',
+    var GROUPS = ['iptv', 'local', 'played'].concat(TIERS, ['ranked', 'unsuitable', 'worded', 'sized', 'bad', 'where']);
+    var GROUP_TITLES = { iptv: 'IPTV · Direct (Recommended)', local: 'USB sürücünüzde', played: 'Daha önce oynatılan', '2160': '4K', '1440': '1440p', '1080': '1080p', '720': '720p',
         sd: 'SD', other: 'Diğer', ranked: 'Optimize Sıralama  ·  Yüksek Eş · Düşük GB · x264', unsuitable: 'Uygun değil işaretlenen', worded: 'Kelimelerinizle gizlenen', sized: 'Boyut sınırlarınız dışında', bad: 'Bu TV’de çalışmayan veya izin verilmeyen', where: 'Nerede izlenir  ·  diğer uygulamalar' };
     var KIND_SCORE = { remux: 4, bluray: 3, web: 2, hdtv: 1, '': 1.5, cam: -5 };
     function tierOf(info) {
@@ -1702,11 +1702,13 @@
             var incompatible = usable && !(_d && _d.live) ? Stremio.incompatibleVideo(st) : '';
             var pr = (usable && !unsuitable && !worded && !sized && !bad.length && !blocked && !incompatible) ? playedIndex(hist, st, info) : -1;
             if (healthOn && Stremio.sourceHealth && Stremio.sourceHealth.get(st) === 'bad') { pr = -1; }
-            var group = !usable ? 'where' : incompatible ? 'bad' : unsuitable ? 'unsuitable' : worded ? 'worded' : sized ? 'sized' : (bad.length || blocked) ? 'bad' : st._localFile ? 'local' : pr >= 0 ? 'played' : byRes ? tierOf(info) : 'ranked';
+            var group = !usable ? 'where' : incompatible ? 'bad' : unsuitable ? 'unsuitable' : worded ? 'worded' : sized ? 'sized' : (bad.length || blocked) ? 'bad' : st._iptvMatch ? 'iptv' : st._localFile ? 'local' : pr >= 0 ? 'played' : byRes ? tierOf(info) : 'ranked';
             var app = group === 'where' ? whereApp(st) : null;   // links that open an app here come first
             return { st: st, i: i, info: info, bad: bad, blocked: blocked, incompatible: incompatible, pr: pr, group: group, tier: tierOf(info), app: app, unsuitable: unsuitable, worded: worded, sized: sized };
         });
         rows.sort(function (a, b) {
+            if (a.group === 'iptv' && b.group !== 'iptv') { return -1; }
+            if (b.group === 'iptv' && a.group !== 'iptv') { return 1; }
             var ga = GROUPS.indexOf(a.group), gb = GROUPS.indexOf(b.group);
             if (ga !== gb) { return ga - gb; }
             if (a.group === 'played' && a.pr !== b.pr) { return a.pr - b.pr; }
@@ -1761,6 +1763,7 @@
         return next ? { source: playableSources([next])[0], total: all.length } : null;
     }
     function describeRow(r) {
+        if (r && r.st && r.st._iptvMatch) { return 'IPTV · Direct (Recommended)'; }
         var bits = [GROUP_TITLES[r.tier]];
         if (r.info.codec === 'h264') { bits.push('x264'); }
         else if (r.info.codec === 'hevc') { bits.push('x265'); }
@@ -2094,12 +2097,20 @@
                 drawDetail();
             }
         }
+        // Match same-name IPTV movie / series episode directly (instant HTTP playback, zero peers needed).
+        var iptvHits = [];
+        try {
+            if (typeof IPTV !== 'undefined' && IPTV.findMatches && (_d.type === 'movie' || _d.type === 'series')) {
+                iptvHits = IPTV.findMatches(_d.type, _d.meta, shownEpisode()) || [];
+            }
+        } catch (e) {}
         function show(list, pending) {
             if (!here()) { return; }
             shown = list; shownPending = pending;
             if (!Player.isActive()) { U.spinner(false); }
             var hadList = !!(_d.streams && _d.streams.length);
-            _d.streams = sortStreams(extraWhere(Stremio.dedupeStreams(list), extra));
+            var combined = iptvHits.length ? iptvHits.concat(list || []) : (list || []);
+            _d.streams = sortStreams(extraWhere(Stremio.dedupeStreams(combined), extra));
             _d.streamsPending = pending;
             if (Player.isActive()) { return; }
             // Keep cast/director photos rock-solid while torrent addons stream in behind the scenes.
@@ -2128,7 +2139,7 @@
         }, function () {
             if (!Player.isActive()) { U.spinner(false); }
             if (!here()) { return; }
-            if (extra.length) { show([], 0); return; }
+            if (extra.length || iptvHits.length) { show([], 0); return; }
             _d.streams = []; _d.streamsPending = 0;
             drawDetail();
         });
@@ -2405,9 +2416,14 @@
             var badges = U.el('div', 'stream-badges');
             if (isBest) {
                 var bEl = U.el('span', 's-badge s-badge-best');
-                if (U.icon) { bEl.appendChild(U.icon('star', 'badge-ic')); }
-                bEl.appendChild(U.el('span', null, 'ÖNERİLEN'));
+                if (U.icon) { bEl.appendChild(U.icon(stream._iptvMatch ? 'zap' : 'star', 'badge-ic')); }
+                bEl.appendChild(U.el('span', null, stream._iptvMatch ? 'IPTV · RECOMMENDED' : 'ÖNERİLEN'));
                 badges.appendChild(bEl);
+            } else if (stream._iptvMatch) {
+                var iEl = U.el('span', 's-badge s-badge-best');
+                if (U.icon) { iEl.appendChild(U.icon('zap', 'badge-ic')); }
+                iEl.appendChild(U.el('span', null, 'IPTV · DIRECT'));
+                badges.appendChild(iEl);
             }
             if (info && info.res > 0) {
                 badges.appendChild(U.el('span', 's-badge s-badge-res', info.res >= 2160 ? '4K' : (info.res + 'p')));
@@ -2458,7 +2474,14 @@
 
             var peers = parsePeerCount(stream, rawDesc);
             var sizeText = parseSizeText(stream, rawDesc);
-            if (peers !== null || sizeText) {
+            if (stream._iptvMatch && peers === null && !sizeText) {
+                var iStats = U.el('div', 'stream-stats');
+                var dBox = U.el('div', 'stat-pill stat-peers peers-good');
+                dBox.appendChild(U.el('div', 'stat-num', 'IPTV'));
+                dBox.appendChild(U.el('div', 'stat-lbl', 'DIRECT'));
+                iStats.appendChild(dBox);
+                node.appendChild(iStats);
+            } else if (peers !== null || sizeText) {
                 var stats = U.el('div', 'stream-stats');
                 if (peers !== null) {
                     var pCls = 'stat-pill stat-peers' + (peers >= 20 ? ' peers-good' : (peers >= 5 ? ' peers-mid' : ' peers-low'));

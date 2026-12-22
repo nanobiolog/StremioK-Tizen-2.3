@@ -64,6 +64,7 @@ js/downloads.js
 js/focus.js
 js/hubpreview.js
 js/i18n.js
+js/iptv.js
 js/keys.js
 js/local.js
 js/native-bridge.js
